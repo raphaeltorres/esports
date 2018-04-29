@@ -1,0 +1,33 @@
+from django.db import models
+
+class GameType(models.Model):
+	id = models.AutoField(primary_key=True)
+	name = models.CharField(max_length=50, help_text="Name of the game.")
+	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "game_type"
+		get_latest_by = 'date_created'
+		ordering = ['date_created']
+
+	def __str__(self):
+		return '{}'.format(self.name)
+
+class GameProfile(models.Model):
+	id = models.AutoField(primary_key=True)
+	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="game_type_profile", help_text="Game profiles")
+	game_profile_name = models.CharField(max_length=50, help_text="Game profile name")
+	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
+	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "game_profile"
+		get_latest_by = 'date_created'
+		ordering = ['-date_created']
+
+	def __str__(self):
+		return '{}:{}'.format(self.game_type.short_name, self.game_profile_name)
