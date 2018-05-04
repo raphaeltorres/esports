@@ -1,0 +1,57 @@
+{% extends "includes/base.html" %}
+
+{% block content %}
+
+<div class="container">
+	<div class="row">
+        <!-- panel preview -->
+        <div class="col-sm-8">
+            <div class="panel panel-default">
+                <div class="panel-body form-horizontal payment-form">
+                    <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label for="concept" class="col-sm-3 control-label">Game Profile Name</label>
+                        <div class="col-sm-9">
+                        	{{ form.game_profile_name }}
+                            <!-- <input type="text" class="form-control" id="concept" name="concept"> -->
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="description" class="col-sm-3 control-label">Description</label>
+                        <div class="col-sm-9">
+                           {{ form.description }}
+                        </div>
+                    </div> 
+                    <div class="form-group">
+                        <label for="amount" class="col-sm-3 control-label">Game</label>
+                        <div class="col-sm-9">
+                            {{ form.game_type }}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="status" class="col-sm-3 control-label">Status</label>
+                        <div class="col-sm-9">
+                            <!-- <select class="form-control" id="status" name="status">
+                                <option value="True">Active</option>
+                                <option value="False">Inactive</option>
+                            </select> -->
+                             {{ form.status }}
+                        </div>
+                    </div> 
+
+                    <div class="form-group">
+                        <div class="col-sm-12 text-right">
+                        	<a class="btn btn-default preview-add-button" href="{% url 'game-profile' %}">Cancel</a>
+                            <button type="submit" class="btn btn-default preview-add-button">Save</button>
+                        </div>
+                    </div>
+                   </form>
+                </div>
+            </div>            
+        </div> <!-- / panel preview -->
+
+	</div>
+</div>
+
+{% endblock content %}

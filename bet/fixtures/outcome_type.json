@@ -1,0 +1,90 @@
+[
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 1,
+    "fields": {
+      "name": "Dead Heat",
+      "short_name" : "D.H",
+      "multiplier" : 1,
+      "scale" : 1,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 2,
+    "fields": {
+      "name": "Draw",
+      "short_name" : "Draw",
+      "multiplier" : 0,
+      "scale" : 1,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 3,
+    "fields": {
+      "name": "Lose",
+      "short_name" : "Lose",
+      "multiplier" : -1,
+      "scale" : 1,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 4,
+    "fields": {
+      "name": "LoseHalf",
+      "short_name" : "LoseHalf",
+      "multiplier" : -1,
+      "scale" : 2,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 5,
+    "fields": {
+      "name": "Win",
+      "short_name" : "Win",
+      "multiplier" : 1,
+      "scale" : 1,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 6,
+    "fields": {
+      "name": "Win 1/3",
+      "short_name" : "Win 1/3",
+      "multiplier" : 1,
+      "scale" : 3,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 7,
+    "fields": {
+      "name": "Win 1/4",
+      "short_name" : "Win 1/4",
+      "multiplier" : 1,
+      "scale" : 4,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betoutcomedetail",
+    "pk": 8,
+    "fields": {
+      "name": "WinHalf",
+      "short_name" : "WinHalf",
+      "multiplier" : 1,
+      "scale" : 2,
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  }
+]

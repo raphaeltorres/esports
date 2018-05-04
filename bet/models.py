@@ -12,8 +12,8 @@ RESULT_TYPE_OPTIONS = (
 )
 
 HANDICAP_OPTIONS = (
-    ('A', 'Applicapable'),
-    ('NA', 'Not Applicapable')
+    (False, 'No'),
+    (True, 'Yes')
 )
 
 class BetType(models.Model):

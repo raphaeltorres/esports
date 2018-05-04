@@ -15,7 +15,31 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from game.views import game
+from competition.views import participant, competition, event
+from bet.views import bet
+from market.views import market
+from django.conf.urls import url
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    url(r'^$', game.dashboard, name='dashboard'),
+    url(r'^game-profile/$', game.index, name='game-profile'),
+    url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
+    url(r'^game-profile/create/$', game.create, name='game-profile-create'),
+    url(r'^participant/$', participant.index, name='participant'),
+    url(r'^participant/view/(?P<id>[0-9]+)/$', participant.view, name='participant-view'),
+    url(r'^participant/create/$', participant.create, name='participant-create'),
+    url(r'^bettype/$', bet.index, name='bettype'),
+    url(r'^bettype/view/(?P<id>[0-9]+)/$', bet.view, name='bettype-view'),
+    url(r'^bettype/create/$', bet.create, name='bettype-create'),
+    url(r'^market-type/$', market.index, name='market-type'),
+    url(r'^market-type/create/$', market.create, name='market-type-create'),
+    url(r'^market-type/view/(?P<id>[0-9]+)/$', market.view, name='market-type-view'),
+    url(r'^competition/$', competition.index, name='competition'),
+    url(r'^competition/view/(?P<id>[0-9]+)/$', competition.view, name='competition-view'),
+    url(r'^competition/create/$', competition.create, name='competition-create'),
+    url(r'^event/$', event.index, name='event'),
+    url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
+    url(r'^event/create/$', event.create, name='event-create'),
 ]

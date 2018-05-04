@@ -1,0 +1,18 @@
+[
+  {
+    "model": "game.gametype",
+    "pk": 1,
+    "fields": {
+      "name": "CS:GO",
+      "short_name" : "CSGO"
+    }
+  },
+  {
+    "model": "game.gametype",
+    "pk": 2,
+    "fields": {
+      "name": "Dota 2",
+      "short_name" : "Dota"
+    }
+  }
+]

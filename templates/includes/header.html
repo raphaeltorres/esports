@@ -1,0 +1,60 @@
+{# Load the tag library #}
+{% load bootstrap3 %}
+
+<title>Espine {{ title }}</title>
+
+{# Load CSS and JavaScript #}
+{% bootstrap_css %}
+{% bootstrap_javascript jquery='full' %}
+
+{# Display django.contrib.messages as Bootstrap alerts #}
+{% bootstrap_messages %}
+
+
+
+<div class="container-fluid">
+    <div class="row">
+     <div id="content" class="col-sm-16 main flex">
+     	<nav class="navbar navbar-inverse">
+     		<div class="container-fluid">
+    		<!-- Brand and toggle get grouped for better mobile display -->
+    
+    	<div class="navbar-header">
+      	  <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1" aria-expanded="false">
+        	<span class="sr-only">Toggle navigation</span>
+        	<span class="icon-bar"></span>
+        	<span class="icon-bar"></span>
+        	<span class="icon-bar"></span>
+     	  </button>
+      	 <a class="navbar-brand" href="#">ESPINE</a>
+    	</div>
+
+   		 <!-- Collect the nav links, forms, and other content for toggling -->
+    	<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
+      		<ul class="nav navbar-nav">
+        		<li class="dropdown">
+          			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Markets <span class="caret"></span></a>
+          			<ul class="dropdown-menu">
+            		 <li><a href="#">Straight</a></li>
+            		 <li><a href="#">Inplay</a></li>
+            		 <li><a href="#">Keep</a></li>
+          			</ul>
+        		</li>
+      		</ul>
+      
+      		<ul class="nav navbar-nav">
+        		<li class="dropdown">
+          			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Esports <span class="caret"></span></a>
+          			<ul class="dropdown-menu">
+            		 <li><a href="{%url 'competition' %}">Competition</a></li>
+            		 <li><a href="{% url 'event' %}">Events</a></li>
+            		 <li><a href="{% url 'game-profile' %}">Game</a></li>
+            		 <li><a href="{% url 'market-type' %}">Market Type</a></li>
+            		 <li><a href="{% url 'bettype' %}">Bet Type</a></li>
+            		 <li><a href="{% url 'participant' %}">Participants</a></li>
+            		</ul>
+        		</li>
+      		</ul>
+    	</div><!-- /.navbar-collapse -->
+  	</div><!-- /.container-fluid -->
+	</nav>

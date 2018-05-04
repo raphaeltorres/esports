@@ -31,6 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'bootstrap3',
     'bootstrap_admin',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -39,7 +40,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'game',
-    'bet'
+    'bet',
+    'competition',
+    'market'
 ]
 
 MIDDLEWARE = [
@@ -57,9 +60,10 @@ ROOT_URLCONF = 'esports.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [os.path.join(BASE_DIR, 'templates'), ],
         'APP_DIRS': True,
         'OPTIONS': {
+            'builtins' : ['templatetags.customtags'],
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
@@ -122,3 +126,11 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 BOOTSTRAP_ADMIN_SIDEBAR_MENU = False
+
+# Settings for django-bootstrap3
+BOOTSTRAP3 = {
+    'set_required': False,  # For Django <= 1.8 only
+    'error_css_class': 'bootstrap3-error',
+    'required_css_class': 'bootstrap3-required',
+    'javascript_in_head': True,
+}
