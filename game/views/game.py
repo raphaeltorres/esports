@@ -1,8 +1,9 @@
 from django.shortcuts import render, HttpResponse, redirect, Http404, get_object_or_404
-from django.views.generic.edit import UpdateView
+from django.core import serializers
 from django.http import HttpResponseRedirect
 from game.models import GameType, GameProfile
 from ..forms import GameProfileForm
+import json
 
 # Create your views here.
 def dashboard(request):
@@ -10,8 +11,17 @@ def dashboard(request):
 
 def index(request):
 
+    game_profile = GameProfile.objects.all().order_by('id')
+    json_data = serializers.serialize('json', game_profile, fields=(
+        'game_profile_name',
+        'game_type',
+        'description',
+        'status')
+    )
+
     context = {
-        'game_profile' : GameProfile.objects.all().order_by('id')
+        'game_profile' : game_profile,
+        'game_json' : json.loads(json_data)
     }
 
     return render(request, 'game/index.html', context)
@@ -34,7 +44,6 @@ def view(request, id):
                 'game_profile_name' : game_profile.game_profile_name,
                 'description' : game_profile.description,
                 'status' : game_profile.status
-
             }
 
             form = GameProfileForm(initial=data)
