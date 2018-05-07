@@ -1,0 +1,434 @@
+[
+{
+  "model": "bet.betoutcome",
+  "pk": 1,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 2,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 2,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 3,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 4,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 4,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 5,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 6,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 6,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 7,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 8,
+  "fields": {
+    "bet_type": 1,
+    "bet_outcome_details": 8,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 9,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 10,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 2,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 11,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 12,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 4,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 13,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 14,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 6,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 15,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 16,
+  "fields": {
+    "bet_type": 2,
+    "bet_outcome_details": 8,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 17,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 18,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 2,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 19,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 20,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 21,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 22,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 6,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 23,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 24,
+  "fields": {
+    "bet_type": 3,
+    "bet_outcome_details": 8,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 25,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 26,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 2,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 27,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 28,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 4,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 29,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 30,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 6,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 31,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 32,
+  "fields": {
+    "bet_type": 4,
+    "bet_outcome_details": 8,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 33,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 34,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 2,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 35,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 36,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 4,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 37,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 38,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 6,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 39,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 40,
+  "fields": {
+    "bet_type": 5,
+    "bet_outcome_details": 8,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 41,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 1,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 42,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 2,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 43,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 3,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 44,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 4,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 45,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 5,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 46,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 6,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 47,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 7,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betoutcome",
+  "pk": 48,
+  "fields": {
+    "bet_type": 6,
+    "bet_outcome_details": 8,
+    "selected": false
+  }
+}
+]

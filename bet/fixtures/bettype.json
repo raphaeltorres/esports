@@ -1,0 +1,104 @@
+[
+{
+  "model": "bet.bettype",
+  "pk": 1,
+  "fields": {
+    "name": "Winner",
+    "short_name": "WIN",
+    "category": "WO",
+    "result_type": "S",
+    "settle_rule": "S",
+    "status": true,
+    "allow_handicap": false,
+    "allow_swap": false,
+    "auto_pause": false,
+    "date_created": "2018-05-07T02:55:38.448Z",
+    "date_last_edited": "2018-05-07T03:25:27.731Z"
+  }
+},
+{
+  "model": "bet.bettype",
+  "pk": 2,
+  "fields": {
+    "name": "Asian Handicap",
+    "short_name": "AH",
+    "category": "WS",
+    "result_type": "S",
+    "settle_rule": "S",
+    "status": true,
+    "allow_handicap": true,
+    "allow_swap": true,
+    "auto_pause": true,
+    "date_created": "2018-05-07T03:27:50.034Z",
+    "date_last_edited": "2018-05-07T03:27:50.034Z"
+  }
+},
+{
+  "model": "bet.bettype",
+  "pk": 3,
+  "fields": {
+    "name": "Over Under",
+    "short_name": "OU",
+    "category": "WS",
+    "result_type": "S",
+    "settle_rule": "S",
+    "status": true,
+    "allow_handicap": true,
+    "allow_swap": false,
+    "auto_pause": true,
+    "date_created": "2018-05-07T03:29:47.373Z",
+    "date_last_edited": "2018-05-07T03:29:47.374Z"
+  }
+},
+{
+  "model": "bet.bettype",
+  "pk": 4,
+  "fields": {
+    "name": "Odd Even",
+    "short_name": "OE",
+    "category": "WO",
+    "result_type": "S",
+    "settle_rule": "S",
+    "status": true,
+    "allow_handicap": false,
+    "allow_swap": false,
+    "auto_pause": true,
+    "date_created": "2018-05-07T03:31:53.335Z",
+    "date_last_edited": "2018-05-07T03:31:53.335Z"
+  }
+},
+{
+  "model": "bet.bettype",
+  "pk": 5,
+  "fields": {
+    "name": "Special Proposition - Home Away",
+    "short_name": "SPHA",
+    "category": "WO",
+    "result_type": "P",
+    "settle_rule": "P",
+    "status": true,
+    "allow_handicap": false,
+    "allow_swap": false,
+    "auto_pause": false,
+    "date_created": "2018-05-07T03:33:35.596Z",
+    "date_last_edited": "2018-05-07T03:33:35.596Z"
+  }
+},
+{
+  "model": "bet.bettype",
+  "pk": 6,
+  "fields": {
+    "name": "Special Proposition - Yes No",
+    "short_name": "SPHA",
+    "category": "WO",
+    "result_type": "P",
+    "settle_rule": "P",
+    "status": true,
+    "allow_handicap": false,
+    "allow_swap": false,
+    "auto_pause": false,
+    "date_created": "2018-05-07T03:35:02.703Z",
+    "date_last_edited": "2018-05-07T03:35:02.703Z"
+  }
+}
+]

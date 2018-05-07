@@ -1,0 +1,302 @@
+[
+{
+  "model": "bet.betselectiontype",
+  "pk": 1,
+  "fields": {
+    "bet_type": 1,
+    "bet_selection_type_details": 1,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 2,
+  "fields": {
+    "bet_type": 1,
+    "bet_selection_type_details": 2,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 3,
+  "fields": {
+    "bet_type": 1,
+    "bet_selection_type_details": 3,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 4,
+  "fields": {
+    "bet_type": 1,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 5,
+  "fields": {
+    "bet_type": 1,
+    "bet_selection_type_details": 5,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 6,
+  "fields": {
+    "bet_type": 2,
+    "bet_selection_type_details": 1,
+    "handicap": "Yes",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 7,
+  "fields": {
+    "bet_type": 2,
+    "bet_selection_type_details": 2,
+    "handicap": "Yes",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 8,
+  "fields": {
+    "bet_type": 2,
+    "bet_selection_type_details": 3,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 9,
+  "fields": {
+    "bet_type": 2,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 10,
+  "fields": {
+    "bet_type": 2,
+    "bet_selection_type_details": 5,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 11,
+  "fields": {
+    "bet_type": 3,
+    "bet_selection_type_details": 1,
+    "handicap": "Yes",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 12,
+  "fields": {
+    "bet_type": 3,
+    "bet_selection_type_details": 2,
+    "handicap": "Yes",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 13,
+  "fields": {
+    "bet_type": 3,
+    "bet_selection_type_details": 3,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 14,
+  "fields": {
+    "bet_type": 3,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 15,
+  "fields": {
+    "bet_type": 3,
+    "bet_selection_type_details": 5,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 16,
+  "fields": {
+    "bet_type": 4,
+    "bet_selection_type_details": 6,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 17,
+  "fields": {
+    "bet_type": 4,
+    "bet_selection_type_details": 7,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 18,
+  "fields": {
+    "bet_type": 4,
+    "bet_selection_type_details": 3,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 19,
+  "fields": {
+    "bet_type": 4,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 20,
+  "fields": {
+    "bet_type": 4,
+    "bet_selection_type_details": 5,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 21,
+  "fields": {
+    "bet_type": 5,
+    "bet_selection_type_details": 1,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 22,
+  "fields": {
+    "bet_type": 5,
+    "bet_selection_type_details": 2,
+    "handicap": "NA",
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 23,
+  "fields": {
+    "bet_type": 5,
+    "bet_selection_type_details": 3,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 24,
+  "fields": {
+    "bet_type": 5,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 25,
+  "fields": {
+    "bet_type": 5,
+    "bet_selection_type_details": 4,
+    "handicap": "NA",
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 26,
+  "fields": {
+    "bet_type": 6,
+    "bet_selection_type_details": 8,
+    "handicap": null,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 27,
+  "fields": {
+    "bet_type": 6,
+    "bet_selection_type_details": 9,
+    "handicap": null,
+    "selected": true
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 28,
+  "fields": {
+    "bet_type": 6,
+    "bet_selection_type_details": 3,
+    "handicap": null,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 29,
+  "fields": {
+    "bet_type": 6,
+    "bet_selection_type_details": 4,
+    "handicap": null,
+    "selected": false
+  }
+},
+{
+  "model": "bet.betselectiontype",
+  "pk": 30,
+  "fields": {
+    "bet_type": 6,
+    "bet_selection_type_details": 5,
+    "handicap": null,
+    "selected": false
+  }
+}
+]

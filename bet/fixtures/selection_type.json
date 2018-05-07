@@ -1,18 +1,83 @@
 [
   {
-    "model": "game.gametype",
+    "model": "bet.betselectiontypedetail",
     "pk": 1,
     "fields": {
-      "name": "CS:GO",
-      "short_name" : "CSGO"
+      "name": "Home",
+      "short_name" : "H",
+      "date_created" : "2018-05-03 00:00:00"
     }
   },
   {
-    "model": "game.gametype",
+    "model": "bet.betselectiontypedetail",
     "pk": 2,
     "fields": {
-      "name": "Dota 2",
-      "short_name" : "Dota"
+      "name": "Away",
+      "short_name" : "A",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 3,
+    "fields": {
+      "name": "Over",
+      "short_name" : "O",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 4,
+    "fields": {
+      "name": "Under",
+      "short_name" : "U",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 5,
+    "fields": {
+      "name": "Draw",
+      "short_name" : "D",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 6,
+    "fields": {
+      "name": "Odd",
+      "short_name" : "Odd",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 7,
+    "fields": {
+      "name": "Even",
+      "short_name" : "Even",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 8,
+    "fields": {
+      "name": "Yes",
+      "short_name" : "Yes",
+      "date_created" : "2018-05-03 00:00:00"
+    }
+  },
+  {
+    "model": "bet.betselectiontypedetail",
+    "pk": 9,
+    "fields": {
+      "name": "No",
+      "short_name" : "No",
+      "date_created" : "2018-05-03 00:00:00"
     }
   }
 ]

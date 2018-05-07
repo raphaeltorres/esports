@@ -9,7 +9,7 @@ class BetSelectionTypeInline(admin.TabularInline):
 class BetOutcomeInline(admin.TabularInline):
     model = BetOutcome
     fk_name = "bet_type"
-    max_num = 5
+    max_num = 8
 
 class BetTypeAdmin(admin.ModelAdmin):
 	search_fields = ['name', 'short_name',]

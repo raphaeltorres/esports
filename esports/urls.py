@@ -14,12 +14,21 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
-from game.views import game
-from competition.views import participant, competition, event
-from bet.views import bet
+from django.urls import path, include
+from game.views import game, game_api
+from competition.views import participant, competition, event, competition_api
+from bet.views import bet, bet_api
 from market.views import market
 from django.conf.urls import url
+from rest_framework import routers
+
+router = routers.SimpleRouter()
+router.register(r'game', game_api.GameViewSet,'game')
+router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
+router.register(r'competition', competition_api.CompetitionViewSet,'competition')
+router.register(r'participant', competition_api.ParticipantViewSet,'participant')
+router.register(r'event', competition_api.EventViewSet,'event')
+router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -42,4 +51,5 @@ urlpatterns = [
     url(r'^event/$', event.index, name='event'),
     url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
     url(r'^event/create/$', event.create, name='event-create'),
+    url(r'^api/', include(router.urls)),
 ]
