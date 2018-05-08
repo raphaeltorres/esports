@@ -32,6 +32,7 @@ router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     url(r'^$', game.dashboard, name='dashboard'),
     url(r'^game-profile/$', game.index, name='game-profile'),
     url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
