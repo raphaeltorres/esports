@@ -24,6 +24,16 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     serializer_class = CompetitionSerializer
     queryset = Competition.objects.all().order_by('id')
 
+    def create(self, request):
+        response = {}
+        serializer = CompetitionSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
 class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a event.
@@ -33,6 +43,18 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = EventSerializer
     queryset = Event.objects.all().order_by('id')
+
+    def create(self, request):
+        response = {}
+        serializer = EventSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+
 
 class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
