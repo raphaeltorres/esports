@@ -1,5 +1,10 @@
 from django.db import models
 
+MARKET_OPTIONS = (
+    ('Match', 'Match Market'),
+    ('Map', 'Map Market ')
+)
+
 class GameType(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the game.")
@@ -31,3 +36,11 @@ class GameProfile(models.Model):
 
 	def __str__(self):
 		return '{}'.format(self.game_profile_name)
+
+class GameProfileMarket(models.Model):
+	id = models.AutoField(primary_key=True)
+	game_profile = models.ForeignKey(GameProfile, on_delete=models.CASCADE, related_name="game_profile_market", help_text="Game profiles")
+	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="market_type_game_profile", help_text="Game profiles")
+	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
+	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
+	selected = models.BooleanField(default=False)
