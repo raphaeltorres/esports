@@ -27,6 +27,12 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 
 		return data
 
+class GProfileSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameProfile
+		fields = ('id','game_type','game_profile_name', 'description', 'status')
+
 class GameProfileSerializer(serializers.ModelSerializer):
 	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
 
@@ -37,6 +43,9 @@ class GameProfileSerializer(serializers.ModelSerializer):
 	def get_game_profile_market(self, obj):
 		game_profile_market = obj.game_profile_market.values()
 		return [{} for row in game_profile_market]
+
+	def create(self, validated_data):
+		return GameProfile.objects.create(**validated_data)
 
 	def update(self, instance, validated_data):
 		instance.game_type = validated_data.get('game_type', instance.game_type)
