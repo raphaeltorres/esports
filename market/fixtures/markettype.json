@@ -1,0 +1,66 @@
+[
+{
+  "model": "market.markettype",
+  "pk": 1,
+  "fields": {
+    "name": "WINNER",
+    "short_name": "CS WIN",
+    "game_type": 1,
+    "bet_type": 1,
+    "handicap_from": "NA",
+    "handicap_to": "NA",
+    "interval": "NA",
+    "status": true,
+    "date_created": "2018-05-07T22:53:45.843Z",
+    "date_last_edited": "2018-05-07T22:53:45.843Z"
+  }
+},
+{
+  "model": "market.markettype",
+  "pk": 2,
+  "fields": {
+    "name": "ODD EVEN MAPS",
+    "short_name": "CS OE",
+    "game_type": 1,
+    "bet_type": 4,
+    "handicap_from": "NA",
+    "handicap_to": "NA",
+    "interval": "NA",
+    "status": true,
+    "date_created": "2018-05-07T22:54:39.635Z",
+    "date_last_edited": "2018-05-07T22:54:39.635Z"
+  }
+},
+{
+  "model": "market.markettype",
+  "pk": 3,
+  "fields": {
+    "name": "CORRECT SCORE 0 - 2 (IN MAPS)",
+    "short_name": "CS SPYN",
+    "game_type": 1,
+    "bet_type": 6,
+    "handicap_from": "NA",
+    "handicap_to": "NA",
+    "interval": "NA",
+    "status": true,
+    "date_created": "2018-05-07T22:55:14.339Z",
+    "date_last_edited": "2018-05-07T22:55:14.339Z"
+  }
+},
+{
+  "model": "market.markettype",
+  "pk": 4,
+  "fields": {
+    "name": "TOTAL MAPS",
+    "short_name": "CS OU",
+    "game_type": 1,
+    "bet_type": 3,
+    "handicap_from": "NA",
+    "handicap_to": "NA",
+    "interval": "NA",
+    "status": true,
+    "date_created": "2018-05-07T22:55:55.219Z",
+    "date_last_edited": "2018-05-07T22:55:55.219Z"
+  }
+}
+]

@@ -1,12 +1,51 @@
 from rest_framework import serializers
 from .models import *
+from bet.models import *
 from market.models import MarketType, MarketProfileSetting
 
+class GameMarketProfileSerializer(serializers.ModelSerializer):
+	
+	class Meta:
+		model = GameProfileMarket
+		fields = ('id','market_type','market_option', 'order_number')
+
+	def to_representation(self, obj):
+
+		result_type = dict(RESULT_TYPE_OPTIONS)
+
+		data = {
+			'id' : obj.id,
+			'order_number' : obj.order_number,
+			'name' : obj.market_type.name,
+			'bet_type' : obj.market_type.bet_type.short_name,
+			'market_option' : obj.market_option,
+			'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.betselectiontype_set.all() if row.selected],
+			'handicap' : obj.market_type.bet_type.allow_handicap,
+			'result_type' : result_type.get(obj.market_type.bet_type.result_type),
+			'option' : obj.selected
+		}
+
+		return data
+
 class GameProfileSerializer(serializers.ModelSerializer):
+	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
 
 	class Meta:
 		model = GameProfile
-		fields = ('id','game_type','game_profile_name', 'description', 'status')
+		fields = ('id','game_type','game_profile_name', 'description', 'status','game_profile_market')
+
+	def get_game_profile_market(self, obj):
+		game_profile_market = obj.game_profile_market.values()
+		return [{} for row in game_profile_market]
+
+	def update(self, instance, validated_data):
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
+		instance.description = validated_data.get('description', instance.description)
+		instance.status = validated_data.get('status', instance.status)
+		instance.save()
+
+		return instance
 
 class GameSerializer(serializers.ModelSerializer):
 	game_type_profile = GameProfileSerializer(required=False, many=True)
@@ -20,6 +59,6 @@ class GameSerializer(serializers.ModelSerializer):
 		queryset = MarketProfileSetting.objects.filter(market_type__game_type=obj.id)
 		
 		return [{ 'id' : row.id ,  
-		          'name' : row.name , 
+		          'name' : row.bet_outcome_details.name , 
 		          'short_name' : row.short_name } for row in queryset]
 

@@ -44,3 +44,11 @@ class GameProfileMarket(models.Model):
 	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
 	selected = models.BooleanField(default=False)
+
+	class Meta:
+		db_table = "game_market_profile"
+		get_latest_by = 'id'
+		ordering = ['id']
+
+	def __str__(self):
+		return '{}:{}'.format(self.game_profile.game_profile_name,self.market_type.short_name)

@@ -89,7 +89,7 @@
   "pk": 6,
   "fields": {
     "name": "Special Proposition - Yes No",
-    "short_name": "SPHA",
+    "short_name": "SPYN",
     "category": "WO",
     "result_type": "P",
     "settle_rule": "P",

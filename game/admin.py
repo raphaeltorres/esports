@@ -17,3 +17,4 @@ class GameProfileAdmin(admin.ModelAdmin):
 
 admin.site.register(GameType, GameTypeAdmin)
 admin.site.register(GameProfile, GameProfileAdmin)
+admin.site.register(GameProfileMarket)

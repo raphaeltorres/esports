@@ -7,6 +7,11 @@ STATUS_CHOICES = (
 	(False, ("Inactive"))
 )
 
+HANDICAP_OPTIONS = (
+    (False, 'NA'),
+    (True, 'Yes')
+)
+
 class BetTypeForm(ModelForm):
     name = forms.CharField(required=True, max_length=50, widget=forms.TextInput(attrs={'class':'form-control'}))
     short_name = forms.CharField(required=False, max_length=50, widget=forms.TextInput(attrs={'class':'form-control'}))

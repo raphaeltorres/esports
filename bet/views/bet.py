@@ -35,8 +35,8 @@ def view(request, id):
         try:
             bettype = BetType.objects.get(pk=id)
 
-            bet_type_outcome = [row['bet_outcome_details_id'] for row in bettype.bet_type_outcome.values()]
-            
+            bet_type_outcome = [row.bet_outcome_details_id for row in bettype.betoutcome_set.filter(selected=True)]
+           
             initial = {
                 'name' : bettype.name,
                 'short_name' : bettype.short_name,
