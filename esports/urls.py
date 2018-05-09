@@ -18,7 +18,7 @@ from django.urls import path, include
 from game.views import game, game_api
 from competition.views import participant, competition, event, competition_api
 from bet.views import bet, bet_api
-from market.views import market
+from market.views import market, market_api
 from django.conf.urls import url
 from rest_framework import routers
 
@@ -29,10 +29,13 @@ router.register(r'competition', competition_api.CompetitionViewSet,'competition'
 router.register(r'participant', competition_api.ParticipantViewSet,'participant')
 router.register(r'event', competition_api.EventViewSet,'event')
 router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
+router.register(r'markettype', market_api.MarketTypeViewSet,'markettype')
+router.register(r'market-profile', market_api.MarketProfileSettingViewSet,'market-profile')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    url(r'^api/', include(router.urls)),
     url(r'^$', game.dashboard, name='dashboard'),
     url(r'^game-profile/$', game.index, name='game-profile'),
     url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
@@ -52,5 +55,4 @@ urlpatterns = [
     url(r'^event/$', event.index, name='event'),
     url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
     url(r'^event/create/$', event.create, name='event-create'),
-    url(r'^api/', include(router.urls)),
 ]

@@ -23,3 +23,13 @@ class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketTypeSerializer
     queryset = MarketType.objects.all().order_by('id')
+
+class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a new bet type.
+    """
+    model = MarketProfileSetting
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = MarketProfileSerializer
+    queryset = MarketProfileSetting.objects.all().order_by('id')

@@ -1,4 +1,5 @@
 from django.db import models
+from django_mysql.models import JSONField
 from game.models import GameType
 from bet.models import BetType
 
@@ -43,8 +44,8 @@ class MarketProfileSetting(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market profile settings")
-	market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="market_type_profile", help_text="Market type")
-	mtsp = models.CharField(max_length=50, null=True, blank=True)
+	# market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="market_type_profile", help_text="Market type")
+	mtsp = JSONField(default=dict)
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 
