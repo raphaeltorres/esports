@@ -7,7 +7,7 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 	
 	class Meta:
 		model = GameProfileMarket
-		fields = ('id','market_type','market_option', 'order_number')
+		fields = ('id','market_type','market_option', 'order_number', 'selected')
 
 	def to_representation(self, obj):
 
@@ -15,6 +15,7 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 
 		data = {
 			'id' : obj.id,
+			'market_type' : obj.market_type.id,
 			'order_number' : obj.order_number,
 			'name' : obj.market_type.name,
 			'bet_type' : obj.market_type.bet_type.short_name,
@@ -28,10 +29,22 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 		return data
 
 class GProfileSerializer(serializers.ModelSerializer):
+	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
 
 	class Meta:
 		model = GameProfile
-		fields = ('id','game_type','game_profile_name', 'description', 'status')
+		fields = ('id','game_type','game_profile_name', 'description', 'status','game_profile_market')
+
+	def create(self, validated_data):
+		game_profile_market = validated_data.pop('game_profile_market', False)
+		game_profile = GameProfile.objects.create(**validated_data)
+
+		if game_profile_market:
+			profile_market = [GameProfileMarket(game_profile=game_profile,**row) for row in game_profile_market]
+			GameProfileMarket.objects.bulk_create(profile_market)
+	
+		return game_profile
+
 
 class GameProfileSerializer(serializers.ModelSerializer):
 	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
@@ -48,6 +61,14 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		return GameProfile.objects.create(**validated_data)
 
 	def update(self, instance, validated_data):
+		game_profile_market = validated_data.pop('game_profile_market', False)
+
+		if game_profile_market:
+			for row in game_profile_market:
+				market_profile = GameProfileMarket.objects.filter(
+					game_profile=instance, 
+					market_type=row['market_type']).update(selected=row['selected'])
+
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
 		instance.description = validated_data.get('description', instance.description)
