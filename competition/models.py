@@ -1,6 +1,4 @@
 from django.db import models
-from game.models import GameType, GameProfile
-from market.models import MarketProfileSetting
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -17,9 +15,9 @@ class Competition(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the competition")
-	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="competition_game_type", help_text="Competition Game type")
-	game_profile = models.ForeignKey(GameProfile, on_delete=models.CASCADE, related_name="competition_game_profile", help_text="Competition Game profile")
-	market_profile = models.ForeignKey(MarketProfileSetting, on_delete=models.CASCADE, related_name="competition_market_profile", help_text="Competition Game profile")
+	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="competition_game_type", help_text="Competition Game type")
+	game_profile = models.ForeignKey('game.GameProfile', on_delete=models.CASCADE, related_name="competition_game_profile", help_text="Competition Game profile")
+	market_profile = models.ForeignKey('market.MarketProfileSetting', on_delete=models.CASCADE, related_name="competition_market_profile", help_text="Competition Game profile")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	combo_bet = models.BooleanField(default=False, help_text="Active / Inactive status.")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
@@ -38,7 +36,7 @@ class Competition(models.Model):
 
 class Participant(models.Model):
 	id = models.AutoField(primary_key=True)
-	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
+	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
 	name = models.CharField(max_length=50, help_text="Name of participant. ex: Ground Zero")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the participant")
 	participant_type = models.CharField(max_length=10, db_index=True, choices=TEAM_PLAYER_OPTIONS, help_text="Team or Player")

@@ -18,8 +18,6 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		for row in game_profile:
 			market_selected.append(row.market_type.name)
 
-		# print(game_profile)
-
 		data = {
 			'competition' : obj.short_name,
 			'market_profile' : obj.market_profile.name,
