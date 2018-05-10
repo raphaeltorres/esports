@@ -1,8 +1,5 @@
 from django.db import models
 from django_mysql.models import JSONField
-from game.models import GameType
-from bet.models import BetType
-
 # Create your models here.
 
 HANDICAP_OPTIONS = (
@@ -23,8 +20,8 @@ class MarketType(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the bet.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
-	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="market_game_type", help_text="Game type of the market.")
-	bet_type = models.ForeignKey(BetType, on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")
+	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="market_game_type", help_text="Game type of the market.")
+	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=2, db_index=True, choices=HANDICAP_OPTIONS, help_text="Bet result type.")
 	handicap_to = models.CharField(max_length=2, db_index=True, choices=HANDICAP_OPTIONS, help_text="Settlement rule for the bet.")
 	interval = models.CharField(max_length=10, db_index=True, choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
