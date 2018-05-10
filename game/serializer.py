@@ -66,14 +66,14 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		return instance
 
-class GameProfile(serializers.ModelSerializer):
+class GameProfileSerial(serializers.ModelSerializer):
 
 	class Meta:
 		model = GameProfile
 		fields = ('id','game_profile_name', 'description', 'status')
 
 class GameSerializer(serializers.ModelSerializer):
-	game_type_profile = GameProfile(required=False, many=True)
+	game_type_profile = GameProfileSerial(required=False, many=True)
 	market_type_profile = serializers.SerializerMethodField()
 
 	class Meta:
