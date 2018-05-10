@@ -28,24 +28,6 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 
 		return data
 
-class GProfileSerializer(serializers.ModelSerializer):
-	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
-
-	class Meta:
-		model = GameProfile
-		fields = ('id','game_type','game_profile_name', 'description', 'status','game_profile_market')
-
-	def create(self, validated_data):
-		game_profile_market = validated_data.pop('game_profile_market', False)
-		game_profile = GameProfile.objects.create(**validated_data)
-
-		if game_profile_market:
-			profile_market = [GameProfileMarket(game_profile=game_profile,**row) for row in game_profile_market]
-			GameProfileMarket.objects.bulk_create(profile_market)
-	
-		return game_profile
-
-
 class GameProfileSerializer(serializers.ModelSerializer):
 	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
 
@@ -58,7 +40,14 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		return [{} for row in game_profile_market]
 
 	def create(self, validated_data):
-		return GameProfile.objects.create(**validated_data)
+		game_profile_market = validated_data.pop('game_profile_market', False)
+		game_profile = GameProfile.objects.create(**validated_data)
+
+		if game_profile_market:
+			profile_market = [GameProfileMarket(game_profile=game_profile,**row) for row in game_profile_market]
+			GameProfileMarket.objects.bulk_create(profile_market)
+	
+		return game_profile
 
 	def update(self, instance, validated_data):
 		game_profile_market = validated_data.pop('game_profile_market', False)

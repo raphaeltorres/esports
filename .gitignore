@@ -7,3 +7,4 @@
 migrations/
 staticfiles
 __pycache__
+local.py
