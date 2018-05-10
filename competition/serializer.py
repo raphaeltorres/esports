@@ -10,7 +10,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Competition
 		fields = ('id','name','short_name', 'game_type','game_profile','market_profile','status','combo_bet',
-				  'order_number','start_date','end_date')
+				  'order_number','start_date','end_date','event_competition')
 
 	def validate(self, data):
 		request = self.context['request']

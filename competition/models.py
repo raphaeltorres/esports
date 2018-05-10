@@ -57,7 +57,7 @@ class Participant(models.Model):
 class Event(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
-	competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="event_competition", help_text="Event competition")
+	competition = models.ForeignKey(Competition, on_delete=models.CASCADE, help_text="Event competition")
 	home_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_home", help_text="Participant who will be playing as home.")
 	away_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_away", help_text="Participant who will be playing as away.")
 	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description for the event")

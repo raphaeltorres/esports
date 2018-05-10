@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from market.models import *
+from competition.models import *
 from ..serializer import *
 
 class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
@@ -33,3 +34,11 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketProfileSerializer
     queryset = MarketProfileSetting.objects.all().order_by('id')
+
+class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = Competition
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET',]
+    serializer_class = MarketStraightSerializer
+    queryset = Competition.objects.all().order_by('id')

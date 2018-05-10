@@ -1,5 +1,38 @@
 from rest_framework import serializers
 from .models import *
+from competition.models import Competition, Event
+
+
+class MarketStraightSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Competition
+		fields = ('id','name','short_name', 'game_type','game_profile','market_profile','status','combo_bet',
+				  'order_number','start_date','end_date')
+
+	def to_representation(self, obj):
+
+		game_profile = obj.game_profile.gameprofilemarket_set.all()
+		market_selected = []
+
+		for row in game_profile:
+			market_selected.append(row.market_type.name)
+
+		# print(game_profile)
+
+		data = {
+			'competition' : obj.short_name,
+			'market_profile' : obj.market_profile.name,
+			'market_profile_id' : obj.market_profile.id,
+			'event' : [{
+					'markets' : market_selected,
+					'event_id' : row.id,
+					'home' : row.home_participant.name, 
+					'away' : row.away_participant.name
+					} for row in obj.event_set.all() ]
+		}
+
+		return data
 
 class MarketTypeSerializer(serializers.ModelSerializer):
 	

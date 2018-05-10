@@ -31,6 +31,8 @@ router.register(r'event', competition_api.EventViewSet,'event')
 router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
 router.register(r'markettype', market_api.MarketTypeViewSet,'markettype')
 router.register(r'market-profile', market_api.MarketProfileSettingViewSet,'market-profile')
+router.register(r'market-straight', market_api.MarketStraightViewSet,'market-straight')
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
