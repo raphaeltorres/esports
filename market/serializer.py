@@ -62,3 +62,9 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 					print(type(v))
 				# print("{} - {}".format(k,v))
 		return data
+
+class OddsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Odds
+		fields = ('id', 'odds', 'event', 'market_type', 'selection_type')
