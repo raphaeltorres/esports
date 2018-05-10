@@ -66,8 +66,14 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		return instance
 
+class GameProfile(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameProfile
+		fields = ('id','game_profile_name', 'description', 'status')
+
 class GameSerializer(serializers.ModelSerializer):
-	game_type_profile = GameProfileSerializer(required=False, many=True)
+	game_type_profile = GameProfile(required=False, many=True)
 	market_type_profile = serializers.SerializerMethodField()
 
 	class Meta:
@@ -75,9 +81,9 @@ class GameSerializer(serializers.ModelSerializer):
 		fields = ('id','name','short_name','game_type_profile', 'market_type_profile')
 
 	def get_market_type_profile(self, obj):
-		queryset = MarketProfileSetting.objects.filter(market_type__game_type=obj.id)
+		queryset = MarketType.objects.filter(game_type=obj.id)
 		
 		return [{ 'id' : row.id ,  
-		          'name' : row.bet_outcome_details.name , 
+		          'name' : row.name , 
 		          'short_name' : row.short_name } for row in queryset]
 
