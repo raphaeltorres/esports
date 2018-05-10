@@ -23,24 +23,24 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 			'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.betselectiontype_set.all() if row.selected],
 			'handicap' : obj.market_type.bet_type.allow_handicap,
 			'result_type' : result_type.get(obj.market_type.bet_type.result_type),
-			'option' : obj.selected
+			'selected' : obj.selected
 		}
 
 		return data
 
 class GameProfileSerializer(serializers.ModelSerializer):
-	game_profile_market = GameMarketProfileSerializer(required=False,many=True)
+	profilemarket = GameMarketProfileSerializer(required=False,many=True)
 
 	class Meta:
 		model = GameProfile
-		fields = ('id','game_type','game_profile_name', 'description', 'status','game_profile_market')
+		fields = ('id','game_type','game_profile_name', 'description', 'status','profilemarket')
 
 	def get_game_profile_market(self, obj):
 		game_profile_market = obj.game_profile_market.values()
 		return [{} for row in game_profile_market]
 
 	def create(self, validated_data):
-		game_profile_market = validated_data.pop('game_profile_market', False)
+		game_profile_market = validated_data.pop('profilemarket', False)
 		game_profile = GameProfile.objects.create(**validated_data)
 
 		if game_profile_market:
@@ -50,7 +50,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		return game_profile
 
 	def update(self, instance, validated_data):
-		game_profile_market = validated_data.pop('game_profile_market', False)
+		game_profile_market = validated_data.pop('profilemarket', False)
 
 		if game_profile_market:
 			for row in game_profile_market:

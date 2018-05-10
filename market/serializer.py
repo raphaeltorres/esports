@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import *
 from competition.models import Competition, Event
-
+from game.models import GameProfileMarket
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -11,8 +11,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				  'order_number','start_date','end_date')
 
 	def to_representation(self, obj):
-
-		game_profile = obj.game_profile.gameprofilemarket_set.all()
+		
+		game_profile = obj.game_profile.profilemarket.all()
 		market_selected = []
 
 		for row in game_profile:

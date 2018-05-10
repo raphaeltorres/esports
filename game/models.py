@@ -39,7 +39,7 @@ class GameProfile(models.Model):
 
 class GameProfileMarket(models.Model):
 	id = models.AutoField(primary_key=True)
-	game_profile = models.ForeignKey(GameProfile, on_delete=models.CASCADE, help_text="Game profiles")
+	game_profile = models.ForeignKey(GameProfile, related_name="profilemarket", on_delete=models.CASCADE, help_text="Game profiles")
 	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="market_type_game_profile", help_text="Game profiles")
 	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
