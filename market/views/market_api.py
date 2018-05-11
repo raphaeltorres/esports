@@ -35,7 +35,7 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
     serializer_class = MarketProfileSerializer
     queryset = MarketProfileSetting.objects.all().order_by('id')
 
-class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Competition
     permission_classes = [IsAuthenticated, IsAdminUser,]

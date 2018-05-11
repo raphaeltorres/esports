@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import *
 from competition.models import Competition, Event
 from game.models import GameProfileMarket
+from cerberus import Validator
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -64,7 +65,34 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		return data
 
 class OddsSerializer(serializers.ModelSerializer):
+	odds = serializers.JSONField(default={})
 
 	class Meta:
 		model = Odds
-		fields = ('id', 'odds', 'event', 'market_type', 'selection_type')
+		fields = ('id', 'odds', 'event', 'market_type', 'event_play')
+
+	def validate_odds(self, data):
+		if isinstance(data, dict):
+			validation = Validator(ODDS_SCHEMA)
+			validation.validate(data)
+			if validation.errors:
+				raise serializers.ValidationError(validation.errors)
+		else:
+			raise serializers.ValidationError("Invalid json format.")
+
+		return data
+
+	def update(self, instance, validated_data):
+		
+		odds = validated_data.get('odds', False)
+
+		if odds:
+			for row in validated_data.get('odds'):
+				instance.odds[row] = odds[row]
+
+		instance.event = validated_data.get('event', instance.event)
+		instance.market_type = validated_data.get('market_type', instance.market_type)
+		instance.event_play = validated_data.get('event_play', instance.event_play)
+		instance.save()
+
+		return instance

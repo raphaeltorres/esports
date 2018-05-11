@@ -75,5 +75,5 @@ class Event(models.Model):
 		ordering = ['date_created']
 
 	def __str__(self):
-		return '{}'.format(self.name)
+		return '{} vs {}'.format(self.home_participant.name, self.away_participant.name)
 

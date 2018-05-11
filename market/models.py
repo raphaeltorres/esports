@@ -16,6 +16,11 @@ INTERVAL_OPTION = (
     ('1.25', 1.25)
 )
 
+ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
+			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
+			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
+			   }
+
 class MarketType(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the bet.")
@@ -56,8 +61,9 @@ class MarketProfileSetting(models.Model):
 
 class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
-	odds = models.FloatField(default=0, help_text="Set odds")
+	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
 	event = models.ForeignKey('competition.Event', on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
-	selection_type = models.CharField(max_length=50, help_text="Selection type of each odd. (ex: home/away, odd/even, etc)")
+	#selection_type = models.CharField(max_length=50, help_text="Selection type of each odd. (ex: home/away, odd/even, etc)")
+	event_play = models.BooleanField(default=False, help_text="Pause and Unpause event odds.")
 
