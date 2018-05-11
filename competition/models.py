@@ -1,4 +1,5 @@
 from django.db import models
+from django_mysql.models import JSONField
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -76,4 +77,12 @@ class Event(models.Model):
 
 	def __str__(self):
 		return '{} vs {}'.format(self.home_participant.name, self.away_participant.name)
+
+class Odds(models.Model):
+	id = models.AutoField(primary_key=True)
+	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
+	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
+	total_bets = models.DecimalField(max_digits=6, decimal_places=2)
+	lock_bets = models.BooleanField(default=False, help_text="Pause and Play event odds.")
+	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
 

@@ -43,10 +43,6 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     serializer_class = MarketStraightSerializer
     queryset = Competition.objects.all().order_by('id')
 
-class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
-    model = Odds
-    permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET',]
-    serializer_class = OddsSerializer
-    queryset = Odds.objects.all().order_by('id')
+
+

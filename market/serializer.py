@@ -64,35 +64,50 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 				# print("{} - {}".format(k,v))
 		return data
 
-class OddsSerializer(serializers.ModelSerializer):
-	odds = serializers.JSONField(default={})
+class CalculationSerializer(serializers.Serializer):
+	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)
+	bet_amount = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)
+	market_type_id = serializers.IntegerField(required=True)
+	market_profile_id = serializers.IntegerField(required=True)
 
-	class Meta:
-		model = Odds
-		fields = ('id', 'odds', 'event', 'market_type', 'event_play')
+	def validate(self, data):
+		odds = data.get('odds')
+		bet_amt = data.get('bet_amount')
+		market_type_id = data.get('market_type_id')
+		market_profile_id = data.get('market_profile_id')
 
-	def validate_odds(self, data):
-		if isinstance(data, dict):
-			validation = Validator(ODDS_SCHEMA)
-			validation.validate(data)
-			if validation.errors:
-				raise serializers.ValidationError(validation.errors)
-		else:
-			raise serializers.ValidationError("Invalid json format.")
+		market_type = MarketType.objects.get(pk=market_type_id)
+		market_profile = MarketProfileSetting.objects.get(pk=market_profile_id)
+
+		markettype_shortname = market_type.short_name
+
+		if market_type.bet_type.category == 'WO':
+			spread = 'without_spread'
+		elif market_type.bet_type.category == 'WS':
+			spread = 'with_spread'
+
+		mtsp = market_profile.mtsp
+		mtsp_spread = mtsp.get(spread)
+
+		mtsp_settings = [row.get('mtsp') for row in mtsp_spread if row.get('market_type') == markettype_shortname][0]
+		
+		# without spread
+		wo_max_payout = mtsp_settings.get('max_payout')
+		wo_min_bet_multiplier = mtsp_settings.get('min_bet_multiplier')
+		wo_selection_trigger_payout_tier1 = mtsp_settings.get('selection_trigger_payout_tier1')
+		wo_selection_trigger_payout_tier2 = mtsp_settings.get('selection_trigger_payout_tier2')
+		wo_selection_trigger_payout_tier3 = mtsp_settings.get('selection_trigger_payout_tier3')
+		wo_selection_auto_odds_change_percent_tier1 = mtsp_settings.get('selection_auto_odds_change_percent_tier1')
+		wo_selection_auto_odds_change_percent_tier2 = mtsp_settings.get('selection_auto_odds_change_percent_tier2')
+		wo_selection_auto_odds_change_percent_tier3 = mtsp_settings.get('selection_auto_odds_change_percent_tier3')
+
+		if (bet_amt * odds) > wo_max_payout:
+			raise serializers.ValidationError({'detail': 'Adjust maximum bet amount'}) 
 
 		return data
 
-	def update(self, instance, validated_data):
-		
-		odds = validated_data.get('odds', False)
 
-		if odds:
-			for row in validated_data.get('odds'):
-				instance.odds[row] = odds[row]
 
-		instance.event = validated_data.get('event', instance.event)
-		instance.market_type = validated_data.get('market_type', instance.market_type)
-		instance.event_play = validated_data.get('event_play', instance.event_play)
-		instance.save()
 
-		return instance
+
+

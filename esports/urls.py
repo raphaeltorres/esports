@@ -32,7 +32,8 @@ router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
 router.register(r'markettype', market_api.MarketTypeViewSet,'markettype')
 router.register(r'market-profile', market_api.MarketProfileSettingViewSet,'market-profile')
 router.register(r'market-straight', market_api.MarketStraightViewSet,'market-straight')
-router.register(r'odds', market_api.OddsViewSet,'odds')
+router.register(r'odds', competition_api.OddsViewSet,'odds')
+# router.register(r'calculate', competition_api.CalculationViewSet,'calculate')
 
 
 urlpatterns = [

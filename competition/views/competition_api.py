@@ -65,3 +65,24 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = ParticipantSerializer
     queryset = Participant.objects.all().order_by('id')
+
+class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = Odds
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET',]
+    serializer_class = OddsSerializer
+    queryset = Odds.objects.all().order_by('id')
+
+# class CalculationViewSet(viewsets.ViewSet):
+#     """
+#     For calculations of bets and odds
+#     """
+#     permission_classes = [IsAuthenticated, IsAdminUser,]
+
+#     def create(self, request, format=None):
+#         serializer = CalculationSerializer(data = request.data)
+#         if serializer.is_valid():
+#             return Response(serializer.data)
+#         else:
+#             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
