@@ -6,3 +6,4 @@ mysqlclient==1.3.12
 django-mysql==2.2.2
 bootstrap-admin
 django-bootstrap3
+cerberus==1.2
