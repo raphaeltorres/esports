@@ -38,6 +38,15 @@ class BetType(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
+	@property
+	def bet_category(self):
+		if self.category == 'WO':
+			spread = 'without_spread'
+		elif self.category == 'WS':
+			spread = 'with_spread'
+
+		return spread
+
 class BetSelectionTypeDetail(models.Model):
 	id = models.AutoField(primary_key=True)
 	short_name = models.CharField(max_length=50, help_text="Short name for the bet selection details")

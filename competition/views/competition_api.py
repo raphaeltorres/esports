@@ -74,15 +74,28 @@ class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     serializer_class = OddsSerializer
     queryset = Odds.objects.all().order_by('id')
 
-# class CalculationViewSet(viewsets.ViewSet):
-#     """
-#     For calculations of bets and odds
-#     """
-#     permission_classes = [IsAuthenticated, IsAdminUser,]
+    def create(self, request):
+        response = {}
+        serializer = OddsSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-#     def create(self, request, format=None):
-#         serializer = CalculationSerializer(data = request.data)
-#         if serializer.is_valid():
-#             return Response(serializer.data)
-#         else:
-#             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+class PlaceBetViewSet(viewsets.GenericViewSet):
+    """
+    Endpoint for placing bets and odds adjustment
+    """
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = PlaceBetSerializer
+    logging_methods = ['GET','POST']
+
+    def create(self, request, *args, **kwargs):
+        serializer = PlaceBetSerializer(data=request.data, context={'request': request})
+        
+        if serializer.is_valid():
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

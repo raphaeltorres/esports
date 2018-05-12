@@ -16,10 +16,22 @@ INTERVAL_OPTION = (
     ('1.25', 1.25)
 )
 
-ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
-			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
-			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
-			   }
+class MarketProfileSetting(models.Model):
+	id = models.AutoField(primary_key=True)
+	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
+	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market profile settings")
+	# market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="market_type_profile", help_text="Market type")
+	mtsp = JSONField(default=dict)
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "market_type_setting_profile"
+		get_latest_by = 'date_created'
+		ordering = ['date_created']
+
+	def __str__(self):
+		return '{}'.format(self.name)
 
 class MarketType(models.Model):
 	id = models.AutoField(primary_key=True)
@@ -42,20 +54,23 @@ class MarketType(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class MarketProfileSetting(models.Model):
-	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
-	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market profile settings")
-	# market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="market_type_profile", help_text="Market type")
-	mtsp = JSONField(default=dict)
-	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
-	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+	def get_market_profile_setting(self, market_profile_id):
+		markettype_shortname = self.short_name
+		market_profile = MarketProfileSetting.objects.get(pk=market_profile_id)
 
-	class Meta:
-		db_table = "market_type_setting_profile"
-		get_latest_by = 'date_created'
-		ordering = ['date_created']
+		if self.bet_type.category == 'WO':
+			spread = 'without_spread'
+		elif self.bet_type.category == 'WS':
+			spread = 'with_spread'
 
-	def __str__(self):
-		return '{}'.format(self.name)
+		mtsp = market_profile.mtsp
+		mtsp_spread = mtsp.get(spread)
+
+		mtsp_settings = {}
+
+		for i in mtsp_spread:
+			mtsp_settings.update({k:v for (k,v) in i.items() if i['market_type'] == markettype_shortname})
+			
+		return mtsp_settings
+
 

@@ -2,7 +2,6 @@ from rest_framework import serializers
 from .models import *
 from competition.models import Competition, Event
 from game.models import GameProfileMarket
-from cerberus import Validator
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 

@@ -25,6 +25,16 @@ class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
     serializer_class = MarketTypeSerializer
     queryset = MarketType.objects.all().order_by('id')
 
+    def retrieve(self, request, pk=None):
+        response = {}
+        
+        try:
+            market = MarketType.objects.get(pk=pk)
+            serializer = MarketTypeSerializer(market)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except MarketType.DoesNotExist:
+            raise Http404
+
 class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a new bet type.

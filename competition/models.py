@@ -12,6 +12,11 @@ GROUND_TYPE_OPTION = (
     ('Away','Away')
 )
 
+ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : True,  'min': 0, 'max': 100 }, 
+			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
+			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
+			   }
+
 class Competition(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
@@ -82,7 +87,11 @@ class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
-	total_bets = models.DecimalField(max_digits=6, decimal_places=2)
-	lock_bets = models.BooleanField(default=False, help_text="Pause and Play event odds.")
+	total_bets = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
+	lock_bets = models.BooleanField(default=True, help_text="Pause and Play event odds.")
+	accumulative_home_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
+	accumulative_away_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
 
+	def __str__(self):
+		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
