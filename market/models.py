@@ -54,14 +54,20 @@ class MarketType(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-	def get_market_profile_setting(self, market_profile_id):
-		markettype_shortname = self.short_name
-		market_profile = MarketProfileSetting.objects.get(pk=market_profile_id)
-
+	@property
+	def get_spread_type(self):
 		if self.bet_type.category == 'WO':
 			spread = 'without_spread'
 		elif self.bet_type.category == 'WS':
 			spread = 'with_spread'
+
+		return spread
+
+	def get_market_profile_setting(self, market_profile_id):
+		markettype_shortname = self.short_name
+		market_profile = MarketProfileSetting.objects.get(pk=market_profile_id)
+
+		spread = self.get_spread_type
 
 		mtsp = market_profile.mtsp
 		mtsp_spread = mtsp.get(spread)
