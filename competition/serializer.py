@@ -66,6 +66,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		odds = data.get('odds')
 		bet_amount = data.get('bet_amount')
 		participant_type = data.get('participant_type')
+		print("PARTICIPANT TYPE: {}".format(participant_type))
 
 		if not odds_id:
 			raise serializers.ValidationError({'odds_id': 'This field is required.'})
@@ -81,34 +82,218 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
+		print("GET SPREAD: {}".format(odds_id.market_type.get_spread_type))
+
 		odds_id.total_bets.append(bet_amount)
+
+		if odds_id.market_type.get_spread_type == 'with_spread':
+			self.with_spread_calculations(odds_id, market_profile_setting, data)
+
+		if odds_id.market_type.get_spread_type == 'without_spread':
+			self.without_spread_calculations(odds_id, market_profile_setting, data)
+
+		
+
+		return data
+
+	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount_home, single_bet_is_triggered, home_or_away):
+		if home_or_away == 'home':
+			if bet_amount >= accumulative_trigger_amount_home or single_bet_is_triggered:
+				obj.accumulative_home_amount = 0
+			else:
+				# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
+				if (obj.accumulative_home_amount + bet_amount) >= accumulative_trigger_amount_home:
+					obj.accumulative_home_amount = 0
+				else:
+					obj.accumulative_home_amount = float(obj.accumulative_home_amount) + float(bet_amount)
+			print("accumulative_home_amount: {}".format(obj.accumulative_home_amount))
+			# obj.save()
+
+		if home_or_away == 'away':
+			if bet_amount >= accumulative_trigger_amount_away or single_bet_is_triggered:
+				obj.accumulative_away_amount = 0
+			else:
+				# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
+				if (obj.accumulative_away_amount + bet_amount) >= accumulative_trigger_amount_away:
+					obj.accumulative_away_amount = 0
+				else:
+					obj.accumulative_away_amount = float(obj.accumulative_away_amount) + float(bet_amount)
+			print("accumulative_away_amount: {}".format(obj.accumulative_away_amount))
+
+		
+		# obj.save()
+		return obj
+
+	def update_odds(self, obj, new_odds, home_or_away):
+		obj.odds[home_or_away] = new_odds
+		# obj.save()
+		return obj
+
+	def without_spread_calculations(self, obj, market_profile_setting, data):
+		odds = data.get('odds')
+		bet_amount = data.get('bet_amount')
+		participant_type = data.get('participant_type')
+
+		# Market Profile Settings
+		max_payout = market_profile_setting.get('mtsp')['max_payout']
+		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
+		selection_trigger_payout_tier1 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier1']
+		selection_trigger_payout_tier2 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier2']
+		selection_trigger_payout_tier3 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier3']
+		selection_auto_odds_change_percent_tier1 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier1']
+		selection_auto_odds_change_percent_tier2 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier2']
+		selection_auto_odds_change_percent_tier3 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier3']
+
+		print("Max Payout: {}".format(max_payout))
+		print("Bet Amount: {}".format(bet_amount))
+		print("\n\r{} Odds: {}".format(participant_type.title(), odds))
+
+		# Raise error if bet_amount is more than the max_payout set
+		if bet_amount > max_payout:
+			raise serializers.ValidationError({'error_message': 'Bet amount is more than the maximum allowed bet amount.'})
+
+		payout = bet_amount * odds
+
+		# If payout is triggered, get the percentage drop depending on tier
+		if payout >= selection_trigger_payout_tier1:
+			odds_drop_percentage = selection_auto_odds_change_percent_tier1
+		elif payout >= selection_trigger_payout_tier2:
+			odds_drop_percentage = selection_auto_odds_change_percent_tier2
+		elif payout >= selection_trigger_payout_tier3:
+			odds_drop_percentage = selection_auto_odds_change_percent_tier3
+		else:
+			raise serializers.ValidationError({'error_message': 'Check tiers section.'})
+
+		new_odds = odds - ((odds_drop_percentage * odds) / 100)
+		# limit decimal places without rounding
+		new_odds = int(new_odds*10**3)/10**3
+		print(type(new_odds))
+		print("Odds Drop Percentage: {}".format(odds_drop_percentage))
+		print("Payout: {}".format(payout))
+		print("New Odds: {}".format(new_odds))
+
+
+	def with_spread_calculations(self, obj, market_profile_setting, data):
+		# odds_id = data.get('odds_id')
+		odds = data.get('odds')
+		bet_amount = data.get('bet_amount')
+		participant_type = data.get('participant_type')
 
 		if participant_type == 'home':
 
+			max_payout = market_profile_setting.get('mtsp')['max_payout']
+			max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
 			single_bet_trigger_point_home = market_profile_setting.get('mtsp')['single_bet_trigger_point_home']
+			single_bet_trigger_amount_home = market_profile_setting.get('mtsp')['single_bet_trigger_amount_home']
 			accumulative_trigger_amount_point_home = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_home']
 			accumulative_trigger_amount_home = market_profile_setting.get('mtsp')['accumulative_trigger_amount_home']
 
-			if accumulative_trigger_amount_home >= bet_amount:
-				point_home = float(accumulative_trigger_amount_point_home) / 100
-				new_odds = odds - point_home
-				print(new_odds)
 
-			odds_id.accumulative_home_amount = float(odds_id.accumulative_home_amount) + float(bet_amount)
+			# print("MAX PAYOUT: {}".format(max_payout))
+			# print("MAX BET AMOUNT: {}".format(max_bet_amount))
+			# print("BET AMOUNT: {}".format(bet_amount))
+
+			# 1. if max_bet_amount is grater than max_payout, set max_bet_amount = max_payout
+			# E.g maximum bet amount set as $500, maximum payout set as $300, odds now is 0.9. 
+			# The maximum bet amount allowed to be placed is only set as $300 as it has hit the maximum payout 
+			# (0.9 x $500 = $400 therefore whichever is lower and $300 will be the maximum bet amount)
+			if max_bet_amount > max_payout:
+				max_bet_amount = max_payout
+
+			if bet_amount > max_bet_amount:
+				raise serializers.ValidationError({'error_message': 'Bet amount is more than the maximum allowed bet amount.'})
+			else:
+				if bet_amount > max_payout:
+					raise serializers.ValidationError({'error_message': 'Bet amount is more than the maximum allowed payout.'})
+					print("bet is more than the maximum allowed payout")
+				else:
+					# if single bet is triggered, adjust odds
+					if bet_amount >= single_bet_trigger_amount_home:
+						single_bet_is_triggered = True
+
+						# check bet amount how many times it triggers single bet mechanism
+						trigger_times = int(bet_amount / single_bet_trigger_amount_home)
+
+						point_home = round(single_bet_trigger_point_home / 100 * trigger_times,2)
+						new_odds = round(obj.odds['home'] - point_home,2)
+
+						# print("accumulative_trigger_amount_home: {}".format(accumulative_trigger_amount_home))
+						# print("single_bet_trigger_amount_home: {}".format(single_bet_trigger_amount_home))
+						# print("Old odds: {}".format(obj.odds['home']))
+
+						# obj = self.update_odds(obj, new_odds, 'home')
+
+						# check if accumulative is triggered
+						obj = self.check_accumulative(obj, bet_amount, accumulative_trigger_amount_home, single_bet_is_triggered, 'home')
+
+						# print("Trigger times: {}".format(trigger_times))
+						# print("Point home: {}".format(point_home))
+						# print("New odds: {}".format(new_odds))
+					else:
+						single_bet_is_triggered = False
+						# if bet_amount < single_bet_amount_trigger, check accumulative amount
+						obj = self.check_accumulative(obj, bet_amount, accumulative_trigger_amount_home, single_bet_is_triggered, 'home')
+
+						print("waley")
+					obj.save()
+
 		elif participant_type == 'away':
 
+			max_payout = market_profile_setting.get('mtsp')['max_payout']
+			max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
 			single_bet_trigger_point_away = market_profile_setting.get('mtsp')['single_bet_trigger_point_away']
-			accumulative_trigger_amount_away = market_profile_setting.get('mtsp')['accumulative_trigger_amount_away']
+			single_bet_trigger_amount_away = market_profile_setting.get('mtsp')['single_bet_trigger_amount_away']
 			accumulative_trigger_amount_point_away = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_away']
-			
-			odds_id.accumulative_away_amount = float(odds_id.accumulative_away_amoun) + float(bet_amount)
+			accumulative_trigger_amount_away = market_profile_setting.get('mtsp')['accumulative_trigger_amount_away']
 
 
-		
-		# odds_id.accumulative_amount = odds_id.accumulative_amount + bet_amount
-		# odds_id.save()
+			# print("MAX PAYOUT: {}".format(max_payout))
+			# print("MAX BET AMOUNT: {}".format(max_bet_amount))
+			# print("BET AMOUNT: {}".format(bet_amount))
 
-		return data
+			# 1. if max_bet_amount is grater than max_payout, set max_bet_amount = max_payout
+			# E.g maximum bet amount set as $500, maximum payout set as $300, odds now is 0.9. 
+			# The maximum bet amount allowed to be placed is only set as $300 as it has hit the maximum payout 
+			# (0.9 x $500 = $400 therefore whichever is lower and $300 will be the maximum bet amount)
+			if max_bet_amount > max_payout:
+				max_bet_amount = max_payout
+
+			if bet_amount > max_bet_amount:
+				raise serializers.ValidationError({'error_message': 'Bet amount is more than the maximum allowed bet amount.'})
+			else:
+				if bet_amount > max_payout:
+					raise serializers.ValidationError({'error_message': 'Bet amount is more than the maximum allowed payout.'})
+					# print("bet is more than the maximum allowed payout")
+				else:
+					# if single bet is triggered, adjust odds
+					if bet_amount >= single_bet_trigger_amount_away:
+						single_bet_is_triggered = True
+
+						# check bet amount how many times it triggers single bet mechanism
+						trigger_times = int(bet_amount / single_bet_trigger_amount_away)
+
+						point_away = round(single_bet_trigger_point_away / 100 * trigger_times,2)
+						new_odds = round(odds_id.odds['away'] - point_away,2)
+
+						# print("accumulative_trigger_amount_away: {}".format(accumulative_trigger_amount_away))
+						# print("single_bet_trigger_amount_away: {}".format(single_bet_trigger_amount_away))
+						# print("Old odds: {}".format(odds_id.odds['away']))
+
+						# odds_id = self.update_odds(odds_id, new_odds, 'home')
+
+						# check if accumulative is triggered
+						odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
+
+						# print("Trigger times: {}".format(trigger_times))
+						# print("Point home: {}".format(point_away))
+						# print("New odds: {}".format(new_odds))
+					else:
+						single_bet_is_triggered = False
+						# if bet_amount < single_bet_amount_trigger, check accumulative amount
+						odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
+
+						print("waley")
+					odds_id.save()
 
 	def to_representation(self, obj):
 		return obj
@@ -181,6 +366,9 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.event = validated_data.get('event', instance.event)
 		instance.market_type = validated_data.get('market_type', instance.market_type)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
+		instance.total_bets = validated_data.get('total_bets', instance.total_bets)
+		instance.accumulative_home_amount = validated_data.get('accumulative_home_amount', instance.accumulative_home_amount)
+		instance.accumulative_away_amount = validated_data.get('accumulative_away_amount', instance.accumulative_away_amount)
 		instance.save()
 
 		return instance
