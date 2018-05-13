@@ -54,6 +54,15 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		model = Participant
 		fields = ('id','game_type','name', 'short_name', 'participant_type','status')
 
+class NewOddsSerializer(serializers.ModelSerializer):
+	odds = serializers.JSONField(default={})
+	accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
+	accumulative_away_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
+
+	class Meta:
+		model = Odds
+		fields = ('id', 'odds', 'event', 'market_type', 'lock_bets','total_bets', 'accumulative_home_amount', 'accumulative_away_amount')
+
 class PlaceBetSerializer(serializers.BaseSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)
@@ -93,7 +102,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			self.without_spread_calculations(odds_id, market_profile_setting, data)
 
 		
-
 		return data
 
 	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
@@ -296,7 +304,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					obj.save()
 
 	def to_representation(self, obj):
-		return obj
+		odds = Odds.objects.get(pk=obj['odds_id'])
+		serializers = NewOddsSerializer(odds)
+		return serializers.data
 
 class OddsSerializer(serializers.ModelSerializer):
 	odds = serializers.JSONField(default={})
