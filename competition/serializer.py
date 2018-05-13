@@ -96,13 +96,13 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		return data
 
-	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount_home, single_bet_is_triggered, home_or_away):
+	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
 		if home_or_away == 'home':
-			if bet_amount >= accumulative_trigger_amount_home or single_bet_is_triggered:
+			if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
 				obj.accumulative_home_amount = 0
 			else:
 				# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
-				if (obj.accumulative_home_amount + bet_amount) >= accumulative_trigger_amount_home:
+				if (obj.accumulative_home_amount + bet_amount) >= accumulative_trigger_amount:
 					obj.accumulative_home_amount = 0
 				else:
 					obj.accumulative_home_amount = float(obj.accumulative_home_amount) + float(bet_amount)
@@ -110,11 +110,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			# obj.save()
 
 		if home_or_away == 'away':
-			if bet_amount >= accumulative_trigger_amount_away or single_bet_is_triggered:
+			if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
 				obj.accumulative_away_amount = 0
 			else:
 				# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
-				if (obj.accumulative_away_amount + bet_amount) >= accumulative_trigger_amount_away:
+				if (obj.accumulative_away_amount + bet_amount) >= accumulative_trigger_amount:
 					obj.accumulative_away_amount = 0
 				else:
 					obj.accumulative_away_amount = float(obj.accumulative_away_amount) + float(bet_amount)
