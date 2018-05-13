@@ -221,7 +221,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 						# print("single_bet_trigger_amount_home: {}".format(single_bet_trigger_amount_home))
 						# print("Old odds: {}".format(obj.odds['home']))
 
-						# obj = self.update_odds(obj, new_odds, 'home')
+						obj = self.update_odds(obj, new_odds, 'home')
 
 						# check if accumulative is triggered
 						obj = self.check_accumulative(obj, bet_amount, accumulative_trigger_amount_home, single_bet_is_triggered, 'home')
@@ -279,7 +279,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 						# print("single_bet_trigger_amount_away: {}".format(single_bet_trigger_amount_away))
 						# print("Old odds: {}".format(odds_id.odds['away']))
 
-						# odds_id = self.update_odds(odds_id, new_odds, 'home')
+						odds_id = self.update_odds(odds_id, new_odds, 'away')
 
 						# check if accumulative is triggered
 						odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
@@ -346,8 +346,10 @@ class OddsSerializer(serializers.ModelSerializer):
 		odds = validated_data.get('odds', False)
 
 		if spread == 'without_spread':
+			print(">>>without")
 			print(mtsp)
 		elif spread == 'with_spread':
+			print(">>>with")
 			b = float(mtsp.get('mtsp')['base_spread']) / 100
 			h = float(odds['home'])
 			a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
