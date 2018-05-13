@@ -273,16 +273,16 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 						trigger_times = int(bet_amount / single_bet_trigger_amount_away)
 
 						point_away = round(single_bet_trigger_point_away / 100 * trigger_times,2)
-						new_odds = round(odds_id.odds['away'] - point_away,2)
+						new_odds = round(obj.odds['away'] - point_away,2)
 
 						# print("accumulative_trigger_amount_away: {}".format(accumulative_trigger_amount_away))
 						# print("single_bet_trigger_amount_away: {}".format(single_bet_trigger_amount_away))
 						# print("Old odds: {}".format(odds_id.odds['away']))
 
-						odds_id = self.update_odds(odds_id, new_odds, 'away')
+						obj = self.update_odds(obj, new_odds, 'away')
 
 						# check if accumulative is triggered
-						odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
+						obj = self.check_accumulative(obj, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
 
 						# print("Trigger times: {}".format(trigger_times))
 						# print("Point home: {}".format(point_away))
@@ -290,10 +290,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					else:
 						single_bet_is_triggered = False
 						# if bet_amount < single_bet_amount_trigger, check accumulative amount
-						odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
+						obj = self.check_accumulative(obj, bet_amount, accumulative_trigger_amount_away, single_bet_is_triggered, 'away')
 
 						print("waley")
-					odds_id.save()
+					obj.save()
 
 	def to_representation(self, obj):
 		return obj
