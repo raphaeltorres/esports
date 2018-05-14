@@ -97,7 +97,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if not participant_type:
 			raise serializers.ValidationError({'participant_type': 'This field is required.'})
 
-		odds_id = Odds.objects.get(pk=odds_id)
+		try:
+			odds_id = Odds.objects.get(pk=odds_id)
+		except ObjectDoesNotExist:
+			raise serializers.ValidationError({"odds_id": "Odds id is invalid."})
 		
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
