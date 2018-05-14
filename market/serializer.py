@@ -2,6 +2,8 @@ from rest_framework import serializers
 from .models import *
 from competition.models import Competition, Event
 from game.models import GameProfileMarket
+from django.core.exceptions import ObjectDoesNotExist
+import operator, collections
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -14,20 +16,71 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		
 		game_profile = obj.game_profile.profilemarket.all()
 		market_selected = []
+		market_odds = []
+		events = []
 
 		for row in game_profile:
 			market_selected.append(row.market_type.name)
+
+			market_odds_data = {
+				'market_type_id' : row.market_type.id, 
+				'market_name' : row.market_type.name,
+				'home' : 0.00 , 
+				'away': 0.00, 
+				'total_bets_home' : 0, 
+				'total_bets_away' : 0,
+				'total_bet_draw' : 0,
+				'number_bets_home' : 0,
+				'number_bets_away' : 0,
+				'number_bets_draw' : 0,
+				'lock_bets': False 	
+			}
+
+			market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
+
+
+		odds = [i for i, j in enumerate(market_odds)]
+
+		for event in obj.event_set.all():
+			data = {
+				'event_id' : event.id,
+				'event_date' : event.event_date,
+				'home' : event.home_participant.name,
+				'away' : event.away_participant.name,
+				'odds' : []
+			}
+
+			for i, j in enumerate(market_odds):
+				try:
+					event_odds = event.odds_event.get(market_type=j['market_type_id'])
+					
+					event_odds_data = {
+						'odds_id' : event_odds.id,
+						'home' : event_odds.odds['home'],
+						'away' : event_odds.odds['away'],
+						'market_type_id' : j['market_type_id'],
+						'market_name' : j['market_name'],
+						'total_bets_home' : sum(event_odds.total_bets_home),
+						'total_bets_away' : sum(event_odds.total_bets_away),
+						'total_bet_draw' : sum(event_odds.total_bets_draw),
+						'number_bets_home' : len(event_odds.total_bets_home),
+						'number_bets_away' : len(event_odds.total_bets_away),
+						'number_bets_draw': len(event_odds.total_bets_draw),
+						'lock_bets' : event_odds.lock_bets
+					}
+
+					data['odds'].append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
+
+				except ObjectDoesNotExist:
+					data['odds'].append(j)
+				
+			events.append(data)
 
 		data = {
 			'competition' : obj.short_name,
 			'market_profile' : obj.market_profile.name,
 			'market_profile_id' : obj.market_profile.id,
-			'event' : [{
-					'markets' : market_selected,
-					'event_id' : row.id,
-					'home' : row.home_participant.name, 
-					'away' : row.away_participant.name
-					} for row in obj.event_set.all() ]
+			'event' : events,
 		}
 
 		return data

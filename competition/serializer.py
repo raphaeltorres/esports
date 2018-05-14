@@ -61,7 +61,18 @@ class NewOddsSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Odds
-		fields = ('id', 'odds', 'event', 'market_type', 'lock_bets','total_bets', 'accumulative_home_amount', 'accumulative_away_amount')
+		fields = ( 'id', 
+				   'odds', 
+				   'event', 
+				   'market_type', 
+				   'lock_bets', 
+				   'total_bets_home',
+				   'total_bets_away',
+				   'total_bets_draw',
+				   'accumulative_home_amount', 
+				   'accumulative_away_amount'
+				 )
+
 
 class PlaceBetSerializer(serializers.BaseSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
@@ -93,7 +104,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		print("GET SPREAD: {}".format(odds_id.market_type.get_spread_type))
 
-		odds_id.total_bets.append(bet_amount)
+		if participant_type == 'home':
+			odds_id.total_bets_home.append(bet_amount)
+		elif participant_type == 'away':
+			odds_id.total_bets_away.append(bet_amount)
+		elif participant_type == 'draw':
+			odds_id.total_bets_draw.append(bet_amount)
 
 		if odds_id.market_type.get_spread_type == 'with_spread':
 			self.with_spread_calculations(odds_id, market_profile_setting, data)
@@ -101,7 +117,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if odds_id.market_type.get_spread_type == 'without_spread':
 			self.without_spread_calculations(odds_id, market_profile_setting, data)
 
-		
 		return data
 
 	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
@@ -312,10 +327,21 @@ class OddsSerializer(serializers.ModelSerializer):
 	odds = serializers.JSONField(default={})
 	accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
 	accumulative_away_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
+	lock_bets = serializers.BooleanField(default=True)
 
 	class Meta:
 		model = Odds
-		fields = ('id', 'odds', 'event', 'market_type', 'lock_bets','total_bets', 'accumulative_home_amount', 'accumulative_away_amount')
+		fields = ( 'id', 
+				   'odds', 
+				   'event', 
+				   'market_type', 
+				   'lock_bets', 
+				   'total_bets_home',
+				   'total_bets_away',
+				   'total_bets_draw',
+				   'accumulative_home_amount', 
+				   'accumulative_away_amount'
+				 )
 
 	def validate_odds(self, data):
 		if isinstance(data, dict):
