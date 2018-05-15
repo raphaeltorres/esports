@@ -44,7 +44,8 @@ INSTALLED_APPS = [
     'game',
     'bet',
     'competition',
-    'market'
+    'market',
+    'partner'
 ]
 
 MIDDLEWARE = [

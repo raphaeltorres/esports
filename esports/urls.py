@@ -19,6 +19,8 @@ from game.views import game, game_api
 from competition.views import participant, competition, event, competition_api
 from bet.views import bet, bet_api
 from market.views import market, market_api
+from role import views as role
+from partner import views as partner
 from django.conf.urls import url
 from rest_framework import routers
 
@@ -34,7 +36,9 @@ router.register(r'market-profile', market_api.MarketProfileSettingViewSet,'marke
 router.register(r'market-straight', market_api.MarketStraightViewSet,'market-straight')
 router.register(r'odds', competition_api.OddsViewSet,'odds')
 router.register(r'place-bet', competition_api.PlaceBetViewSet,'place-bet')
-
+router.register(r'user', role.UserViewSet,'user')
+router.register(r'role', role.GroupViewSet,'role')
+router.register(r'partner', partner.PartnerViewSet,'partner')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
