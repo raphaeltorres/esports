@@ -1,34 +1,161 @@
 from rest_framework import serializers
 from .models import *
+from django.core.exceptions import ObjectDoesNotExist
 
+class BetSelectionSerializer(serializers.ModelSerializer):
+	bet_type = serializers.PrimaryKeyRelatedField(required=False, queryset=BetType.objects.all())
+
+	class Meta:
+		model = BetSelectionType
+		fields = ('id','bet_type','bet_selection_type_details','handicap', 'selected')
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id, 
+			'name' : obj.bet_selection_type_details.name,
+			'short_name' : obj.bet_selection_type_details.short_name,
+			'handicap' : obj.handicap,
+			'selected' : obj.selected
+		}
 
 class BetOutcomeSerializer(serializers.ModelSerializer):
+	bet_type = serializers.PrimaryKeyRelatedField(required=False, queryset=BetType.objects.all())
 
 	class Meta:
 		model = BetOutcome
-		fields = ('bet_type','bet_outcome_details')
+		fields = ('id','bet_type','bet_outcome_details','selected')
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id,
+			'short_name' : obj.bet_outcome_details.short_name,
+			'multiplier' : obj.bet_outcome_details.multiplier,
+			'scale' : obj.bet_outcome_details.scale,
+			'selected' : obj.selected
+		}
 
 class BetTypeSerializer(serializers.ModelSerializer):
-	selection_type_bet = serializers.SerializerMethodField()
-	bet_type_outcome = serializers.SerializerMethodField()
+	bet_selection_type = BetSelectionSerializer(required=False, many=True)
+	bet_outcome = BetOutcomeSerializer(required=False, many=True)
 
 	class Meta:
 		model = BetType
-		fields = ('id','name','short_name', 'category','result_type','settle_rule','status','allow_handicap','allow_swap','auto_pause','selection_type_bet','bet_type_outcome')
+		fields = (
+				'id',
+				'name',
+				'short_name', 
+				'category',
+				'result_type',
+				'settle_rule',
+				'status',
+				'allow_handicap',
+				'allow_swap',
+				'auto_pause',
+				'bet_selection_type',
+				'bet_outcome')
 
-	def get_selection_type_bet(self, obj):
-		return [{'id' : row.id, 
-				'name' : row.bet_selection_type_details.name,
-				'short_name' : row.bet_selection_type_details.short_name,
-				'handicap' : row.handicap,
-				'selected' : row.selected
-				} for row in obj.betselectiontype_set.all()]
+	def create(self, validated_data):
+		bet_outcome = validated_data.pop('bet_outcome', False)
+		bet_selection_type = validated_data.pop('bet_selection_type', False)
+		bet_type = BetType.objects.create(**validated_data)
+		
+		for selection_type in bet_selection_type:
 
-	def get_bet_type_outcome(self, obj):
-		return [{'id' : row.id,
-				 'name' : row.bet_outcome_details.name,
-				 'short_name': row.bet_outcome_details.short_name,
-				 'multiplier' : row.bet_outcome_details.multiplier,
-				 'scale' : row.bet_outcome_details.scale,
-				 'selected' : row.selected
-		        } for row in obj.betoutcome_set.all()]
+			selection_data = {
+				'bet_type' : bet_type.id,
+				'bet_selection_type_details' : selection_type['bet_selection_type_details'].id,
+				'selected' : selection_type['selected'],
+				'handicap' : selection_type['handicap']
+			}
+
+			serializer = BetSelectionSerializer(data=selection_data)
+
+			if serializer.is_valid():
+				serializer.save()
+			else:
+				raise serializers.ValidationError(serializer.errors)
+
+
+		for outcome in bet_outcome:
+			
+			outcome_data = {
+				'bet_type' : bet_type.id,
+				'bet_outcome_details' : outcome['bet_outcome_details'].id,
+				'selected' : outcome['selected']
+			}
+
+			serializer  = BetOutcomeSerializer(data=outcome_data)
+
+			if serializer.is_valid():
+				serializer.save()
+			else:
+				raise serializers.ValidationError(serializer.errors)
+
+		return bet_type
+
+	def update(self, instance, validated_data):
+		bet_outcome = validated_data.pop('bet_outcome', False)
+		bet_selection_type = validated_data.pop('bet_selection_type', False)
+
+		instance.name = validated_data.get('name', instance.name)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.category = validated_data.get('category', instance.category)
+		instance.result_type = validated_data.get('result_type', instance.result_type)
+		instance.settle_rule = validated_data.get('settle_rule', instance.settle_rule)
+		instance.status = validated_data.get('status', instance.status)
+		instance.allow_handicap = validated_data.get('allow_handicap', instance.allow_handicap)
+		instance.allow_swap = validated_data.get('allow_swap', instance.allow_swap)
+		instance.auto_pause = validated_data.get('auto_pause', instance.auto_pause)
+
+		if bet_outcome:
+
+			for outcome in bet_outcome:
+
+				data = {
+				 'bet_type' : instance.id,
+				 'bet_outcome_details' : outcome['bet_outcome_details'].id,
+				 'selected' : outcome['selected']
+				}
+
+				try:
+					details = BetOutcome.objects.filter(
+						bet_type=instance.id, 
+						bet_outcome_details=outcome['bet_outcome_details']).get()
+
+					serializer  = BetOutcomeSerializer(details, data=data)
+				except ObjectDoesNotExist:
+					serializer  = BetOutcomeSerializer(data=data)
+
+				if serializer.is_valid():
+					serializer.save()
+				else:
+					raise serializers.ValidationError(serializer.errors)
+
+		if bet_selection_type:
+
+			for selection_type in bet_selection_type:
+				
+				selection_data = {
+				 'bet_type' : instance.id,
+				 'bet_selection_type_details' : selection_type['bet_selection_type_details'].id,
+				 'selected' : selection_type['selected'],
+				 'handicap' : selection_type['handicap']
+				}
+
+				try:
+					details = BetSelectionType.objects.filter(
+						bet_type=instance.id, 
+						bet_selection_type_details=selection_type['bet_selection_type_details']).get()
+
+					serializer  = BetSelectionSerializer(details, data=selection_data)
+				except ObjectDoesNotExist:
+					serializer  = BetSelectionSerializer(data=selection_data)
+
+				if serializer.is_valid():
+					serializer.save()
+				else:
+					raise serializers.ValidationError(serializer.errors)
+
+
+		instance.save()
+		return instance
