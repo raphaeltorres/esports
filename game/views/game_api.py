@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
-from ..serializer import GameSerializer, GameProfileSerializer
+from ..serializer import GameSerializer, GameProfileSerializer, GameSettingSerializer
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -33,3 +33,14 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameProfileSerializer
     queryset = GameProfile.objects.all().order_by('id')
+
+
+class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a game profile.
+    """
+    model = GameSettings
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = GameSettingSerializer
+    queryset = GameSettings.objects.all().order_by('id')

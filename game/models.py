@@ -1,9 +1,23 @@
 from django.db import models
 
 MARKET_OPTIONS = (
-    ('Match', 'Match Market'),
-    ('Map', 'Map Market ')
+    ('Match', 'Match'),
+    ('Map', 'Map'),
+    ('Round', 'Round ')
 )
+
+class GameSettings(models.Model):
+	id = models.AutoField(primary_key=True)
+	setting_key = models.CharField(max_length=50, unique=True, help_text="Key name of the setting")
+	setting_value = models.CharField(max_length=50, help_text="Value for the settings.")
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, null=True, blank=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "game_setting"
+
+	def __str__(self):
+		return '{}'.format(self.setting_key)
 
 class GameType(models.Model):
 	id = models.AutoField(primary_key=True)

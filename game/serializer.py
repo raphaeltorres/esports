@@ -66,6 +66,12 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		return instance
 
+class GameSettingSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameSettings
+		fields = ('id','setting_key', 'setting_value')
+
 class GameProfileSerial(serializers.ModelSerializer):
 
 	class Meta:
