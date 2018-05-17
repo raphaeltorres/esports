@@ -362,19 +362,26 @@ class OddsSerializer(serializers.ModelSerializer):
 		if 'event' in data and 'market_type' in data:
 			event = data['event']
 			market_type = data['market_type']
+			bet_category = market_type.bet_type.bet_category
 
 			setting_id = event.competition.market_profile.id
 			market_profile_setting = market_type.get_market_profile_setting(setting_id)
 
-			print(market_profile_setting)
-
 			event_odds = Odds.objects.filter(event=event, market_type=market_type)
+
+			validation_error = {}
 			
 			if(event_odds.count() != 0):
-				raise serializers.ValidationError({"market_type": "Event already has this market_type."})
+				validation_error.update({"market_type": "Event already has this market_type."})
 
 			if not market_profile_setting:
-				raise serializers.ValidationError({"market_type" : "Invalid market setting profile."})
+				validation_error.update({"market_type" : "Invalid market setting profile."})
+
+			if bet_category == 'without_spread' and 'away' not in data.get('odds'):
+				validation_error.update({"odds" : "Without spread requires 'away' parameter."})
+
+			if validation_error:
+				raise serializers.ValidationError(validation_error)
 
 		return data
 
