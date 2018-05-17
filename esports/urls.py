@@ -24,7 +24,7 @@ from partner import views as partner
 from django.conf.urls import url
 from rest_framework import routers
 
-router = routers.SimpleRouter()
+router = routers.DefaultRouter()
 router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'competition', competition_api.CompetitionViewSet,'competition')
