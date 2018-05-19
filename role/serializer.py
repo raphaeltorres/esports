@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User , Group , Permission
+from django.contrib.auth import authenticate
 from rest_framework import serializers
 
 class GroupSerializer(serializers.ModelSerializer):
@@ -72,3 +73,14 @@ class UserSerializer(serializers.ModelSerializer):
                         raise serializers.ValidationError({"username" : "A user with that username already exists."})
 
         return validated_data
+
+class AuthSerializer(serializers.Serializer):
+    username = serializers.CharField(required=True)
+    password = serializers.CharField(required=True)
+
+    def to_representation(self, obj):
+        return {
+            'id' : obj.id
+        }
+
+    

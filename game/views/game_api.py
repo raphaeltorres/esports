@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
 from ..serializer import GameSerializer, GameProfileSerializer, GameSettingSerializer
+from esports.authentication import EsportsAuthentication
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """

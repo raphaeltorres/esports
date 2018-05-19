@@ -25,3 +25,16 @@ class Partner(models.Model):
 
     def __str__(self):
     	return '{}'.format(self.name)
+
+class TokenExpiry(models.Model):
+     id = models.AutoField(primary_key=True)
+     token_key = models.ForeignKey('authtoken.Token', to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
+     expiry_date = models.DateTimeField(help_text="Date time the token will expire")
+     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+     class Meta:
+        db_table = "authtoken_token_expiry"
+        get_latest_by = 'id'
+     
+     def __str__(self):
+        return '{}-{}'.format(self.token_key, self.expiry_date)

@@ -27,6 +27,7 @@ from rest_framework import routers
 router = routers.DefaultRouter()
 router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
+router.register(r'authentication', role.AuthUserViewSet,'authentication') 
 router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 router.register(r'competition', competition_api.CompetitionViewSet,'competition')
 router.register(r'participant', competition_api.ParticipantViewSet,'participant')

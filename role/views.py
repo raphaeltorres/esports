@@ -11,8 +11,49 @@ from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
+from rest_framework.authtoken.models import Token
+from partner.models import TokenExpiry
 from .serializer import *
+import datetime
+
+class AuthUserViewSet(viewsets.ViewSet):
+    """
+    Login Authentication
+    """
+    model = User
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = AuthSerializer
+    queryset = User.objects.all()
+
+    def create(self, request, *args, **kwargs):
+        data = request.data
+        response = {}
+        serializer = AuthSerializer(data=data, context={'request': request})
+
+        if serializer.is_valid():
+            username = data['username']
+            password = data['password']
+
+            user = authenticate(username=username, password=password)
+            if user is not None:
+                expiry_date = datetime.datetime.now() + datetime.timedelta(minutes=30)
+                
+                try: 
+                    token = user.auth_token
+                    TokenExpiry.objects.create(token_key=token, expiry_date=expiry_date)
+                except ObjectDoesNotExist:
+                    token = Token.objects.create(user=user)
+                    TokenExpiry.objects.create(token_key=token, expiry_date=expiry_date)
+
+                serializer = UserSerializer(user)
+                return Response(serializer.data,status=status.HTTP_200_OK)
+            else:
+                response['error'] = 'Invalid credentials'
+                return Response(response,status=status.HTTP_400_BAD_REQUEST)
+        response['error'] = serializer.errors 
+        return Response(response,status=status.HTTP_400_BAD_REQUEST)
 
 class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     """
