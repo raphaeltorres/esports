@@ -4,6 +4,7 @@ from competition.models import Competition, Event
 from game.models import GameProfileMarket
 from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
+from cerberus import Validator
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -92,6 +93,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
 
 class MarketProfileSerializer(serializers.ModelSerializer):
+	mtsp = serializers.JSONField(default={})
 
 	class Meta:
 		model = MarketProfileSetting
@@ -107,13 +109,28 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		'''
 		mtsp = data.get('mtsp')
 		with_spread = mtsp.get('with_spread')
+		without_spread = mtsp.get('without_spread')
 
-		# vals = [val for d in with_spread for val in d.values()]
-		for row in with_spread:
-			for k,v in row.items():
-				if k == 'mtsp': 
-					print(type(v))
-				# print("{} - {}".format(k,v))
+		for x in with_spread:
+			if isinstance(x.get('mtsp'), dict):
+				print("WS: {}".format(x.get('mtsp')))
+				validation = Validator(MTSP_WS_SCHEMA)
+				validation.validate(x.get('mtsp'))
+				if validation.errors:
+					raise serializers.ValidationError(validation.errors)
+			else:
+				raise serializers.ValidationError("Invalid json format.")
+
+		for x in without_spread:
+			if isinstance(x.get('mtsp'), dict):
+				print("WO: {}".format(x.get('mtsp')))
+				validation = Validator(MTSP_WO_SCHEMA)
+				validation.validate(x.get('mtsp'))
+				if validation.errors:
+					raise serializers.ValidationError(validation.errors)
+			else:
+				raise serializers.ValidationError("Invalid json format.")
+
 		return data
 
 class CalculationSerializer(serializers.Serializer):

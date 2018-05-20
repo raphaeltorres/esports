@@ -16,6 +16,33 @@ INTERVAL_OPTION = (
     ('1.25', 1.25)
 )
 
+MTSP_WS_SCHEMA = {
+	'min_bet_multiplier' : {'type': 'number', 'required' : True},
+	'max_bet_amount' : {'type': 'number', 'required' : True},
+	'max_payout' : {'type': 'number', 'required' : True},
+	'auto_odds_trigger_lock' : {'type': 'number', 'required' : True},
+	'single_bet_trigger_amount_home' : {'type': 'number', 'required' : True},
+	'single_bet_trigger_amount_away' : {'type': 'number', 'required' : True},
+	'single_bet_trigger_point_home' : {'type': 'number', 'required' : True},
+	'single_bet_trigger_point_away' : {'type': 'number', 'required' : True},
+	'accumulative_trigger_amount_home' : {'type': 'number', 'required' : True},
+	'accumulative_trigger_amount_away' : {'type': 'number', 'required' : True},
+	'accumulative_trigger_amount_point_home' : {'type': 'number', 'required' : True},
+	'accumulative_trigger_amount_point_away' : {'type': 'number', 'required' : True},
+	'base_spread' : {'type': 'number', 'required' : True}
+}
+
+MTSP_WO_SCHEMA = {
+	'min_bet_multiplier' : {'type': 'number', 'required' : True},
+	'max_payout' : {'type': 'number', 'required' : True},
+	'selection_trigger_payout_tier1' : {'type': 'number', 'required' : True},
+	'selection_auto_odds_change_percent_tier1' : {'type': 'number', 'required' : True},
+	'selection_trigger_payout_tier2' : {'type': 'number', 'required' : True},
+	'selection_auto_odds_change_percent_tier2' : {'type': 'number', 'required' : True},
+	'selection_trigger_payout_tier3' : {'type': 'number', 'required' : True},
+	'selection_auto_odds_change_percent_tier3' : {'type': 'number', 'required' : True},
+}
+
 class MarketProfileSetting(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
