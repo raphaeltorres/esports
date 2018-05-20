@@ -29,11 +29,25 @@ class CompetitionSerializer(serializers.ModelSerializer):
 					raise serializers.ValidationError({"game_profile": "Game profile is invalid."})
 		return data
 
+	def to_representation(self, obj):
+		return {
+			"id": obj.id,
+			"name": obj.name,
+			"short_name": obj.short_name,
+			"game_type": obj.game_type.name,
+			"game_profile": obj.game_profile.game_profile_name,
+			"market_profile": obj.market_profile.name,
+			"status": obj.status,
+			"combo_bet": obj.combo_bet,
+			"start_date": obj.start_date,
+			"end_date": obj.end_date
+		}
+
 class EventSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Event
-		fields = ('id','competition', 'home_participant', 'away_participant','description','in_play', 'auto_pause',
+		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','in_play', 'auto_pause',
 				  'event_date','event_closed_date','ground_type','order_number', 'status')
 
 	def validate(self, data):
@@ -47,6 +61,23 @@ class EventSerializer(serializers.ModelSerializer):
 				raise serializers.ValidationError({"participants": "Home and Away participant should be different."})
 
 		return data
+
+	def to_representation(self, obj):
+		return {
+			"id": obj.id,
+			"competition": obj.competition.name,
+			"home_participant": obj.home_participant.name,
+			"away_participant": obj.away_participant.name,
+			"name": obj.name,
+			"description": obj.description,
+			"in_play": obj.in_play,
+			"auto_pause": obj.auto_pause,
+			"event_date": obj.event_date,
+			"event_closed_date": obj.event_closed_date,
+			"ground_type": obj.ground_type,
+			"order_number": obj.order_number,
+			"status": obj.status
+		}
 
 class ParticipantSerializer(serializers.ModelSerializer):
 
@@ -430,6 +461,20 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.save()
 
 		return instance
+
+	def to_representation(self, obj):
+		return {
+			"id": obj.id,
+			"odds": obj.odds,
+			"event": obj.event.name,
+			"market_type": obj.market_type.name,
+			"lock_bets": obj.lock_bets,
+			"total_bets_home": obj.total_bets_home,
+			"total_bets_away": obj.total_bets_away,
+			"total_bets_draw": obj.total_bets_draw,
+			"accumulative_home_amount": obj.accumulative_home_amount,
+			"accumulative_away_amount": obj.accumulative_away_amount
+		}
 
 
 # class ResultProcessingSerializer(serializers.ModelSerializer):

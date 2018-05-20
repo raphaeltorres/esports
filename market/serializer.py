@@ -92,6 +92,19 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		model = MarketType
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
 
+	def to_representation(self, obj):
+		return {
+			"id": obj.id,
+			"name": obj.name,
+			"short_name": obj.short_name,
+			"game_type": obj.game_type.name,
+			"bet_type": obj.bet_type.short_name,
+			"handicap_from": obj.handicap_from,
+			"handicap_to": obj.handicap_to,
+			"interval": obj.interval,
+			"status": obj.status
+		}
+
 class MarketProfileSerializer(serializers.ModelSerializer):
 	mtsp = serializers.JSONField(default={})
 

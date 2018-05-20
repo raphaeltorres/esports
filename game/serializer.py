@@ -50,6 +50,22 @@ class GameProfileSerializer(serializers.ModelSerializer):
 	
 		return game_profile
 
+	def to_representation(self, obj):
+		profilemarket_list = []
+		for row in obj.profilemarket.all():
+			serializer = GameMarketProfileSerializer(row)
+			profilemarket_list.append(serializer.data)
+
+
+		return {
+			"id": obj.id,
+			"game_type": obj.game_type.name,
+			"game_profile_name": obj.game_profile_name,
+			"description": obj.description,
+			"status": obj.status,
+			"profilemarket": profilemarket_list
+		}
+
 	def update(self, instance, validated_data):
 		game_profile_market = validated_data.pop('profilemarket', False)
 
