@@ -38,7 +38,8 @@ class UserSerializer(serializers.ModelSerializer):
             'email' : obj.email,
             'groups' : [row['name'] for row in obj.groups.values()],
             'user_permissions' : [row for row in obj.user_permissions.values()],
-            'is_active' : obj.is_active
+            'is_active' : obj.is_active,
+            'token' : obj.auth_token.key
         }
 
     # Validation if email address already exist.
