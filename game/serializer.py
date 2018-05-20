@@ -20,7 +20,8 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 			'name' : obj.market_type.name,
 			'bet_type' : obj.market_type.bet_type.short_name,
 			'market_option' : obj.market_option,
-			'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.betselectiontype_set.all() if row.selected],
+			'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.bet_selection_type.all() if row.selected],
+			# 'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.betselectiontype_set.all() if row.selected],
 			'handicap' : obj.market_type.bet_type.allow_handicap,
 			'result_type' : result_type.get(obj.market_type.bet_type.result_type),
 			'selected' : obj.selected
