@@ -54,6 +54,16 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		model = Participant
 		fields = ('id','game_type','name', 'short_name', 'participant_type','status')
 
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id, 
+			'game_type' : obj.game_type.name,
+			'name' : obj.name,
+			'short_name' : obj.short_name,
+			'participant_type' : obj.participant_type,
+			'status' : obj.status
+		}
+
 class NewOddsSerializer(serializers.ModelSerializer):
 	odds = serializers.JSONField(default={})
 	accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
@@ -78,8 +88,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)
 	bet_amount = serializers.IntegerField(required=True)
-	participant_type = serializers.ChoiceField(required=True, 
-		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+	# participant_type = serializers.ChoiceField(required=True, 
+	# 	choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
 	def to_internal_value(self, data):
 		odds_id = data.get('odds_id')
@@ -420,3 +430,15 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.save()
 
 		return instance
+
+
+# class ResultProcessingSerializer(serializers.ModelSerializer):
+# 	result = serializers.JSONField(default={})
+
+# 	class Meta:
+# 		model = Odds
+# 		fields = ( 'id', 
+# 				   'event', 
+# 				   'bet_type', 
+# 				   'result'
+# 				 )

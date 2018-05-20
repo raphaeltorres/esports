@@ -97,3 +97,15 @@ class Odds(models.Model):
 
 	def __str__(self):
 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
+
+
+# class ResultProcessing(models.Model):
+# 	id = models.AutoField(primary_key=True)
+# 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+# 	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="bettype_event", help_text="Bet Type for the result processing")
+# 	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
+
+# 	def __str__(self):
+# 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
+
+	

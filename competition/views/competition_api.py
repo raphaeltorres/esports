@@ -99,3 +99,22 @@ class PlaceBetViewSet(viewsets.GenericViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+#     model = ResultProcessing
+#     permission_classes = [IsAuthenticated, IsAdminUser,]
+#     logging_methods = ['GET',]
+#     serializer_class = ResultProcessingSerializer
+#     queryset = ResultProcessing.objects.all().order_by('id')
+
+#     def create(self, request):
+#         response = {}
+#         serializer = ResultProcessingSerializer(data=request.data, context={'request': request})
+#         if serializer.is_valid():
+#             serializer.save()
+#             return Response(serializer.data, status=status.HTTP_201_CREATED)
+#         response['errors'] = serializer.errors
+#         #return error if data didn't passed the serialization.
+#         return Response(response, status=status.HTTP_400_BAD_REQUEST)
