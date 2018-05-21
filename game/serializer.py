@@ -59,7 +59,8 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		return {
 			"id": obj.id,
-			"game_type": obj.game_type.name,
+			"game_type_id": obj.game_type.id,
+			"game_type_name": obj.game_type.name,
 			"game_profile_name": obj.game_profile_name,
 			"description": obj.description,
 			"status": obj.status,
