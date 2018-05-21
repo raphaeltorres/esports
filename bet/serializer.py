@@ -2,6 +2,18 @@ from rest_framework import serializers
 from .models import *
 from django.core.exceptions import ObjectDoesNotExist
 
+class BetSelectionTypeSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = BetSelectionTypeDetail
+		fields = ('id','name','short_name')
+
+class BetOutcomeDetailSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = BetOutcomeDetail
+		fields = ('id','name','short_name', 'multiplier', 'scale')
+
 class BetSelectionSerializer(serializers.ModelSerializer):
 	bet_type = serializers.PrimaryKeyRelatedField(required=False, queryset=BetType.objects.all())
 

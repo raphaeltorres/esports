@@ -23,3 +23,17 @@ class BetTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = BetTypeSerializer
     queryset = BetType.objects.all().order_by('id')
+
+class BetSelectionViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    model = BetSelectionTypeDetail
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = BetSelectionTypeSerializer
+    queryset = BetSelectionTypeDetail.objects.all().order_by('id')
+
+class BetOutcomeViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    model = BetOutcomeDetail
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = BetOutcomeDetailSerializer
+    queryset = BetOutcomeDetail.objects.all().order_by('id')
