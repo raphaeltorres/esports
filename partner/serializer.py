@@ -6,4 +6,4 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Partner
-		fields = ('id','user','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
+		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
