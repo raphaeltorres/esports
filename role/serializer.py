@@ -7,7 +7,7 @@ class GroupSerializer(serializers.ModelSerializer):
     """
     GroupSerializer - used to retrieve , create and update group.
     """
-    name = serializers.CharField(required=False, max_length=100)
+    name = serializers.CharField(required=True, max_length=100)
     permissions = serializers.PrimaryKeyRelatedField(required=False,many=True,queryset=Permission.objects.all())
 
     # Validation if group name already exist
@@ -19,7 +19,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
     class Meta:
     	model = Group
-    	fields = ('id','name','permissions')
+    	fields = ('id','name','description','permissions')
 
 class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
