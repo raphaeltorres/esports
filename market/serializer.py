@@ -124,27 +124,66 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		with_spread = mtsp.get('with_spread')
 		without_spread = mtsp.get('without_spread')
 
-		for x in with_spread:
-			if isinstance(x.get('mtsp'), dict):
-				print("WS: {}".format(x.get('mtsp')))
-				validation = Validator(MTSP_WS_SCHEMA)
-				validation.validate(x.get('mtsp'))
-				if validation.errors:
-					raise serializers.ValidationError(validation.errors)
-			else:
-				raise serializers.ValidationError("Invalid json format.")
+		if with_spread:
+			for x in with_spread:
+				if isinstance(x, dict):
+					validation = Validator(MTSP_WS_SCHEMA)
+					validation.validate(x)
+					if validation.errors:
+						raise serializers.ValidationError(validation.errors)
+				else:
+					raise serializers.ValidationError("Invalid json format.")
 
-		for x in without_spread:
-			if isinstance(x.get('mtsp'), dict):
-				print("WO: {}".format(x.get('mtsp')))
-				validation = Validator(MTSP_WO_SCHEMA)
-				validation.validate(x.get('mtsp'))
-				if validation.errors:
-					raise serializers.ValidationError(validation.errors)
-			else:
-				raise serializers.ValidationError("Invalid json format.")
+		if without_spread:
+			for x in without_spread:
+				if isinstance(x, dict):
+					validation = Validator(MTSP_WO_SCHEMA)
+					validation.validate(x)
+					if validation.errors:
+						raise serializers.ValidationError(validation.errors)
+				else:
+					raise serializers.ValidationError("Invalid json format.")
 
 		return data
+
+	def update(self, instance, validated_data):
+		
+		mtsp = validated_data.get('mtsp', False)
+		with_spread = mtsp.get('with_spread')
+		without_spread = mtsp.get('without_spread')
+
+		instance_with_spread = instance.mtsp.get('with_spread')
+		instance_without_spread = instance.mtsp.get('without_spread')
+
+		if with_spread:
+			for row in with_spread:
+				# Does not exists
+				if not any(d.get('market_type', None) == row.get('market_type') for d in instance_with_spread):
+					instance_with_spread.append(row)
+					print("APPENDLANG")
+				else:
+					print("UPDATELANG")
+					for i, j in enumerate(instance_with_spread):
+						if j.get('market_type') == row.get('market_type'):
+							instance_with_spread[i]['mtsp'] = row.get('mtsp')
+
+		if without_spread:
+			for row in without_spread:
+				# Does not exists
+				if not any(d.get('market_type', None) == row.get('market_type') for d in instance_without_spread):
+					instance_without_spread.append(row)
+					print("APPENDLANG")
+				else:
+					print("UPDATELANG")
+					for i, j in enumerate(instance_without_spread):
+						if j.get('market_type') == row.get('market_type'):
+							instance_without_spread[i]['mtsp'] = row.get('mtsp')
+
+		instance.name = validated_data.get('name', instance.name)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.save()
+
+		return instance
 
 class CalculationSerializer(serializers.Serializer):
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)

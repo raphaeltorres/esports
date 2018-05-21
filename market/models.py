@@ -16,7 +16,7 @@ INTERVAL_OPTION = (
     ('1.25', 1.25)
 )
 
-MTSP_WS_SCHEMA = {
+WS_SCHEMA = {
 	'min_bet_multiplier' : {'type': 'number', 'required' : True},
 	'max_bet_amount' : {'type': 'number', 'required' : True},
 	'max_payout' : {'type': 'number', 'required' : True},
@@ -32,7 +32,12 @@ MTSP_WS_SCHEMA = {
 	'base_spread' : {'type': 'number', 'required' : True}
 }
 
-MTSP_WO_SCHEMA = {
+MTSP_WS_SCHEMA = {
+	'market_type': {'type': 'string', 'required': True, 'empty': False},
+	'mtsp': {'type': 'dict', 'schema': WS_SCHEMA}
+}
+
+WO_SCHEMA = {
 	'min_bet_multiplier' : {'type': 'number', 'required' : True},
 	'max_payout' : {'type': 'number', 'required' : True},
 	'selection_trigger_payout_tier1' : {'type': 'number', 'required' : True},
@@ -41,6 +46,11 @@ MTSP_WO_SCHEMA = {
 	'selection_auto_odds_change_percent_tier2' : {'type': 'number', 'required' : True},
 	'selection_trigger_payout_tier3' : {'type': 'number', 'required' : True},
 	'selection_auto_odds_change_percent_tier3' : {'type': 'number', 'required' : True},
+}
+
+MTSP_WO_SCHEMA = {
+	'market_type': {'type': 'string', 'required': True, 'empty': False},
+	'mtsp': {'type': 'dict', 'schema': WO_SCHEMA}
 }
 
 class MarketProfileSetting(models.Model):
