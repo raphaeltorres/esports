@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User , Group , Permission
+from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 
@@ -21,37 +22,73 @@ class GroupSerializer(serializers.ModelSerializer):
     	fields = ('id','name','permissions')
 
 class UserSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(required=True)
+    # email = serializers.EmailField(required=True)
+    name = serializers.CharField(required=True)
     password = serializers.CharField(required=False)
     is_staff = serializers.BooleanField(required=False,default=True)
     is_active = serializers.BooleanField(required=False,default=True)
+    groups = serializers.PrimaryKeyRelatedField(required=False, queryset=Group.objects.all())
    
     class Meta:
         model = User
-        exclude = ('is_superuser','user_permissions','last_login','date_joined')
+        exclude = ('first_name','last_name','email','is_superuser','user_permissions','last_login','date_joined')
         #extra_kwargs = {'password': {'write_only': True , 'required': False }}
     
     def to_representation(self,obj):
-    	return {
+        try:
+            token = obj.auth_token.key
+        except ObjectDoesNotExist:
+            token = None
+
+        return {
             'id' : obj.id,
             'username' : obj.username,
-            'email' : obj.email,
             'groups' : [row['name'] for row in obj.groups.values()],
             'user_permissions' : [row for row in obj.user_permissions.values()],
             'is_active' : obj.is_active,
-            'token' : obj.auth_token.key
+            'token' : token,
+            'name' : obj.first_name
         }
+
+    def create(self, validated_data):
+        groups = validated_data.pop('groups', False)
+        name = validated_data.pop('name', False)
+
+        if name:
+            validated_data['first_name'] = name
+
+        user = User.objects.create(**validated_data)
+        user.groups.add(groups)
+        user.set_password(validated_data['password'])
+        user.save()
+
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password',False)
+        group = validated_data.pop('groups', False)
+
+        instance.username = validated_data.get('username', instance.username)
+        instance.first_name = validated_data.get('name', instance.first_name)
+        instance.is_active = validated_data.get('is_active', instance.is_active)
+        instance.groups.clear()
+        instance.groups.add(group)
+
+        if password:
+            instance.set_password(password)
+        instance.save()
+
+        return instance
+
+
 
     # Validation if email address already exist.
     def validate(self, validated_data):
         request = self.context['request']
         if request.method == 'POST':
             
-            email_exist = User.objects.filter(email__icontains=validated_data['email'])
+            #email_exist = User.objects.filter(email__icontains=validated_data['email'])
             username_exist = User.objects.filter(username__icontains=validated_data['username'])
-
-            if(email_exist.count() != 0):
-                raise serializers.ValidationError({"email" : "Email already exist. Please try a different email address."})
 
             if(username_exist.count() != 0):
                 raise serializers.ValidationError({"username" : "A user with that username already exists."})
@@ -61,10 +98,6 @@ class UserSerializer(serializers.ModelSerializer):
             pk = path_info.split('/',)[-1]
 
             user = User.objects.get(pk=pk)
-            if user.email != validated_data['email']:
-                email_exist = User.objects.filter(email__icontains=validated_data['email'])
-                if(email_exist.count() != 0):
-                    raise serializers.ValidationError({"email" : "Email already exist. Please try a different email address."})
 
             if validated_data['username']:
                 if user.username != validated_data['username']:
