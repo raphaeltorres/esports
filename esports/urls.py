@@ -24,7 +24,14 @@ from partner import views as partner
 from django.conf.urls import url
 from rest_framework import routers
 
-router = routers.DefaultRouter()
+class OptionalSlashRouter(routers.DefaultRouter):
+
+    def __init__(self):
+        super(routers.DefaultRouter, self).__init__()
+        self.trailing_slash = '/?'
+
+# router = routers.DefaultRouter()
+router = OptionalSlashRouter()
 router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'authentication', role.AuthUserViewSet,'authentication') 
