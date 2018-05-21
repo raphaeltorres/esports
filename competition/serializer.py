@@ -87,8 +87,9 @@ class ParticipantSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		return {
-			'id' : obj.id, 
+			'id' : obj.id,
 			'game_type' : obj.game_type.name,
+			'game_type_id' : obj.game_type.id,
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'participant_type' : obj.participant_type,
