@@ -24,7 +24,7 @@ class BetSelectionSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		return {
-			'id' : obj.id, 
+			'id' : obj.bet_selection_type_details.id, 
 			'name' : obj.bet_selection_type_details.name,
 			'short_name' : obj.bet_selection_type_details.short_name,
 			'handicap' : obj.handicap,
@@ -41,7 +41,7 @@ class BetOutcomeSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		return {
-			'id' : obj.id,
+			'id' : obj.bet_outcome_details.id,
 			'short_name' : obj.bet_outcome_details.short_name,
 			'multiplier' : obj.bet_outcome_details.multiplier,
 			'scale' : obj.bet_outcome_details.scale,
