@@ -40,6 +40,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 			"game_profile_name": obj.game_profile.game_profile_name,
 			"market_profile_id": obj.market_profile.id,
 			"market_profile_name": obj.market_profile.name,
+			"order_number": obj.order_number,
 			"status": obj.status,
 			"combo_bet": obj.combo_bet,
 			"start_date": obj.start_date,
