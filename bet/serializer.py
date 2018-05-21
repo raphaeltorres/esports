@@ -16,6 +16,7 @@ class BetOutcomeDetailSerializer(serializers.ModelSerializer):
 
 class BetSelectionSerializer(serializers.ModelSerializer):
 	bet_type = serializers.PrimaryKeyRelatedField(required=False, queryset=BetType.objects.all())
+	selected = serializers.BooleanField(required=False, default=False)
 
 	class Meta:
 		model = BetSelectionType
@@ -32,6 +33,7 @@ class BetSelectionSerializer(serializers.ModelSerializer):
 
 class BetOutcomeSerializer(serializers.ModelSerializer):
 	bet_type = serializers.PrimaryKeyRelatedField(required=False, queryset=BetType.objects.all())
+	selected = serializers.BooleanField(required=False, default=False)
 
 	class Meta:
 		model = BetOutcome
@@ -76,8 +78,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 			selection_data = {
 				'bet_type' : bet_type.id,
 				'bet_selection_type_details' : selection_type['bet_selection_type_details'].id,
-				'selected' : selection_type['selected'],
-				'handicap' : selection_type['handicap']
+				'selected' : selection_type.get('selected'),
+				'handicap' : selection_type.get('handicap')
 			}
 
 			serializer = BetSelectionSerializer(data=selection_data)
@@ -93,7 +95,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 			outcome_data = {
 				'bet_type' : bet_type.id,
 				'bet_outcome_details' : outcome['bet_outcome_details'].id,
-				'selected' : outcome['selected']
+				'selected' : outcome.get('selected')
 			}
 
 			serializer  = BetOutcomeSerializer(data=outcome_data)
@@ -126,7 +128,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 				data = {
 				 'bet_type' : instance.id,
 				 'bet_outcome_details' : outcome['bet_outcome_details'].id,
-				 'selected' : outcome['selected']
+				 'selected' : outcome.get('selected')
 				}
 
 				try:
@@ -150,8 +152,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 				selection_data = {
 				 'bet_type' : instance.id,
 				 'bet_selection_type_details' : selection_type['bet_selection_type_details'].id,
-				 'selected' : selection_type['selected'],
-				 'handicap' : selection_type['handicap']
+				 'selected' : selection_type.get('selected'),
+				 'handicap' : selection_type.get('handicap')
 				}
 
 				try:
