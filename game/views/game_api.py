@@ -45,3 +45,34 @@ class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameSettingSerializer
     queryset = GameSettings.objects.all().order_by('id')
+
+    def create(self, request, *args, **kwargs):
+        response = {}
+        obj = []
+        bulk = isinstance(request.data, list)
+        
+        if bulk:
+            errors = []
+            for data in request.data:
+                serializer = GameSettingSerializer(data=data, context={ 'request': request } )
+                if serializer.is_valid():
+                    serializer.save()
+                    obj.append(serializer.data)
+                else:
+                    response['errors'] = serializer.errors
+                    errors.append(serializer.errors)
+                    #return error if data didn't passed the serialization.
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            return Response(obj, status=status.HTTP_201_CREATED)
+        else:
+            serializer = GameSettingSerializer(data=request.data, context={ 'request': request })
+
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            response['errors'] = serializer.errors
+            #return error if data didn't passed the serialization. 
+            return Response(response, status=status.HTTP_400_BAD_REQUEST) 
+
+
+
