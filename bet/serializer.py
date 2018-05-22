@@ -122,6 +122,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 		instance.auto_pause = validated_data.get('auto_pause', instance.auto_pause)
 
 		if bet_outcome:
+			
+			BetOutcome.objects.filter(bet_type=instance.id).delete()
 
 			for outcome in bet_outcome:
 
@@ -147,6 +149,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 		if bet_selection_type:
 
+			BetSelectionType.objects.filter(bet_type=instance.id).delete()
+			
 			for selection_type in bet_selection_type:
 				
 				selection_data = {
