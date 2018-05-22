@@ -11,11 +11,20 @@ class GroupSerializer(serializers.ModelSerializer):
     permissions = serializers.PrimaryKeyRelatedField(required=False,many=True,queryset=Permission.objects.all())
 
     # Validation if group name already exist
-    # def validate_name(self, value):
-    #     duplicate = Group.objects.filter(name=value)
-    #     if(duplicate.count() != 0):
-    #         raise serializers.ValidationError("Group name already exist.")
-    #     return value
+    def validate_name(self, value):
+        request = self.context['request']
+        if request.method == 'POST':
+            duplicate = Group.objects.filter(name=value)
+            if(duplicate.count() != 0):
+                raise serializers.ValidationError('Group name already exist.')
+        
+        if request.method == 'PUT':
+            if self.instance.name != value:
+                name_exist = Group.objects.filter(name__icontains=value)
+                if(name_exist.count() != 0):
+                    raise serializers.ValidationError('Group name already exist.')
+
+        return value
 
     class Meta:
     	model = Group
@@ -80,8 +89,6 @@ class UserSerializer(serializers.ModelSerializer):
 
         return instance
 
-
-
     # Validation if email address already exist.
     def validate(self, validated_data):
         request = self.context['request']
@@ -94,17 +101,10 @@ class UserSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"username" : "A user with that username already exists."})
                    
         if request.method == 'PUT':
-            path_info = request.META['PATH_INFO'][0:-1]
-            pk = path_info.split('/',)[-1]
-
-            user = User.objects.get(pk=pk)
-
-            if validated_data['username']:
-                if user.username != validated_data['username']:
-                    username_exist = User.objects.filter(username__icontains=validated_data['username'])
-
-                    if(username_exist.count() != 0):
-                        raise serializers.ValidationError({"username" : "A user with that username already exists."})
+            if self.instance.username != validated_data['username']:
+                username_exist = User.objects.filter(username__icontains=validated_data['username'])
+                if(username_exist.count() != 0):
+                    raise serializers.ValidationError({"username" : "A user with that username already exists."})
 
         return validated_data
 
