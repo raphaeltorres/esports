@@ -28,7 +28,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
     class Meta:
     	model = Group
-    	fields = ('id','name','description','permissions')
+    	fields = ('id','name','description','permissions', 'status')
 
 class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
