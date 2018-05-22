@@ -5,6 +5,7 @@ from game.models import GameProfileMarket
 from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
 from cerberus import Validator
+from bet.models import BetSelectionType
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -93,6 +94,18 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
 
 	def to_representation(self, obj):
+		bet_selection_type_data = []
+		try:
+			selection_type = BetSelectionType.objects.filter(bet_type=obj.bet_type.id)
+			for row in selection_type:
+				bet_selection_type_data.append({
+					"id": row.bet_selection_type_details.id,
+					"name": row.bet_selection_type_details.name
+					})
+		except:
+			pass
+		
+		result_type = 'Scoreline' if obj.bet_type.result_type == 'S' else 'Proposition'
 		return {
 			"id": obj.id,
 			"name": obj.name,
@@ -102,6 +115,8 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 			"bet_type_id": obj.bet_type.id,
 			"bet_type_name": obj.bet_type.name,
 			"bet_type_short_name": obj.bet_type.short_name,
+			"bet_type_result_type": result_type,
+			"bet_type_selection": bet_selection_type_data,
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
 			"interval": obj.interval,
