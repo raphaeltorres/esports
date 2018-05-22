@@ -127,14 +127,14 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 				data = {
 				 'bet_type' : instance.id,
-				 'bet_outcome_details' : outcome['bet_outcome_details'].id,
+				 'bet_outcome_details' : outcome.get('bet_outcome_details').id,
 				 'selected' : outcome.get('selected')
 				}
 
 				try:
 					details = BetOutcome.objects.filter(
 						bet_type=instance.id, 
-						bet_outcome_details=outcome['bet_outcome_details']).get()
+						bet_outcome_details=outcome.get('bet_outcome_details')).get()
 
 					serializer  = BetOutcomeSerializer(details, data=data)
 				except ObjectDoesNotExist:
@@ -151,7 +151,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 				
 				selection_data = {
 				 'bet_type' : instance.id,
-				 'bet_selection_type_details' : selection_type['bet_selection_type_details'].id,
+				 'bet_selection_type_details' : selection_type.get('bet_selection_type_details').id,
 				 'selected' : selection_type.get('selected'),
 				 'handicap' : selection_type.get('handicap')
 				}
@@ -159,7 +159,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 				try:
 					details = BetSelectionType.objects.filter(
 						bet_type=instance.id, 
-						bet_selection_type_details=selection_type['bet_selection_type_details']).get()
+						bet_selection_type_details=selection_type.get('bet_selection_type_details')).get()
 
 					serializer  = BetSelectionSerializer(details, data=selection_data)
 				except ObjectDoesNotExist:
