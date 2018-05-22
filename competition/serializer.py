@@ -488,51 +488,51 @@ class OddsSerializer(serializers.ModelSerializer):
 		}
 
 
-class ResultProcessingSerializer(serializers.ModelSerializer):
-	result = serializers.JSONField(default={})
+# class ResultProcessingSerializer(serializers.ModelSerializer):
+# 	result = serializers.JSONField(default={})
 
-	class Meta:
-		model = ResultProcessing
-		fields = ( 'id', 
-				   'event',  
-				   'result'
-				 )
-
-
-	def to_representation(self, obj):
-		print("trace")
-		return {
-			"trace": "trace"
-		}
+# 	class Meta:
+# 		model = ResultProcessing
+# 		fields = ( 'id', 
+# 				   'event',  
+# 				   'result'
+# 				 )
 
 
+# 	def to_representation(self, obj):
+# 		print("trace")
+# 		return {
+# 			"trace": "trace"
+# 		}
 
-class ListResultProcessingSerializer(serializers.ModelSerializer):
 
-	class Meta:
-		model = Event
-		fields = ('id', 'event_date', 'event_name', 'status')
-		# fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','in_play', 'auto_pause',
-		# 		  'event_date','event_closed_date','ground_type','order_number', 'status')
 
-	def validate(self, data):
-		request = self.context['request']
+# class ListResultProcessingSerializer(serializers.ModelSerializer):
 
-		if request.method == 'POST':
-			home_participant = data['home_participant']
-			away_participant = data['away_participant']
+# 	class Meta:
+# 		model = Event
+# 		fields = ('id', 'event_date', 'event_name', 'status')
+# 		# fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','in_play', 'auto_pause',
+# 		# 		  'event_date','event_closed_date','ground_type','order_number', 'status')
 
-			if home_participant == away_participant:
-				raise serializers.ValidationError({"participants": "Home and Away participant should be different."})
+# 	def validate(self, data):
+# 		request = self.context['request']
 
-		return data
+# 		if request.method == 'POST':
+# 			home_participant = data['home_participant']
+# 			away_participant = data['away_participant']
 
-	def to_representation(self, obj):
+# 			if home_participant == away_participant:
+# 				raise serializers.ValidationError({"participants": "Home and Away participant should be different."})
+
+# 		return data
+
+# 	def to_representation(self, obj):
 		
-		return {
-			"id": obj.id,
-			"name": obj.name,
-			"event_date": obj.event_date,
-			"status": obj.status,
-			"result": [{row.market_type.name: ""} for row in obj.odds_event.all()]
-		}
+# 		return {
+# 			"id": obj.id,
+# 			"name": obj.name,
+# 			"event_date": obj.event_date,
+# 			"status": obj.status,
+# 			"result": [{row.market_type.name: ""} for row in obj.odds_event.all()]
+# 		}
