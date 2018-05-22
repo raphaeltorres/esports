@@ -532,6 +532,14 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
 		except:
+			odds = Odds.objects.filter(event=data.get('event').id)
+			for row in odds:
+				if not any(d.get('market_type_name', None) == row.market_type.name for d in data.get('result')):
+					data.get('result').append({
+						"market_type_name": row.market_type.name,
+						"result_type": 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition',
+						"value": ""
+					})
 			rp = ResultProcessing.objects.create(**data)
 		
 		return rp
