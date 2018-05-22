@@ -9,7 +9,7 @@ MARKET_OPTIONS = (
 class GameSettings(models.Model):
 	id = models.AutoField(primary_key=True)
 	setting_key = models.CharField(max_length=50, unique=True, help_text="Key name of the setting")
-	setting_value = models.CharField(max_length=50, help_text="Value for the settings.")
+	setting_value = models.DecimalField(decimal_places=2, default=0.0, max_digits=6, blank=True, null=True, help_text="Value for the settings.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, null=True, blank=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 

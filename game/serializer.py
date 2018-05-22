@@ -90,6 +90,14 @@ class GameSettingSerializer(serializers.ModelSerializer):
 		model = GameSettings
 		fields = ('id','setting_key', 'setting_value')
 
+	def to_representation(self, obj):
+
+		return {
+			'id' : obj.id,
+			'setting_key' : obj.setting_key,
+			'setting_value' : float(obj.setting_value) 
+		}
+
 class GameProfileSerial(serializers.ModelSerializer):
 
 	class Meta:
