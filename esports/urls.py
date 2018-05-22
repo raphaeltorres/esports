@@ -50,7 +50,7 @@ router.register(r'place-bet', competition_api.PlaceBetViewSet,'place-bet')
 router.register(r'user', role.UserViewSet,'user')
 router.register(r'role', role.GroupViewSet,'role')
 router.register(r'partner', partner.PartnerViewSet,'partner')
-# router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
+router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

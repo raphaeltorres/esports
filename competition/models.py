@@ -12,6 +12,16 @@ GROUND_TYPE_OPTION = (
     ('Away','Away')
 )
 
+SETTLEMENT_STATUS_OPTION = (
+    ('Opened','Opened'),
+    ('Processed','Processed')
+)
+
+RESULT_STATUS_OPTION = (
+    ('R','Resulted'),
+    ('NR','Not Resulted')
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : True,  'min': 0, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
@@ -99,13 +109,14 @@ class Odds(models.Model):
 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
 
 
-# class ResultProcessing(models.Model):
-# 	id = models.AutoField(primary_key=True)
-# 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
-# 	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="bettype_event", help_text="Bet Type for the result processing")
-# 	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
+class ResultProcessing(models.Model):
+	id = models.AutoField(primary_key=True)
+	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
+	result_status = models.CharField(default='NR', max_length=10, db_index=True, choices=RESULT_STATUS_OPTION, help_text="Result Status: Resulted/Not Resulted")
+	settlement_status = models.CharField(default='Opened', max_length=10, db_index=True, choices=SETTLEMENT_STATUS_OPTION, help_text="Settlement Status: Opened/Processed")
 
-# 	def __str__(self):
-# 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
+	def __str__(self):
+		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
 
 	
