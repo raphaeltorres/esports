@@ -493,22 +493,58 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = ResultProcessing
-		fields = ( 'id', 
-				   'event',  
+		fields = ( 'event',  
 				   'result',
 				   'result_status',
 				   'settlement_status'
 				 )
+		
+
+	def create(self, data):
+		data_event_id = data.get('event').id
+		data_result = data.get('result')
+		data_result_status = data.get('result_status')
+		data_settlement_status = data.get('settlement_status')
+
+		try:
+			# update
+			rp = ResultProcessing.objects.get(event=data_event_id)
+			rp_event_id = rp.event.id
+			rp_result = rp.result
+			rp_result_status = rp.result_status
+			rp_settlement_status = rp.settlement_status
+
+			for row in data_result:
+				# print(row)
+				if not any(d.get('market_type_name', None) == row.get('market_type_name') for d in rp.result):
+					rp.result.append({
+						"market_type_name": row.get('market_type_name'),
+						"result_type": row.get('result_type'),
+						"value": row.get('value')
+					})
+				else:
+					for i, j in enumerate(rp.result):
+						if j.get('market_type_name') == row.get('market_type_name'):
+							rp.result[i]['result_type'] = row.get('result_type')
+							rp.result[i]['value'] = row.get('value')
+
+			rp.result_status = data.get('result_status', rp.result_status)
+			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
+			rp.save()
+		except:
+			rp = ResultProcessing.objects.create(**data)
+		
+		return rp
 
 
 	def to_representation(self, obj):
 		return {
-			"id": obj.id,
+			# "id": obj.id,
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
 			"event_date": obj.event.event_date,
 			"result": obj.result,
-			"result_status": obj.result_status,
+			"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
 			"settlement_status": obj.settlement_status
 		}
 
@@ -520,23 +556,13 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 		model = Event
 		fields = ('id', 'event_date', 'event_name', 'status')
 
-	def validate(self, data):
-		request = self.context['request']
-
-		if request.method == 'POST':
-			home_participant = data['home_participant']
-			away_participant = data['away_participant']
-
-			if home_participant == away_participant:
-				raise serializers.ValidationError({"participants": "Home and Away participant should be different."})
-
-		return data
-
 	def to_representation(self, obj):
+
 		try:
-			result_json = ResultProcessing.objects.get(event=obj.id)
-			result_status = result_json.result_status
-			settlement_status = result_json.settlement_status
+			result_processing = ResultProcessing.objects.get(event=obj.id)
+			result_json = result_processing.result
+			result_status = 'Not Resulted' if result_processing.result_status == 'NR' else 'Resulted'
+			settlement_status = result_processing.settlement_status
 		except:
 			result_json = []
 			for row in obj.odds_event.all():
@@ -551,8 +577,8 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			settlement_status = "Opened"
 		
 		return {
-			"id": obj.id,
-			"name": obj.name,
+			"event_id": obj.id,
+			"event_name": obj.name,
 			"event_date": obj.event_date,
 			"result_status": result_status,
 			"settlement_status": settlement_status,
