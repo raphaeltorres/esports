@@ -69,6 +69,7 @@ class EventSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		return {
 			"id": obj.id,
+			"game_type" : obj.competition.game_type.name,
 			"competition_id": obj.competition.id,
 			"competition_name": obj.competition.name,
 			"home_participant_id": obj.home_participant.id,
