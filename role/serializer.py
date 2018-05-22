@@ -44,6 +44,13 @@ class UserSerializer(serializers.ModelSerializer):
         #extra_kwargs = {'password': {'write_only': True , 'required': False }}
     
     def to_representation(self,obj):
+        group_id = ""
+        group_name = ""
+
+        for row in obj.groups.values():
+            group_id = row.get('id')
+            group_name = row.get('name')
+
         try:
             token = obj.auth_token.key
         except ObjectDoesNotExist:
@@ -52,7 +59,9 @@ class UserSerializer(serializers.ModelSerializer):
         return {
             'id' : obj.id,
             'username' : obj.username,
-            'groups' : [{"id": row['id'], "name": row['name']} for row in obj.groups.values()],
+            'group_id' : group_id,
+            'group_name' : group_name,
+            # 'groups' : [{"id": row['id'], "name": row['name']} for row in obj.groups.values()],
             'user_permissions' : [row for row in obj.user_permissions.values()],
             'is_active' : obj.is_active,
             'token' : token,
