@@ -7,3 +7,4 @@ django-mysql==2.2.2
 bootstrap-admin
 django-bootstrap3
 cerberus==1.2
+django_filters
