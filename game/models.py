@@ -1,9 +1,9 @@
 from django.db import models
 
 MARKET_OPTIONS = (
-    ('Match', 'Match'),
-    ('Map', 'Map'),
-    ('Round', 'Round ')
+    ('match', 'match'),
+    ('map', 'map'),
+    ('round', 'round ')
 )
 
 class GameSettings(models.Model):
