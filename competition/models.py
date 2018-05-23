@@ -22,6 +22,13 @@ RESULT_STATUS_OPTION = (
     ('NR','Not Resulted')
 )
 
+ODDS_STATUS_OPTION = (
+    ('Open','Open'),
+    ('Pause','Pause'),
+    ('Close','Close'),
+    ('Keep','Keep')
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : True,  'min': 0, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
@@ -105,6 +112,7 @@ class Odds(models.Model):
 	accumulative_home_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	accumulative_away_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
+	status = models.CharField(default='Pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
 	def __str__(self):
 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
