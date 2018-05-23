@@ -466,9 +466,12 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.event = validated_data.get('event', instance.event)
 		instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
-		instance.total_bets = validated_data.get('total_bets', instance.total_bets)
+		instance.total_bets_home = validated_data.get('total_bets_home', instance.total_bets_home)
+		instance.total_bets_away = validated_data.get('total_bets_away', instance.total_bets_away)
+		instance.total_bets_draw = validated_data.get('total_bets_draw', instance.total_bets_draw)
 		instance.accumulative_home_amount = validated_data.get('accumulative_home_amount', instance.accumulative_home_amount)
 		instance.accumulative_away_amount = validated_data.get('accumulative_away_amount', instance.accumulative_away_amount)
+		instance.status = validated_data.get('status', instance.status)
 		instance.save()
 
 		return instance
