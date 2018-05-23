@@ -7,7 +7,7 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 	
 	class Meta:
 		model = GameProfileMarket
-		fields = ('id','market_type','market_option', 'order_number', 'selected')
+		fields = ('id','game_market_name','market_type','market_option', 'order_number', 'selected')
 
 	def to_representation(self, obj):
 
@@ -18,6 +18,7 @@ class GameMarketProfileSerializer(serializers.ModelSerializer):
 			'market_type' : obj.market_type.id,
 			'order_number' : obj.order_number,
 			'name' : obj.market_type.name,
+			'game_market_name' : obj.game_market_name,
 			'bet_type' : obj.market_type.bet_type.short_name,
 			'market_option' : obj.market_option,
 			'selection' : [row.bet_selection_type_details.name for row in obj.market_type.bet_type.bet_selection_type.all() if row.selected],
