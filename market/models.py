@@ -81,7 +81,7 @@ class MarketType(models.Model):
 	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=5, db_index=True, help_text="Range handicap from.")
 	handicap_to = models.CharField(max_length=5, db_index=True, help_text="Range handicap to")
-	interval = models.CharField(max_length=10, db_index=True, choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
+	interval = models.CharField(max_length=10, db_index=True, help_text="Settlement rule for the bet.")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
