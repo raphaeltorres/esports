@@ -587,7 +587,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				market_type_name = row.game_market_profile.market_type.name
 				game_market_name = row.game_market_profile.game_market_name
 				result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
-				if row.status == "Closed":
+				if row.status == "Close":
 					x = {
 						"market_type_name": market_type_name,
 						"game_market_name": game_market_name,
