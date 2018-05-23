@@ -121,7 +121,8 @@ class NewOddsSerializer(serializers.ModelSerializer):
 				   'total_bets_away',
 				   'total_bets_draw',
 				   'accumulative_home_amount', 
-				   'accumulative_away_amount'
+				   'accumulative_away_amount',
+				   'status'
 				 )
 
 
@@ -394,7 +395,8 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'total_bets_away',
 				   'total_bets_draw',
 				   'accumulative_home_amount', 
-				   'accumulative_away_amount'
+				   'accumulative_away_amount',
+				   'status'
 				 )
 
 	def validate_odds(self, data):
@@ -489,7 +491,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			"total_bets_away": obj.total_bets_away,
 			"total_bets_draw": obj.total_bets_draw,
 			"accumulative_home_amount": obj.accumulative_home_amount,
-			"accumulative_away_amount": obj.accumulative_away_amount
+			"accumulative_away_amount": obj.accumulative_away_amount,
+			'status' : obj.status
 		}
 
 
