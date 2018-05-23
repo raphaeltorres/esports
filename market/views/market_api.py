@@ -1,3 +1,4 @@
+import django_filters
 from django.shortcuts import render
 from django.contrib.auth import authenticate
 from rest_framework.parsers import JSONParser
@@ -11,6 +12,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
+from market.filters import MarketTypeFilter
 from market.models import *
 from competition.models import *
 from ..serializer import *
@@ -23,6 +25,8 @@ class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketTypeSerializer
+    filter_class = MarketTypeFilter
+    filter_fields = ('game_type_id')
     queryset = MarketType.objects.all().order_by('id')
 
     def retrieve(self, request, pk=None):

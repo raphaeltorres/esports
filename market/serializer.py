@@ -119,6 +119,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 			"bet_type_selection": bet_selection_type_data,
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
+			"allow_handicap": obj.bet_type.allow_handicap,
 			"interval": obj.interval,
 			"status": obj.status
 		}
