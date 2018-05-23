@@ -516,18 +516,21 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			rp_settlement_status = rp.settlement_status
 
 			for row in data_result:
-				# print(row)
-				if not any(d.get('market_type_name', None) == row.get('market_type_name') for d in rp.result):
+				market_type_name = row.get('market_type_name')
+				result_type = row.get('result_type')
+				value = row.get('value')
+
+				if not any(d.get('market_type_name', None) == market_type_name for d in rp.result):
 					rp.result.append({
-						"market_type_name": row.get('market_type_name'),
-						"result_type": row.get('result_type'),
-						"value": row.get('value')
+						"market_type_name": market_type_name,
+						"result_type": result_type,
+						"value": value
 					})
 				else:
 					for i, j in enumerate(rp.result):
-						if j.get('market_type_name') == row.get('market_type_name'):
-							rp.result[i]['result_type'] = row.get('result_type')
-							rp.result[i]['value'] = row.get('value')
+						if j.get('market_type_name') == market_type_name:
+							rp.result[i]['result_type'] = result_type
+							rp.result[i]['value'] = value
 
 			rp.result_status = data.get('result_status', rp.result_status)
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
@@ -575,11 +578,20 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 		except:
 			result_json = []
 			for row in obj.odds_event.all():
-				result_json.append({
-					"market_type_name": row.market_type.name,
-					"result_type": 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition',
+				market_type_name = row.game_market_profile.market_type.name
+				game_market_name = row.game_market_profile.game_market_name
+				result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
+				# if row.status == "Closed":
+				x = {
+					"market_type_name": market_type_name,
+					"game_market_name": game_market_name,
+					"result_type": result_type,
 					"value": ""
-				})
+				}
+				if result_type == 'Proposition':
+					x.update({"selection" : [{"id": row.bet_selection_type_details.id, "name": row.bet_selection_type_details.short_name} for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
+				
+				result_json.append(x)
 
 			result_json = result_json
 			result_status = "Not Resulted"
