@@ -7,7 +7,75 @@ import operator, collections
 from cerberus import Validator
 from bet.models import BetSelectionType
 
+
 class MarketStraightSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Event
+		fields = ('id', )
+
+	def to_representation(self, obj):
+		game_profile = obj.competition.game_profile.profilemarket.all()
+		market_selected = []
+		market_odds = []
+		events = []
+
+		for row in game_profile:
+			market_selected.append(row.market_type.name)
+
+			market_odds_data = {
+				'game_market_name' : row.game_market_name,
+				'game_market_profile_id' : row.id,
+				'market_name' : row.market_type.name,
+				'home' : 0.00 , 
+				'away': 0.00, 
+				'total_bets_home' : 0, 
+				'total_bets_away' : 0,
+				'total_bet_draw' : 0,
+				'number_bets_home' : 0,
+				'number_bets_away' : 0,
+				'number_bets_draw' : 0,
+				'lock_bets': False 	
+			}
+
+			market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
+
+		odds_data = []
+
+		for i, j in enumerate(market_odds):
+			try:
+				event_odds = obj.odds_event.get(game_market_profile=j['game_market_profile_id'])
+				
+				event_odds_data = {
+					'odds_id' : event_odds.id,
+					'home' : event_odds.odds['home'],
+					'away' : event_odds.odds['away'],
+					'game_market_profile_id' : event_odds.game_market_profile.id,
+					'market_name' : j['market_name'],
+					'total_bets_home' : sum(event_odds.total_bets_home),
+					'total_bets_away' : sum(event_odds.total_bets_away),
+					'total_bet_draw' : sum(event_odds.total_bets_draw),
+					'number_bets_home' : len(event_odds.total_bets_home),
+					'number_bets_away' : len(event_odds.total_bets_away),
+					'number_bets_draw': len(event_odds.total_bets_draw),
+					'lock_bets' : event_odds.lock_bets,
+					'game_market_name' : j['game_market_name']
+				}
+				
+				odds_data.append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
+			except ObjectDoesNotExist:
+				odds_data.append(j)
+	
+		return {
+			'event_id' : obj.id,
+			'event_date' : obj.event_date,
+			'competition' : obj.competition.name,
+			'market_profile' : obj.competition.market_profile.name,
+			'market_profile_id' : obj.competition.market_profile.id,
+			'odds' : odds_data
+		}
+
+class MarketStraightSerializer2(serializers.ModelSerializer):
 
 	class Meta:
 		model = Competition
@@ -25,7 +93,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			market_selected.append(row.market_type.name)
 
 			market_odds_data = {
-				'market_type_id' : row.market_type.id, 
+				'game_market_name' : row.game_market_name,
+				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
 				'home' : 0.00 , 
 				'away': 0.00, 
@@ -40,7 +109,6 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 			market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
 
-
 		odds = [i for i, j in enumerate(market_odds)]
 
 		for event in obj.event_set.all():
@@ -54,13 +122,13 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 			for i, j in enumerate(market_odds):
 				try:
-					event_odds = event.odds_event.get(market_type=j['market_type_id'])
+					event_odds = event.odds_event.get(game_market_profile=j['game_market_profile_id'])
 					
 					event_odds_data = {
 						'odds_id' : event_odds.id,
 						'home' : event_odds.odds['home'],
 						'away' : event_odds.odds['away'],
-						'market_type_id' : j['market_type_id'],
+						'game_market_profile_id' : event_odds.game_market_profile.id,
 						'market_name' : j['market_name'],
 						'total_bets_home' : sum(event_odds.total_bets_home),
 						'total_bets_away' : sum(event_odds.total_bets_away),

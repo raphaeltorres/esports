@@ -51,11 +51,11 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
 
 class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
-    model = Competition
+    model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET',]
     serializer_class = MarketStraightSerializer
-    queryset = Competition.objects.all().order_by('id')
+    queryset = Event.objects.all().order_by('id')
 
 
 
