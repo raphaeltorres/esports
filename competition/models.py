@@ -96,7 +96,8 @@ class Event(models.Model):
 class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
-	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
+	game_market_profile = models.ForeignKey('game.GameProfileMarket', on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
+	#market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
 	total_bets_home = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
 	total_bets_away = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
 	total_bets_draw = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)

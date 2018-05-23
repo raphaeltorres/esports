@@ -115,7 +115,7 @@ class NewOddsSerializer(serializers.ModelSerializer):
 		fields = ( 'id', 
 				   'odds', 
 				   'event', 
-				   'market_type', 
+				   'game_market_profile', 
 				   'lock_bets', 
 				   'total_bets_home',
 				   'total_bets_away',
@@ -388,7 +388,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		fields = ( 'id', 
 				   'odds', 
 				   'event', 
-				   'market_type', 
+				   'game_market_profile', 
 				   'lock_bets', 
 				   'total_bets_home',
 				   'total_bets_away',
@@ -410,15 +410,14 @@ class OddsSerializer(serializers.ModelSerializer):
 
 
 	def validate(self, data):
-		if 'event' in data and 'market_type' in data:
+		if 'event' in data and 'game_market_profile' in data:
 			event = data['event']
-			market_type = data['market_type']
-			bet_category = market_type.bet_type.bet_category
-
+			game_market_profile = data['game_market_profile']
+			bet_category = game_market_profile.market_type.bet_type.bet_category
 			setting_id = event.competition.market_profile.id
-			market_profile_setting = market_type.get_market_profile_setting(setting_id)
+			market_profile_setting = game_market_profile.market_type.get_market_profile_setting(setting_id)
 
-			event_odds = Odds.objects.filter(event=event, market_type=market_type)
+			event_odds = Odds.objects.filter(event=event, game_market_profile=game_market_profile)
 
 			validation_error = {}
 			
@@ -438,8 +437,10 @@ class OddsSerializer(serializers.ModelSerializer):
 
 	def create(self, validated_data):
 		setting_id = validated_data['event'].competition.market_profile.id
-		mtsp = validated_data['market_type'].get_market_profile_setting(setting_id)
-		spread = validated_data['market_type'].bet_type.bet_category
+		game_market_profile = validated_data['game_market_profile'].market_type
+		mtsp = game_market_profile.get_market_profile_setting(setting_id)
+		spread = game_market_profile.bet_type.bet_category
+		
 		odds = validated_data.get('odds', False)
 
 		if spread == 'without_spread':
@@ -463,7 +464,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				instance.odds[row] = odds[row]
 
 		instance.event = validated_data.get('event', instance.event)
-		instance.market_type = validated_data.get('market_type', instance.market_type)
+		instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
 		instance.total_bets = validated_data.get('total_bets', instance.total_bets)
 		instance.accumulative_home_amount = validated_data.get('accumulative_home_amount', instance.accumulative_home_amount)
@@ -478,8 +479,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			"odds": obj.odds,
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
-			"market_type_id": obj.market_type.id,
-			"market_type_name": obj.market_type.name,
+			"game_market_profile_id": obj.game_market_profile.id,
+			"market_type_name": obj.game_market_profile.market_type.name,
 			"lock_bets": obj.lock_bets,
 			"total_bets_home": obj.total_bets_home,
 			"total_bets_away": obj.total_bets_away,
