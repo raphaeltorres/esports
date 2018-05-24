@@ -277,8 +277,8 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 			"id": obj.id,
 			"name": obj.name,
 			"short_name": obj.short_name,
-			"game_type_id": obj.game_type.id,
-			"game_type_name": obj.game_type.name,
+			"game_type_id":  obj.game_type.id if obj.game_type.id else None,
+			"game_type_name": obj.game_type.name if obj.game_type.name else None,
 			"status": "Active" if obj.status else "Inactive",
 			"mtsp": obj.mtsp
 		}
