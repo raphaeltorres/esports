@@ -184,6 +184,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 			"bet_type_name": obj.bet_type.name,
 			"bet_type_short_name": obj.bet_type.short_name,
 			"bet_type_result_type": result_type,
+			"bet_type_category": obj.bet_type.category,
 			"bet_type_selection": bet_selection_type_data,
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
@@ -273,12 +274,20 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		return instance
 
 	def to_representation(self, obj):
+
+		if obj.game_type:
+			game_type_id = obj.game_type.id
+			game_type_name = obj.game_type.name
+		else:
+			game_type_id = None
+			game_type_name = None
+
 		return {
 			"id": obj.id,
 			"name": obj.name,
 			"short_name": obj.short_name,
-			"game_type_id":  obj.game_type.id if obj.game_type.id else None,
-			"game_type_name": obj.game_type.name if obj.game_type.name else None,
+			"game_type_id":  game_type_id,
+			"game_type_name": game_type_name,
 			"status": "Active" if obj.status else "Inactive",
 			"mtsp": obj.mtsp
 		}
