@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from .serializer import *
-from .models import Partner
+from .models import *
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     """
@@ -23,3 +23,18 @@ class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     serializer_class = PartnerSerializer
     queryset = Partner.objects.all()
 
+class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners account, create and update accounts.
+    """
+    model = PartnerAccount
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = PartnerAccountSerializer
+    queryset = PartnerAccount.objects.all()
+
+class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+
+    model = Bets
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = BetSerializer
+    queryset = Bets.objects.all()

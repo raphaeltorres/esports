@@ -1,9 +1,55 @@
 from django.core.exceptions import ObjectDoesNotExist
+from django.db.models.functions import Lower
 from rest_framework import serializers
 from .models import *
+from competition.models import Odds
+from bet.models import BetSelectionTypeDetail
+
+class BetSerializer(serializers.ModelSerializer):
+	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
+	bet_selection_type = serializers.ChoiceField(required=True, 
+		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+
+	class Meta:
+		model = Bets
+		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount')
+
+	def to_representation(self, obj):
+		return {
+			'bet_id' : obj.bet_id.hashid,
+			'odds_id' : obj.odds_id,
+			'member_code' : obj.member_code.member_code,
+			'bet_selection_type' : obj.bet_selection_type,
+			'ip_address' : obj.ip_address,
+			'odds' : obj.odds,
+			'bet_amount' : obj.bet_amount
+		}
+
+	def create(self, validated_data):
+		bets = Bets.objects.create(
+						odds_id=validated_data.get('odds_id').id,
+						member_code=validated_data.get('member_code'),
+						bet_selection_type=validated_data.get('bet_selection_type'),
+						ip_address=validated_data.get('ip_address'),
+						odds=validated_data.get('odds'),
+						bet_amount=validated_data.get('bet_amount'))
+
+		return bets
 
 class PartnerSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Partner
 		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
+
+class PartnerAccountSerializer(serializers.ModelSerializer):
+	account_bets = BetSerializer(required=False, many=True)
+
+	class Meta:
+		model = PartnerAccount
+		fields = ('id','partner_account','member_code','account_bets')
+
+	def create(self, validated_data):
+		account_bets = validated_data.pop('account_bets', False)
+		
+		return PartnerAccount.objects.create(**validated_data)

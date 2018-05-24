@@ -1,23 +1,29 @@
 from django.contrib.auth.models import User
+from hashid_field import HashidField, HashidAutoField
 from django.db import models
+# Create your models here.
 
 CURRENCY_OPTIONS = (
     ('RMB', 'RMB'),
 )
 
 ROYALTY_SETTINGS = (
-    ('B', 'Basic Tier'),
+    ('Basic Tier', 'Basic Tier'),
 )
 
-# Create your models here.
+BET_OPTION_STATUS = (
+    ('confirmed','confirmed'),
+    ('cancelled','cancelled'),
+    ('settled','settled')
+)
+
 class Partner(models.Model):
     id = models.AutoField(primary_key=True)
-    #user = models.OneToOneField(User,related_name="user_partner", on_delete=models.CASCADE, help_text="User who owned the account.")
     name = models.CharField(max_length=50, unique=True, help_text="Name of the partner")
     partner_code = models.CharField(max_length=50, unique=True, help_text="Partner code")
     url = models.CharField(max_length=100, null=True, blank=True, help_text="URL / Website of the partner.")
     currency = models.CharField(max_length=5, db_index=True, choices=CURRENCY_OPTIONS, help_text="Currency of the partner.")
-    royalty_settings = models.CharField(max_length=5, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
+    royalty_settings = models.CharField(max_length=20, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
     status = models.BooleanField(default=False)
 
     class Meta:
@@ -25,6 +31,34 @@ class Partner(models.Model):
 
     def __str__(self):
     	return '{}'.format(self.name)
+
+class PartnerAccount(models.Model):
+    id = models.AutoField(primary_key=True)
+    partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
+    member_code = models.CharField(max_length=50, unique=True, help_text="Partners user member code.")
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_account"
+
+    def __str__(self):
+        return '{}'.format(self.member_code)
+
+class Bets(models.Model):
+    bet_id = HashidAutoField(primary_key=True)
+    bet_selection_type = models.CharField(max_length=50, help_text="Bet Selection type.")
+    member_code = models.ForeignKey(PartnerAccount, to_field="member_code", related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
+    odds_id = models.IntegerField()
+    ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=False)
+    odds = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
+    bet_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "bets"
+
+    def __str__(self):
+        return '{}'.format(self.bet_id)
 
 class TokenExpiry(models.Model):
      id = models.AutoField(primary_key=True)

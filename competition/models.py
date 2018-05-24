@@ -115,7 +115,7 @@ class Odds(models.Model):
 	status = models.CharField(default='Pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
 	def __str__(self):
-		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
+		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
 
 
 class ResultProcessing(models.Model):
