@@ -4,7 +4,8 @@ from bet.models import *
 from market.models import MarketType, MarketProfileSetting
 
 class GameMarketProfileSerializer(serializers.ModelSerializer):
-	
+	id = serializers.IntegerField(required=False)
+
 	class Meta:
 		model = GameProfileMarket
 		fields = ('id','game_market_name','market_type','market_option', 'order_number', 'selected')
@@ -37,9 +38,18 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		model = GameProfile
 		fields = ('id','game_type','game_profile_name', 'description', 'status','profilemarket')
 
-	def get_game_profile_market(self, obj):
-		game_profile_market = obj.game_profile_market.values()
-		return [{} for row in game_profile_market]
+
+	def validate(self, data):
+		request = self.context['request']
+		game_profile_market = data.get('profilemarket', False)
+
+		if request.method == 'PUT':
+			if game_profile_market:
+				for row in game_profile_market:
+					if not 'id' in row:
+						raise serializers.ValidationError({"id": "Profile market id is required."})
+
+		return data
 
 	def create(self, validated_data):
 		game_profile_market = validated_data.pop('profilemarket', False)
@@ -57,7 +67,6 @@ class GameProfileSerializer(serializers.ModelSerializer):
 			serializer = GameMarketProfileSerializer(row)
 			profilemarket_list.append(serializer.data)
 
-
 		return {
 			"id": obj.id,
 			"game_type_id": obj.game_type.id,
@@ -73,9 +82,10 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		if game_profile_market:
 			for row in game_profile_market:
-				market_profile = GameProfileMarket.objects.filter(
-					game_profile=instance, 
-					market_type=row['market_type']).update(selected=row['selected'])
+				market_profile = GameProfileMarket.objects.filter(id=row['id']).update(
+					selected=row['selected'],
+					game_market_name=row['game_market_name'],
+					market_option=row['market_option'])
 
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
