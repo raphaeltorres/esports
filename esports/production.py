@@ -25,6 +25,7 @@ SECRETS = json.load(jf)
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = '$^o1%%-3^e9_bjr+%uwv#l1njrkf*2nn*hawn9n5s8t=1sysfy'
+HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
