@@ -12,7 +12,7 @@ class BetSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Bets
-		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount')
+		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
 	def to_representation(self, obj):
 		return {

@@ -52,6 +52,7 @@ class Bets(models.Model):
     ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=False)
     odds = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
     bet_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
+    status = models.CharField(default="confirmed", max_length=20, db_index=True, choices=BET_OPTION_STATUS, help_text="Currency of the partner.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
