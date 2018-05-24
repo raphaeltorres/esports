@@ -184,6 +184,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 			"bet_type_name": obj.bet_type.name,
 			"bet_type_short_name": obj.bet_type.short_name,
 			"bet_type_result_type": result_type,
+			"bet_type_category": obj.bet_type.category,
 			"bet_type_selection": bet_selection_type_data,
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
