@@ -273,12 +273,20 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		return instance
 
 	def to_representation(self, obj):
+
+		if obj.game_type:
+			game_type_id = obj.game_type.id
+			game_type_name = obj.game_type.name
+		else:
+			game_type_id = None
+			game_type_name = None
+
 		return {
 			"id": obj.id,
 			"name": obj.name,
 			"short_name": obj.short_name,
-			"game_type_id":  obj.game_type.id if obj.game_type.id else None,
-			"game_type_name": obj.game_type.name if obj.game_type.name else None,
+			"game_type_id":  game_type_id,
+			"game_type_name": game_type_id,
 			"status": "Active" if obj.status else "Inactive",
 			"mtsp": obj.mtsp
 		}
