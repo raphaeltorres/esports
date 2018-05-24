@@ -22,7 +22,8 @@ class BetSerializer(serializers.ModelSerializer):
 			'bet_selection_type' : obj.bet_selection_type,
 			'ip_address' : obj.ip_address,
 			'odds' : obj.odds,
-			'bet_amount' : obj.bet_amount
+			'bet_amount' : obj.bet_amount,
+			'status' : obj.status
 		}
 
 	def create(self, validated_data):
