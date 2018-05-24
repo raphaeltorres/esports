@@ -82,10 +82,13 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 		if game_profile_market:
 			for row in game_profile_market:
-				market_profile = GameProfileMarket.objects.filter(id=row['id']).update(
-					selected=row['selected'],
-					game_market_name=row['game_market_name'],
-					market_option=row['market_option'])
+				game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
+
+				game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
+				game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
+				game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
+				game_market_prof.selected = row.get('selected', game_market_prof.selected)
+				game_market_prof.save()
 
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
