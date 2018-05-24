@@ -59,6 +59,8 @@ class MarketProfileSetting(models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market profile settings")
+	game_type = models.ForeignKey('game.GameType', null=True, blank=True, on_delete=models.CASCADE, related_name="market_profile_game_type", help_text="Game type of the market profile settings")
+	status = models.BooleanField(default=False, help_text="Active / Inactive status.")
 	# market_type = models.ForeignKey(MarketType, on_delete=models.CASCADE, related_name="market_type_profile", help_text="Market type")
 	mtsp = JSONField(default=dict)
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")

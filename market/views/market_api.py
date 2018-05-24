@@ -12,7 +12,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
-from market.filters import MarketTypeFilter
+from market.filters import MarketTypeFilter, MarketProfileSettingFilter
 from market.models import *
 from competition.models import *
 from ..serializer import *
@@ -47,6 +47,8 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketProfileSerializer
+    filter_class = MarketProfileSettingFilter
+    filter_fields = ('game_type_id')
     queryset = MarketProfileSetting.objects.all().order_by('id')
 
 class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

@@ -197,7 +197,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = MarketProfileSetting
-		fields = ('id','name','short_name','mtsp')
+		fields = ('id','name','short_name', 'game_type', 'status', 'mtsp')
 
 	def validate(self, data):
 		'''
@@ -247,9 +247,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 				# Does not exists
 				if not any(d.get('market_type', None) == row.get('market_type') for d in instance_with_spread):
 					instance_with_spread.append(row)
-					print("APPENDLANG")
 				else:
-					print("UPDATELANG")
 					for i, j in enumerate(instance_with_spread):
 						if j.get('market_type') == row.get('market_type'):
 							instance_with_spread[i]['mtsp'] = row.get('mtsp')
@@ -268,9 +266,22 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 		instance.name = validated_data.get('name', instance.name)
 		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.status = validated_data.get('status', instance.status)
 		instance.save()
 
 		return instance
+
+	def to_representation(self, obj):
+		return {
+			"id": obj.id,
+			"name": obj.name,
+			"short_name": obj.short_name,
+			"game_type_id": obj.game_type.id,
+			"game_type_name": obj.game_type.name,
+			"status": "Active" if obj.status else "Inactive",
+			"mtsp": obj.mtsp
+		}
 
 class CalculationSerializer(serializers.Serializer):
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)
