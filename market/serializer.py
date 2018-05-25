@@ -23,20 +23,12 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 		odds_data = []
 
-		# profile_market = obj.competition.game_profile.profilemarket.all()
-		# for row in profile_market:
-		# 	bet_selection_type = row.market_type.bet_type.bet_selection_type.all()
-		# 	# print(row.market_type.bet_type.id)
-		# 	for st in bet_selection_type:
-		# 		if st.selected:
-		# 			print(st.bet_selection_type_details.name)
-		# 	print("====================================")
-
 		for row in game_profile:
 			market_selected.append(row.market_type.name)
 
 			market_odds_data = {
-				'game_market_name' : row.game_market_name,
+				'market_option' : row.game_market_name,
+				'game_market_name' : row.market_option,
 				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
 				'lock_bets': False,
