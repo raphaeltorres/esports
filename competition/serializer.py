@@ -615,9 +615,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				print(i,j)
 
 				if j.get('result_type') == 'Proposition':
-					for row in row.game_market_profile.market_type.filter(market_type_name=j.get('market_type_name')):
-
-						data.get('result')[i].update({"selection" : [rw.bet_selection_type_details.name.lower() for rw in row.bet_type.bet_selection_type.filter(selected=True)]})
+					data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 
 			rp = ResultProcessing.objects.create(**data)
 		
@@ -667,8 +665,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"value": ""
 					}
 					if result_type == 'Proposition':
-						for row in row.game_market_profile.market_type.filter(market_type_name=market_type_name):
-							x.update({"selection" : [rw.bet_selection_type_details.name.lower() for rw in row.bet_type.bet_selection_type.filter(selected=True)]})
+						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 					
 					result_json.append(x)
 
