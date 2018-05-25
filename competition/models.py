@@ -25,10 +25,10 @@ RESULT_STATUS_OPTION = (
 )
 
 ODDS_STATUS_OPTION = (
-    ('Open','Open'),
-    ('Pause','Pause'),
-    ('Close','Close'),
-    ('Keep','Keep')
+    ('open','open'),
+    ('pause','pause'),
+    ('close','close'),
+    ('keep','keep')
 )
 
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max': 100 }, 
@@ -119,7 +119,7 @@ class Odds(models.Model):
 	accumulative_away_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
-	status = models.CharField(default='Pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
+	status = models.CharField(default='pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
@@ -319,7 +319,8 @@ class Odds(models.Model):
 
 class ResultProcessing(models.Model):
 	id = models.AutoField(primary_key=True)
-	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+	# odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
+	event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
 	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
 	result_status = models.CharField(default='NR', max_length=10, db_index=True, choices=RESULT_STATUS_OPTION, help_text="Result Status: Resulted/Not Resulted")
 	settlement_status = models.CharField(default='Opened', max_length=10, db_index=True, choices=SETTLEMENT_STATUS_OPTION, help_text="Settlement Status: Opened/Processed")
