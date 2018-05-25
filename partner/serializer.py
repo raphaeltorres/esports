@@ -42,7 +42,14 @@ class BetSerializer(serializers.ModelSerializer):
 			if 'error_message' in market_rules:
 				raise serializers.ValidationError(market_rules)
 
-		return bets.save()
+		return Bets.objects.create(
+						odds_id=validated_data.get('odds_id').id,
+						member_code=validated_data.get('member_code'),
+						bet_selection_type=validated_data.get('bet_selection_type'),
+						ip_address=validated_data.get('ip_address'),
+						odds=validated_data.get('odds'),
+						bet_amount=validated_data.get('bet_amount'),
+						status=validated_data.get('status'))
 
 	def to_representation(self, obj):
 		return {
