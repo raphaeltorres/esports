@@ -134,6 +134,7 @@ class MarketStraightSerializer2(serializers.ModelSerializer):
 				'game_market_name' : row.game_market_name,
 				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
+				'market_option' : row.market_option,
 				'home' : 0.00 , 
 				'away': 0.00, 
 				'total_bets_home' : 0, 
