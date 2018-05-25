@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import *
-from competition.models import Competition, Event
+from competition.models import Competition, Event, Odds
 from game.models import GameProfileMarket
 from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
@@ -15,10 +15,22 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		fields = ('id', )
 
 	def to_representation(self, obj):
-		game_profile = obj.competition.game_profile.profilemarket.all()
+
+		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
 		market_selected = []
 		market_odds = []
 		events = []
+
+		odds_data = []
+
+		# profile_market = obj.competition.game_profile.profilemarket.all()
+		# for row in profile_market:
+		# 	bet_selection_type = row.market_type.bet_type.bet_selection_type.all()
+		# 	# print(row.market_type.bet_type.id)
+		# 	for st in bet_selection_type:
+		# 		if st.selected:
+		# 			print(st.bet_selection_type_details.name)
+		# 	print("====================================")
 
 		for row in game_profile:
 			market_selected.append(row.market_type.name)
@@ -27,53 +39,70 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				'game_market_name' : row.game_market_name,
 				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
-				'home' : 0.00 , 
-				'away': 0.00, 
-				'total_bets_home' : 0, 
-				'total_bets_away' : 0,
-				'total_bet_draw' : 0,
-				'number_bets_home' : 0,
-				'number_bets_away' : 0,
-				'number_bets_draw' : 0,
-				'lock_bets': False 	
+				'lock_bets': False,
+				'selection': [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.all() if row.selected] 	
 			}
+
+
+
+			bet_selection_type = row.market_type.bet_type.bet_selection_type.all()
+			for st in bet_selection_type:
+				if st.selected:
+
+					selection_type_name = st.bet_selection_type_details.name.lower()
+					market_odds_data.update({
+						selection_type_name: 0.00,
+						'total_bets_{}'.format(selection_type_name): 0,
+						'number_bets_{}'.format(selection_type_name): 0,
+					})
+
+					if selection_type_name == 'home':
+						market_odds_data.update({
+							'total_bet_draw': 0,
+							'number_bet_draw': 0
+						})
 
 			market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
 
-		odds_data = []
 
 		for i, j in enumerate(market_odds):
 			try:
 				event_odds = obj.odds_event.get(game_market_profile=j['game_market_profile_id'])
-				
 				event_odds_data = {
-					'odds_id' : event_odds.id,
-					'home' : event_odds.odds['home'],
-					'away' : event_odds.odds['away'],
-					'game_market_profile_id' : event_odds.game_market_profile.id,
-					'market_name' : j['market_name'],
-					'total_bets_home' : sum(event_odds.total_bets_home),
-					'total_bets_away' : sum(event_odds.total_bets_away),
-					'total_bet_draw' : sum(event_odds.total_bets_draw),
-					'number_bets_home' : len(event_odds.total_bets_home),
-					'number_bets_away' : len(event_odds.total_bets_away),
-					'number_bets_draw': len(event_odds.total_bets_draw),
-					'lock_bets' : event_odds.lock_bets,
-					'game_market_name' : j['game_market_name']
+					'odds_id': event_odds.id
 				}
-				
+				event_odds_data.update(j)
 				odds_data.append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
+			
 			except ObjectDoesNotExist:
-				odds_data.append(j)
+				odd_data = {}
+
+				for bet_selection in j.get('selection'):
+					odd_data[bet_selection] = float(0.00)
+
+				odds  = {
+					'event' : obj, 
+					'game_market_profile' : GameProfileMarket.objects.get(pk=j.get('game_market_profile_id')),
+					'odds' : odd_data
+				}
+
+				oddsid = Odds.objects.create(**odds)
+				event_odds_data = {
+					'odds_id': oddsid.id
+				}
+				event_odds_data.update(j)
+				odds_data.append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
 	
 		return {
 			'event_id' : obj.id,
+			'event_name' : obj.name,
 			'event_date' : obj.event_date,
 			'competition' : obj.competition.name,
 			'market_profile' : obj.competition.market_profile.name,
 			'market_profile_id' : obj.competition.market_profile.id,
 			'odds' : odds_data
 		}
+		return {}
 
 class MarketStraightSerializer2(serializers.ModelSerializer):
 
