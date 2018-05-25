@@ -615,7 +615,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				print(i,j)
 
 				if j.get('result_type') == 'Proposition':
-					data.get('result')[i].update({"selection" : [row.bet_selection_type_details.short_name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
+					data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 
 			rp = ResultProcessing.objects.create(**data)
 		
