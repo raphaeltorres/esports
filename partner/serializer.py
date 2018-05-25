@@ -23,7 +23,8 @@ class BetSerializer(serializers.ModelSerializer):
 						bet_selection_type=validated_data.get('bet_selection_type'),
 						ip_address=validated_data.get('ip_address'),
 						odds=validated_data.get('odds'),
-						bet_amount=validated_data.get('bet_amount'))
+						bet_amount=validated_data.get('bet_amount'),
+						status=validated_data.get('status'))
 
 		odds_id = validated_data.get('odds_id')
 		market_rules = odds_id.apply_market_rules(bets)

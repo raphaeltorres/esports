@@ -14,6 +14,14 @@ from django.http import Http404
 from partner.models import Partner
 from .serializer import WagerReportSerializer
 
+
+class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+	
+	model = Partner
+	permission_classes = [IsAuthenticated, IsAdminUser,]
+	serializer_class = WagerReportSerializer
+	queryset = Partner.objects.all()
+
 class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
 	model = Partner

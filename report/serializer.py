@@ -2,6 +2,13 @@ from rest_framework import serializers
 from django.db.models.functions import Lower
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import Partner
+from competition.models import Odds
+
+class InstantBetSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Partner
+		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
 
 class WagerReportSerializer(serializers.ModelSerializer):
 
