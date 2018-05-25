@@ -66,6 +66,25 @@ class EventSerializer(serializers.ModelSerializer):
 
 		return data
 
+	def create(self, validated_data):
+		event = Event.objects.create(**validated_data)
+
+		for row in event.competition.game_profile.profilemarket.filter(selected=True):
+			odd_data = {}
+
+			for bet_selection in row.market_type.bet_type.bet_selection_type.filter(selected=True):
+				odd_data[bet_selection.bet_selection_type_details.name.lower()] = float(0.00)
+
+			odds  = {
+				'event' : event, 
+				'game_market_profile' : row,
+				'odds' : odd_data
+			}
+
+			Odds.objects.create(**odds)
+
+		return event
+
 	def to_representation(self, obj):
 		return {
 			"id": obj.id,

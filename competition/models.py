@@ -29,10 +29,15 @@ ODDS_STATUS_OPTION = (
     ('Keep','Keep')
 )
 
-ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : True,  'min': 0, 'max': 100 }, 
+ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
-			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }
-			   }
+			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'odd' :  {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'even' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'over' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'under' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'yes' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
+			   'no' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }}
 
 class Competition(models.Model):
 	id = models.AutoField(primary_key=True)
