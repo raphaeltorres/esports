@@ -98,6 +98,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
 			'competition' : obj.competition.name,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_type_name' : obj.competition.game_type.name,
 			'market_profile' : obj.competition.market_profile.name,
 			'market_profile_id' : obj.competition.market_profile.id,
 			'odds' : odds_data
