@@ -7,6 +7,8 @@ from bet.models import BetSelectionTypeDetail
 
 class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
+	odds = serializers.FloatField(required=True)
+	bet_amount = serializers.FloatField(required=True)
 	bet_selection_type = serializers.ChoiceField(required=True, 
 		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
