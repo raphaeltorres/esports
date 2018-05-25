@@ -43,8 +43,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				# 	pass
 
 			market_odds_data = {
-				'market_option' : row.game_market_name,
-				'game_market_name' : row.market_option,
+				'market_option' : row.market_option,
+				'game_market_name' : row.game_market_name,
 				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
 				'lock_bets': False,
