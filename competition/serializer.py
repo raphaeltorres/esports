@@ -477,12 +477,41 @@ class OddsSerializer(serializers.ModelSerializer):
 		return Odds.objects.create(**validated_data)
 
 	def update(self, instance, validated_data):
-		
+		setting_id = instance.event.competition.market_profile.id
+		game_market_profile = instance.game_market_profile.market_type
+		mtsp = game_market_profile.get_market_profile_setting(setting_id)
+		spread = game_market_profile.bet_type.bet_category
+
 		odds = validated_data.get('odds', False)
 
 		if odds:
-			for row in validated_data.get('odds'):
-				instance.odds[row] = odds[row]
+			home = ['home','odd', 'over', 'yes']
+			away = ['away','even', 'under', 'no']
+			draw = ['draw']
+			
+			odds_home_value = ''
+			odds_away_value = ''
+			odds_home_name = ''
+			odds_away_name = ''
+
+			for row in instance.odds:
+				if row in home:
+					odds_home_name = row
+					odds_home_value = odds.get(row)
+
+				if row in away:
+					odds_away_name = row
+					odds_away_value = odds.get(row, 0)
+
+			if spread == 'with_spread':
+				b = float(mtsp.get('mtsp')['base_spread']) / 100
+				h = float(odds_home_value)
+				a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+				instance.odds[odds_away_name] = a
+				instance.odds[odds_home_name] = odds_home_value
+			else:
+				for row in odds:
+					instance.odds[row] = odds.get(row)
 
 		instance.event = validated_data.get('event', instance.event)
 		instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)

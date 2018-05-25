@@ -8,4 +8,5 @@ bootstrap-admin
 django-bootstrap3
 cerberus==1.2
 django-hashid-field==2.1.1
+numpy==1.14.3
 django_filters

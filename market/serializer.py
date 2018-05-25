@@ -6,7 +6,7 @@ from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
 from cerberus import Validator
 from bet.models import BetSelectionType
-
+import numpy as np
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -26,16 +26,31 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		for row in game_profile:
 			market_selected.append(row.market_type.name)
 
+			handicap = False
+
+			if row.market_type.bet_type.allow_handicap:
+				handicap_from = row.market_type.handicap_from
+				handicap_to = row.market_type.handicap_to
+
+				try:
+					hf = float(handicap_from)
+					ht = float(handicap_to)
+					interval = float(row.market_type.interval)
+					handicap = np.arange(hf, ht, interval)
+					if handicap[-1] < ht:
+						handicap = np.append(handicap, [ht])
+				except ValueError:
+					pass
+
 			market_odds_data = {
 				'market_option' : row.game_market_name,
 				'game_market_name' : row.market_option,
 				'game_market_profile_id' : row.id,
 				'market_name' : row.market_type.name,
 				'lock_bets': False,
+				'handicap' : handicap,
 				'selection': [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.all() if row.selected] 	
 			}
-
-
 
 			bet_selection_type = row.market_type.bet_type.bet_selection_type.all()
 			for st in bet_selection_type:

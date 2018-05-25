@@ -111,7 +111,6 @@ class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
-	#market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="odds_market", help_text="Market of the odds")
 	total_bets_home = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
 	total_bets_away = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
 	total_bets_draw = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
@@ -119,6 +118,7 @@ class Odds(models.Model):
 	accumulative_home_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	accumulative_away_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
+	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	status = models.CharField(default='Pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
 	def __str__(self):
