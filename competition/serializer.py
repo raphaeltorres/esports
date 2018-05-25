@@ -560,6 +560,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		data_result = data.get('result')
 		data_result_status = data.get('result_status')
 		data_settlement_status = data.get('settlement_status')
+		data["event_id"] = data_event_id
 
 		try:
 			# update
@@ -594,38 +595,43 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		except:
 			odds = Odds.objects.filter(event=data.get('event').id)
 			for row in odds:
-				print(row)
-				# if not any(d.get('market_type_name', None) == row.game_market_profile.market_type.name for d in data.get('result')):
-				# 	result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
-				# 	data.get('result').append({
-				# 		"odds_id": row.id,
-				# 		"market_type_name": row.game_market_profile.market_type.name,
-				# 		"result_type": result_type,
-				# 		"value": ""
-				# 	})
-				# 	print("asdf")
-				# 	print(result_type)
+				status = row.status
+				market_type_name = row.game_market_profile.market_type.name
+				game_market_name = row.game_market_profile.game_market_name
+				result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
 
-				# 	if result_type == 'Proposition':
-				# 		print("TRACEEEEE")
-				# 		data.get('result').append({"selection" : [row.bet_selection_type_details.short_name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
-			# rp = ResultProcessing.objects.create(**data)
-			rp = {}
+				if not any(d.get('market_type_name', None) == market_type_name for d in data.get('result')):
+					result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
+					data.get('result').append({
+						"odds_id": row.id,
+						"market_type_name": row.game_market_profile.market_type.name,
+						"result_type": result_type,
+						"value": ""
+					})
+
+				# else:
+			
+			for i, j in enumerate(data.get('result')):
+				print(i,j)
+
+				if j.get('result_type') == 'Proposition':
+					data.get('result')[i].update({"selection" : [row.bet_selection_type_details.short_name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
+
+			rp = ResultProcessing.objects.create(**data)
 		
 		return rp
 
 
 	def to_representation(self, obj):
-		# return {
-		# 	# "id": obj.id,
-		# 	"event_id": obj.event.id,
-		# 	"event_name": obj.event.name,
-		# 	"event_date": obj.event.event_date,
-		# 	"result": obj.result,
-		# 	"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
-		# 	"settlement_status": obj.settlement_status
-		# }
-		return {}
+		return {
+			# "id": obj.id,
+			"event_id": obj.event.id,
+			"event_name": obj.event.name,
+			"event_date": obj.event.event_date,
+			"result": obj.result,
+			"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
+			"settlement_status": obj.settlement_status
+		}
 
 
 
@@ -649,6 +655,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				market_type_name = row.game_market_profile.market_type.name
 				game_market_name = row.game_market_profile.game_market_name
 				result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
+
 				if row.status == "close":
 					x = {
 						"odds_id": odds_id,
