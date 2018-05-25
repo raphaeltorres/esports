@@ -12,7 +12,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
-from market.filters import MarketTypeFilter, MarketProfileSettingFilter
+from market.filters import MarketTypeFilter, MarketProfileSettingFilter, MarketStraightFilter
 from market.models import *
 from competition.models import *
 from ..serializer import *
@@ -58,6 +58,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     logging_methods = ['GET',]
     serializer_class = MarketStraightSerializer
     queryset = Event.objects.all().order_by('id')
+    filter_class = MarketStraightFilter
 
 
 
