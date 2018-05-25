@@ -153,32 +153,36 @@ class Odds(models.Model):
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.game_market_profile.market_type.get_market_profile_setting(setting_id)
 
-		home = ['home', 'over', 'odd', 'yes']
-		away = ['away', 'under', 'even', 'no']
-		draw = ['draw']
+		if market_profile_setting:
 
-		if bet_selection_type in home:
-			participant_type = 'home'
-			odds_id.total_bets_home.append(bet_amount)
+			home = ['home', 'over', 'odd', 'yes']
+			away = ['away', 'under', 'even', 'no']
+			draw = ['draw']
 
-		elif bet_selection_type in away:
-			participant_type = 'away'
-			odds_id.total_bets_away.append(bet_amount)
+			if bet_selection_type in home:
+				participant_type = 'home'
+				odds_id.total_bets_home.append(bet_amount)
 
-		elif bet_selection_type in draw:
-			participant_type = 'draw'
-			odds_id.total_bets_draw.append(bet_amount)
+			elif bet_selection_type in away:
+				participant_type = 'away'
+				odds_id.total_bets_away.append(bet_amount)
 
-		if odds_id.game_market_profile.market_type.get_spread_type == 'with_spread':
-			market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type)
+			elif bet_selection_type in draw:
+				participant_type = 'draw'
+				odds_id.total_bets_draw.append(bet_amount)
 
-		if odds_id.game_market_profile.market_type.get_spread_type == 'without_spread':
-			market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type)
+			if odds_id.game_market_profile.market_type.get_spread_type == 'with_spread':
+				market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
-		return market_rules
+			if odds_id.game_market_profile.market_type.get_spread_type == 'without_spread':
+				market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
-	def with_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(participant_type))
+			return market_rules
+		else:
+			return {'error_message': 'No Market Profile Settings Found for {}. '.format(odds_id.event.competition.market_profile.name)}
+
+	def with_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
+		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
 		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
 		participant_type = participant_type
 
@@ -241,8 +245,8 @@ class Odds(models.Model):
 
 
 
-	def without_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(participant_type))
+	def without_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
+		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
 		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
 		participant_type = participant_type
 

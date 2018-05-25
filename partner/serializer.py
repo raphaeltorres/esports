@@ -17,14 +17,23 @@ class BetSerializer(serializers.ModelSerializer):
 		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
 	def create(self, validated_data):
-		bets = Bets.objects.create(
-						odds_id=validated_data.get('odds_id').id,
-						member_code=validated_data.get('member_code'),
-						bet_selection_type=validated_data.get('bet_selection_type'),
-						ip_address=validated_data.get('ip_address'),
-						odds=validated_data.get('odds'),
-						bet_amount=validated_data.get('bet_amount'),
-						status=validated_data.get('status'))
+		# bets = Bets.objects.create(
+		# 				odds_id=validated_data.get('odds_id').id,
+		# 				member_code=validated_data.get('member_code'),
+		# 				bet_selection_type=validated_data.get('bet_selection_type'),
+		# 				ip_address=validated_data.get('ip_address'),
+		# 				odds=validated_data.get('odds'),
+		# 				bet_amount=validated_data.get('bet_amount'),
+		# 				status=validated_data.get('status'))
+
+		bets = Bets()
+		bets.odds_id = validated_data.get('odds_id').id
+		bets.member_code = validated_data.get('member_code')
+		bets.bet_selection_type = validated_data.get('bet_selection_type')
+		bets.ip_address = validated_data.get('ip_address')
+		bets.odds = validated_data.get('odds')
+		bets.bet_amount = validated_data.get('bet_amount')
+		bets.status = validated_data.get('status')
 
 		odds_id = validated_data.get('odds_id')
 		market_rules = odds_id.apply_market_rules(bets)
@@ -33,7 +42,7 @@ class BetSerializer(serializers.ModelSerializer):
 			if 'error_message' in market_rules:
 				raise serializers.ValidationError(market_rules)
 
-		return bets
+		return bets.save()
 
 	def to_representation(self, obj):
 		return {
