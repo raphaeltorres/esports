@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.db.models.functions import Lower
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import Partner
-from competition.models import Odds
+from competition.models import Odds, ResultProcessing
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
@@ -20,13 +20,26 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		partner_accounts = []
 		confirmed_amount = []
 		cancelled_amount = []
+		company_win = []
+		company_loss = []
 
 		for row in obj.partner_accounts.all():
 
 			confirm = []
 			cancel = []
+			user_win = []
+			user_loss = []
 
 			for bets in row.account_bets.all():
+				rp = ResultProcessing.objects.filter(result__contains=[{'odds_id' : bets.odds_id, 'value' : bets.bet_selection_type }])
+				
+				if rp.count() >= 1:
+					user_win.append(bets.bet_amount)
+					company_win.append(bets.bet_amount)
+				else:
+					company_loss.append(bets.bet_amount)
+					user_loss.append(bets.bet_amount)
+
 				if bets.status == 'confirmed':
 					confirm.append(bets.bet_amount)
 					confirmed_amount.append(bets.bet_amount)
@@ -38,6 +51,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			cancel_wager = len(cancel)
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
+			win = sum(user_win)
+			loss = sum(user_loss)
+
 
 			account = {
 				'id' : row.id,
@@ -45,7 +61,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				'confirm_amount' : confirm_amount,
 				'confirm_wager' : confirm_wager,
 				'cancel_amount' : cancel_amount,
-				'cancel_wager' : cancel_wager
+				'cancel_wager' : cancel_wager,
+				'user_win' : win,
+				'user_loss' : loss
 			}
 
 			partner_accounts.append(account)
@@ -57,5 +75,6 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			'confirm_amount' : sum(confirmed_amount),
 			'cancel_amount' : sum(cancelled_amount),
 			'confirm_wager' : len(confirmed_amount),
-			'cancel_wager' : len(cancelled_amount)
+			'cancel_wager' : len(cancelled_amount),
+			'company_win' : sum(company_win)
 		}
