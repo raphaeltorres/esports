@@ -231,7 +231,7 @@ class Odds(models.Model):
 					if aotl > new_odds:
 						new_odds = aotl
 
-					odds_id = self.update_odds(odds_id, new_odds, participant_type)
+					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 
 					# check if accumulative is triggered
 					odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
@@ -280,11 +280,13 @@ class Odds(models.Model):
 
 		# limit decimal places without rounding
 		new_odds = int(new_odds*10**3)/10**3
-		odds_id = self.update_odds(odds_id, new_odds, participant_type)
+		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 		odds_id.save()
 
 
 	def update_odds(self, obj, new_odds, home_or_away):
+		print(home_or_away)
+		print(new_odds)
 		obj.odds[home_or_away] = new_odds
 		# obj.save()
 		return obj
