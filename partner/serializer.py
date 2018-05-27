@@ -9,6 +9,7 @@ class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.FloatField(required=True)
 	bet_amount = serializers.FloatField(required=True)
+	status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
 	bet_selection_type = serializers.ChoiceField(required=True, 
 		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
@@ -17,15 +18,6 @@ class BetSerializer(serializers.ModelSerializer):
 		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
 	def create(self, validated_data):
-		# bets = Bets.objects.create(
-		# 				odds_id=validated_data.get('odds_id').id,
-		# 				member_code=validated_data.get('member_code'),
-		# 				bet_selection_type=validated_data.get('bet_selection_type'),
-		# 				ip_address=validated_data.get('ip_address'),
-		# 				odds=validated_data.get('odds'),
-		# 				bet_amount=validated_data.get('bet_amount'),
-		# 				status=validated_data.get('status'))
-
 		bets = Bets()
 		bets.odds_id = validated_data.get('odds_id').id
 		bets.member_code = validated_data.get('member_code')

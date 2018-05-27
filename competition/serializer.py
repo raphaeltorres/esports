@@ -434,6 +434,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		if 'event' in data and 'game_market_profile' in data:
 			event = data['event']
 			game_market_profile = data['game_market_profile']
+			bet_type_selection = [row.bet_selection_type_details.short_name.lower() for row in game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]
 			bet_category = game_market_profile.market_type.bet_type.bet_category
 			setting_id = event.competition.market_profile.id
 			market_profile_setting = game_market_profile.market_type.get_market_profile_setting(setting_id)
@@ -448,8 +449,13 @@ class OddsSerializer(serializers.ModelSerializer):
 			if not market_profile_setting:
 				validation_error.update({"market_type" : "Invalid market setting profile."})
 
+			print(bet_type_selection)
+
 			if bet_category == 'without_spread' and 'away' not in data.get('odds'):
-				validation_error.update({"odds" : "Without spread requires 'away' parameter."})
+
+				for selection in bet_type_selection:
+					if selection not in data.get('odds'):
+						validation_error.update({"odds" : "Without spread requires '{}' parameter.".format(selection)})
 
 			if validation_error:
 				raise serializers.ValidationError(validation_error)
