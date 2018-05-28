@@ -97,7 +97,12 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					'game_type_name': game_type_name,
 					'event_id': event_id,
 					'event_name': event_name,
-					'result':   settlement
+					'result':   settlement,
+					'stake-f' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
+					'stake-l' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
+					'winloss-f' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
+					'winloss-l' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
+					'datetime' : bets.date_created.strftime("%m/%d/%Y %H:%M:%S"),
 				})
 
 			confirm_wager = len(confirm)
