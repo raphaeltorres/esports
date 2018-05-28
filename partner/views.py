@@ -13,8 +13,9 @@ from rest_framework.views import APIView
 from django.http import Http404
 from .serializer import *
 from .models import *
+from competition.models import ResultProcessing
 
-class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all partners, create and update partner.
     """
@@ -23,7 +24,7 @@ class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     serializer_class = PartnerSerializer
     queryset = Partner.objects.all()
 
-class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all partners account, create and update accounts.
     """
@@ -32,9 +33,16 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 
-class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = Bets
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = BetSerializer
     queryset = Bets.objects.all()
+
+class BetSettlement(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = ResultProcessing
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = BetSettlementSerializer
+    queryset = ResultProcessing.objects.filter(settlement_status="Opened")

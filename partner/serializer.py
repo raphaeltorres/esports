@@ -4,6 +4,28 @@ from rest_framework import serializers
 from .models import *
 from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
+from competition.models import ResultProcessing
+
+class BetSettlementSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = ResultProcessing
+		fields = ('id','event', 'result', 'result_status', 'settlement_status')
+
+	def update(self, instance, validated_data):
+
+		if instance.settlement_status == 'Opened':
+			for row in instance.result:
+				result = row.get('value')
+				
+				if row.get('result_type') == 'Scoreline':					
+					home, away = result.split(':', 1)
+				elif row.get('result_type') == 'Proposition':
+					print(instance.event.id)
+			# instance.settlement_status = validated_data.get('settlement_status', instance.settlement_status)
+		
+		return instance
+
 
 class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
@@ -15,12 +37,12 @@ class BetSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Bets
-		fields = ('member_code','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
+		fields = ('partner_account','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
 	def create(self, validated_data):
 		bets = Bets()
 		bets.odds_id = validated_data.get('odds_id').id
-		bets.member_code = validated_data.get('member_code')
+		bets.partner_account = validated_data.get('partner_account')
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = validated_data.get('ip_address')
 		bets.odds = validated_data.get('odds')
@@ -36,7 +58,7 @@ class BetSerializer(serializers.ModelSerializer):
 
 		return Bets.objects.create(
 						odds_id=validated_data.get('odds_id').id,
-						member_code=validated_data.get('member_code'),
+						partner_account=validated_data.get('partner_account'),
 						bet_selection_type=validated_data.get('bet_selection_type'),
 						ip_address=validated_data.get('ip_address'),
 						odds=validated_data.get('odds'),
@@ -47,7 +69,6 @@ class BetSerializer(serializers.ModelSerializer):
 		return {
 			'bet_id' : obj.bet_id.hashid,
 			'odds_id' : obj.odds_id,
-			'member_code' : obj.member_code.member_code,
 			'bet_selection_type' : obj.bet_selection_type,
 			'ip_address' : obj.ip_address,
 			'odds' : obj.odds,

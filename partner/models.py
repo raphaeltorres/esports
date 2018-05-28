@@ -17,6 +17,11 @@ BET_OPTION_STATUS = (
     ('settled','settled')
 )
 
+RESULT_OPTION = (
+    ('win','win'),
+    ('loss','loss')
+)
+
 class Partner(models.Model):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=50, unique=True, help_text="Name of the partner")
@@ -35,19 +40,19 @@ class Partner(models.Model):
 class PartnerAccount(models.Model):
     id = models.AutoField(primary_key=True)
     partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
-    member_code = models.CharField(max_length=50, unique=True, help_text="Partners user member code.")
+    member_code = models.CharField(max_length=50, help_text="Partners user member code.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
         db_table = "partner_account"
 
     def __str__(self):
-        return '{}'.format(self.member_code)
+        return '{} {}'.format(self.partner_account.partner_code, self.member_code)
 
 class Bets(models.Model):
     bet_id = HashidAutoField(primary_key=True)
     bet_selection_type = models.CharField(max_length=50, help_text="Bet Selection type.")
-    member_code = models.ForeignKey(PartnerAccount, to_field="member_code", related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
+    partner_account = models.ForeignKey(PartnerAccount, related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
     odds_id = models.IntegerField()
     ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=False)
     odds = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
@@ -60,6 +65,18 @@ class Bets(models.Model):
 
     def __str__(self):
         return '{}'.format(self.bet_id)
+
+class BetSettlement(models.Model):
+    id = models.AutoField(primary_key=True)
+    bet = models.OneToOneField(Bets,on_delete=models.CASCADE,)
+    result = models.CharField(default='result', max_length=10, db_index=True, choices=RESULT_OPTION, help_text="Bet settlement result")
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "bet_settlement"
+
+    def __str__(self):
+        return '{} - {}'.format(self.bet, self.result.upper())
 
 class TokenExpiry(models.Model):
      id = models.AutoField(primary_key=True)

@@ -53,8 +53,10 @@ router.register(r'role', role.GroupViewSet,'role')
 router.register(r'partner', partner.PartnerViewSet,'partner')
 router.register(r'partner-account', partner.PartnerAccountViewSet,'account')
 router.register(r'bets', partner.BetsViewSet,'bets')
+router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
+# router.register(r'instant-bet', report.InstantBetViewSet,'instant-bet')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
