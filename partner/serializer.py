@@ -6,8 +6,6 @@ from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
 from competition.models import ResultProcessing
 
-
-
 class AccountCategorySerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -25,15 +23,43 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		if instance.settlement_status == 'Opened':
 			for row in instance.result:
 				result = row.get('value')
+		
+				odd = Odds.objects.get(pk=row.get('odds_id'))
+				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'))
+
+				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.market_type.bet_type.bet_selection_type.filter(selected=True)]
 				
-				if row.get('result_type') == 'Scoreline':					
-					home, away = result.split(':', 1)
-				elif row.get('result_type') == 'Proposition':
-					print(instance.event.id)
-			# instance.settlement_status = validated_data.get('settlement_status', instance.settlement_status)
+
+				for bt in bet_odds:
+					settlement = BetSettlement()
+
+					if row.get('result_type') == 'Scoreline':
+						home, away = result.split(':', 1)
+						winner = ''
+						
+						if home < away:
+							winner = selection[0]
+						elif away < home:
+							winner = selection[1]
+
+						if bt.bet_selection_type == winner:
+							settlement.result = 'win'
+						else:
+							settlement.result = 'loss'
+
+					elif row.get('result_type') == 'Proposition':
+						if bt.bet_selection_type == result:
+							settlement.result = 'win'
+						else:
+							settlement.result = 'loss'
+
+					settlement.bet = bt
+					settlement.save()
+
+			instance.settlement_status = validated_data.get('settlement_status', instance.settlement_status)
+			instance.save()
 		
 		return instance
-
 
 class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
