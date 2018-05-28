@@ -78,20 +78,17 @@ class EventSerializer(serializers.ModelSerializer):
 			odds  = {
 				'event' : event, 
 				'game_market_profile' : row,
-				'odds' : odd_data
+				'odds' : odd_data,
+				
+				'market_type' : row.market_type,
+				'game_market_name' : row.game_market_name,
+				'market_option': row.market_option,
+				'order_number': row.order_number
 			}
 
 			odds = Odds.objects.create(**odds)
 
-			event_game_market_profile = {
-				'event' : event,
-				'market_type' : row.market_type,
-				'game_market_name' : odds.game_market_profile.game_market_name,
-				'market_option': odds.game_market_profile.market_option,
-				'order_number': odds.game_market_profile.order_number
-			}
-
-			EventGameMarketProfile.objects.create(**event_game_market_profile)
+			# EventGameMarketProfile.objects.create(**event_game_market_profile)
 
 		return event
 
