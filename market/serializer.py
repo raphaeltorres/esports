@@ -28,7 +28,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		
 		odd_event = obj.odds_event.all()
 		
-		if odd_event.count() >= 0:
+		if odd_event.count() <= 0:
 			for row in game_profile:
 				odd_data = {}
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
