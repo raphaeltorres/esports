@@ -165,16 +165,16 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				for bet_selection in j.get('selection'):
 					odd_data[bet_selection] = float(0.00)
 
-				odds  = {
-					'event' : obj, 
-					'market_type' : MarketType.objects.get(pk=j.get('market_type_id')),
-					'odds' : odd_data
-				}
+				# odds  = {
+				# 	'event' : obj, 
+				# 	'market_type' : MarketType.objects.get(pk=j.get('market_type_id')),
+				# 	'odds' : odd_data
+				# }
 
-				oddsid = Odds.objects.create(**odds)
-				event_odds_data = {
-					'odds_id': oddsid.id
-				}
+				# oddsid = Odds.objects.create(**odds)
+				# event_odds_data = {
+				# 	'odds_id': oddsid.id
+				# }
 
 				event_odds_data.update(j)
 				odds_data.append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
