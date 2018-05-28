@@ -25,6 +25,10 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		market_odds = []
 		odds_data = []
 		events = []
+
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
 		
 		odd_event = obj.odds_event.all()
 		
@@ -34,6 +38,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
 			
 				for sel in bet_sel:
+					# print("TRACE>>>>>>>>{}".format(sel.bet_selection_type_details.name.lower()))
 					odd_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 
 				odds  = {
@@ -84,12 +89,20 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			
 			for st in bet_selection_type:
 				if st.selected:
-					
+
 					selection_type_name = st.bet_selection_type_details.name.lower()
+
+					if selection_type_name in h:
+						total_bets = row.total_bets_home
+					if selection_type_name in a:
+						total_bets = row.total_bets_away
+					if selection_type_name in d:
+						total_bets_draw = row.total_bets_draw
+
 					market_odds_data.update({
-						selection_type_name: row.odds[selection_type_name],
-						'total_bets_{}'.format(selection_type_name): 0,
-						'number_bets_{}'.format(selection_type_name): 0,
+						selection_type_name: 0.00,
+						'total_bets_{}'.format(selection_type_name): sum(total_bets),
+						'number_bets_{}'.format(selection_type_name): len(total_bets),
 					})
 
 					if selection_type_name == 'home':
