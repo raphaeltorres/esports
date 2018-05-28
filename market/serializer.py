@@ -151,7 +151,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 		for i, j in enumerate(market_odds):
 			try:
-				event_odds = obj.odds_event.get(market_type=j['market_type_id'])
+				event_odds = obj.odds_event.get(event=obj,market_type=j['market_type_id'])
 				event_odds_data = {
 					'odds_id': event_odds.id,
 					'status' : event_odds.status
