@@ -425,6 +425,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'total_bets_draw',
 				   'accumulative_home_amount', 
 				   'accumulative_away_amount',
+				   'handicap',
 				   'status'
 				 )
 
@@ -538,6 +539,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.accumulative_home_amount = validated_data.get('accumulative_home_amount', instance.accumulative_home_amount)
 		instance.accumulative_away_amount = validated_data.get('accumulative_away_amount', instance.accumulative_away_amount)
 		instance.status = validated_data.get('status', instance.status)
+		instance.handicap = validated_data.get('handicap', instance.handicap)
 		instance.save()
 
 		return instance
@@ -556,7 +558,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			"total_bets_draw": obj.total_bets_draw,
 			"accumulative_home_amount": obj.accumulative_home_amount,
 			"accumulative_away_amount": obj.accumulative_away_amount,
-			'status' : obj.status
+			'status' : obj.status,
+			'handicap' : obj.handicap
 		}
 
 
