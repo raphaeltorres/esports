@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.db.models.functions import Lower
 from django.core.exceptions import ObjectDoesNotExist
-from partner.models import Partner
+from partner.models import Partner, Bets
 from competition.models import Odds, ResultProcessing
 
 class InstantBetSerializer(serializers.ModelSerializer):
@@ -29,6 +29,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			cancel = []
 			user_win = []
 			user_loss = []
+			bets_details = []
 
 			for bets in row.account_bets.all():
 				rp = ResultProcessing.objects.filter(result__contains=[{'odds_id' : bets.odds_id, 'value' : bets.bet_selection_type }])
@@ -47,12 +48,27 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					cancel.append(bets.bet_amount)
 					cancelled_amount.append(bets.bet_amount)
 
+				odds = Odds.objects.get(pk=bets.odds_id)
+				game_type_name = odds.event.competition.game_type.name
+				event_id = odds.event.id
+				event_name = odds.event.name
+
+				bets_details.append({
+					'bet_id': str(bets.bet_id),
+					'bet_datetime': bets.date_created,
+					'game_type_name': game_type_name,
+					'event_id': event_id,
+					'event_name': event_name,
+					'result': bets.bet_settlement.result
+				})
+
 			confirm_wager = len(confirm)
 			cancel_wager = len(cancel)
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
 			win = sum(user_win)
 			loss = sum(user_loss)
+			
 
 
 			account = {
@@ -63,7 +79,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				'cancel_amount' : cancel_amount,
 				'cancel_wager' : cancel_wager,
 				'user_win' : win,
-				'user_loss' : loss
+				'user_loss' : loss,
+				'bets_details': bets_details
 			}
 
 			partner_accounts.append(account)
