@@ -115,6 +115,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			'game_type_name' : obj.competition.game_type.name,
 			'market_profile' : obj.competition.market_profile.name,
 			'market_profile_id' : obj.competition.market_profile.id,
+			'participant_home' : obj.home_participant.name,
+			'participant_away' : obj.away_participant.name,
 			'odds' : odds_data
 		}
 		return {}
