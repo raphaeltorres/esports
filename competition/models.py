@@ -25,6 +25,7 @@ RESULT_STATUS_OPTION = (
 )
 
 ODDS_STATUS_OPTION = (
+	('new','new'),
     ('open','open'),
     ('pause','pause'),
     ('close','close'),
@@ -141,7 +142,7 @@ class Odds(models.Model):
 	accumulative_away_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
 	odds = JSONField(default=dict, help_text="Set odds for Home/ Away/ Draw.")
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
-	status = models.CharField(default='pause', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
+	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
