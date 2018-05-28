@@ -92,7 +92,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 class PartnerAccountSerializer(serializers.ModelSerializer):
 	account_bets = BetSerializer(required=False, many=True)
-	category = serializers.PrimaryKeyRelatedField(required=False, default=AccountCategory.objects.get(pk=1), queryset=AccountCategory.objects.all())
+	category = serializers.PrimaryKeyRelatedField(required=False, queryset=AccountCategory.objects.all())
 
 	class Meta:
 		model = PartnerAccount
@@ -110,6 +110,13 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	def create(self, validated_data):
 		account_bets = validated_data.pop('account_bets', False)
+		
+		try: 
+			account_category = AccountCategory.objects.get(pk=1)
+		except ObjectDoesNotExist:
+			account_category = None
+
+		validated_data['category'] = account_category
 		
 		return PartnerAccount.objects.create(**validated_data)
 
