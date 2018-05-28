@@ -84,10 +84,10 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			
 			for st in bet_selection_type:
 				if st.selected:
-
+					
 					selection_type_name = st.bet_selection_type_details.name.lower()
 					market_odds_data.update({
-						selection_type_name: 0.00,
+						selection_type_name: row.odds[selection_type_name],
 						'total_bets_{}'.format(selection_type_name): 0,
 						'number_bets_{}'.format(selection_type_name): 0,
 					})
