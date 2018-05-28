@@ -100,7 +100,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 						total_bets_draw = row.total_bets_draw
 
 					market_odds_data.update({
-						selection_type_name: 0.00,
+						selection_type_name: row.odds[selection_type_name],
 						'total_bets_{}'.format(selection_type_name): sum(total_bets),
 						'number_bets_{}'.format(selection_type_name): len(total_bets),
 					})
