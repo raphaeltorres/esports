@@ -29,7 +29,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.market_type.bet_type.bet_selection_type.filter(selected=True)]
 				
-
 				for bt in bet_odds:
 					settlement = BetSettlement()
 

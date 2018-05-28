@@ -112,7 +112,7 @@ class Event(models.Model):
 		ordering = ['date_created']
 
 	def __str__(self):
-		return '{} vs {}'.format(self.home_participant.name, self.away_participant.name)
+		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
 
 # class EventGameMarketProfile(models.Model):
 # 	egmp_id = models.AutoField(primary_key=True)

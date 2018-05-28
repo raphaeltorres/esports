@@ -334,6 +334,27 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 			"mtsp": obj.mtsp
 		}
 
+
+class MarketOddsSerializer(serializers.ModelSerializer):
+	market_type = serializers.PrimaryKeyRelatedField(required=True, queryset=MarketType.objects.all())
+
+	class Meta:
+		model = Odds
+		fields = ('id','event','market_type','market_option', 'game_market_name', 'order_number', 'status')
+
+	def create(self, validated_data):
+
+		odds_data = {}
+
+		market_type = validated_data.get('market_type')
+
+		for row in market_type.bet_type.bet_selection_type.filter(selected=True):
+			odds_data[row.bet_selection_type_details.name.lower()] = float(0.00)
+
+		validated_data['odds'] = odds_data
+
+		return Odds.objects.create(**validated_data)
+
 class CalculationSerializer(serializers.Serializer):
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)
 	bet_amount = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)

@@ -17,13 +17,21 @@ from market.models import *
 from competition.models import *
 from ..serializer import *
 
+class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all event odds market
+    """
+    model = Odds
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MarketOddsSerializer
+    queryset = Odds.objects.all().order_by('id')
+
 class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a new bet type.
     """
     model = MarketType
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketTypeSerializer
     filter_class = MarketTypeFilter
     filter_fields = ('game_type_id')
