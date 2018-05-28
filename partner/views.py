@@ -33,6 +33,15 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 
+class AccountCategoryViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners account, create and update accounts.
+    """
+    model = AccountCategory
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = AccountCategorySerializer
+    queryset = AccountCategory.objects.all()
+
 class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = Bets

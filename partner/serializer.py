@@ -6,6 +6,14 @@ from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
 from competition.models import ResultProcessing
 
+
+
+class AccountCategorySerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = AccountCategory
+		fields = ('id','category_name')
+
 class BetSettlementSerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -84,12 +92,33 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 class PartnerAccountSerializer(serializers.ModelSerializer):
 	account_bets = BetSerializer(required=False, many=True)
+	category = serializers.PrimaryKeyRelatedField(required=False, default=AccountCategory.objects.get(pk=1), queryset=AccountCategory.objects.all())
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','member_code','account_bets')
+		fields = ('id','partner_account','category','remarks','member_code','account_bets')
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id,
+			'partner_account' : obj.partner_account.name,
+			'category' : obj.category.category_name if obj.category else None,
+			'remarks' : obj.remarks,
+			'member_code' : obj.member_code
+		}
+
 
 	def create(self, validated_data):
 		account_bets = validated_data.pop('account_bets', False)
 		
 		return PartnerAccount.objects.create(**validated_data)
+
+	def update(self, instance, validated_data):
+		instance.partner_account = validated_data.get('partner_account', instance.partner_account)
+		instance.member_code = validated_data.get('member_code', instance.member_code)
+		instance.category = validated_data.get('category', instance.category)
+		instance.remarks = validated_data.get('remarks', instance.remarks)
+		instance.save()
+
+		return instance
+
