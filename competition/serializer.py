@@ -79,7 +79,6 @@ class EventSerializer(serializers.ModelSerializer):
 				'event' : event, 
 				'game_market_profile' : row,
 				'odds' : odd_data,
-				
 				'market_type' : row.market_type,
 				'game_market_name' : row.game_market_name,
 				'market_option': row.market_option,
