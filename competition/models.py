@@ -173,7 +173,7 @@ class Odds(models.Model):
 			return {"odds_id": "Odds id is invalid."}
 
 		setting_id = odds_id.event.competition.market_profile.id
-		market_profile_setting = odds_id.game_market_profile.market_type.get_market_profile_setting(setting_id)
+		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
 		if market_profile_setting:
 
@@ -193,10 +193,10 @@ class Odds(models.Model):
 				participant_type = 'draw'
 				odds_id.total_bets_draw.append(bet_amount)
 
-			if odds_id.game_market_profile.market_type.get_spread_type == 'with_spread':
+			if odds_id.market_type.get_spread_type == 'with_spread':
 				market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
-			if odds_id.game_market_profile.market_type.get_spread_type == 'without_spread':
+			if odds_id.market_type.get_spread_type == 'without_spread':
 				market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
 			return market_rules
