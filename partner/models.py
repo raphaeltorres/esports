@@ -81,7 +81,7 @@ class Bets(models.Model):
 
 class BetSettlement(models.Model):
     id = models.AutoField(primary_key=True)
-    bet = models.OneToOneField(Bets,on_delete=models.CASCADE,)
+    bet = models.OneToOneField(Bets,on_delete=models.CASCADE, related_name='bet_settlement')
     result = models.CharField(default='result', max_length=10, db_index=True, choices=RESULT_OPTION, help_text="Bet settlement result")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 

@@ -677,9 +677,9 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			result_json = []
 			for row in obj.odds_event.all():
 				odds_id = row.id
-				market_type_name = row.game_market_profile.market_type.name
-				game_market_name = row.game_market_profile.game_market_name
-				result_type = 'Scoreline' if row.game_market_profile.market_type.bet_type.result_type == 'S' else 'Proposition'
+				market_type_name = row.market_type.name
+				game_market_name = row.game_market_name
+				result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
 				if row.status == "close":
 					x = {
@@ -690,7 +690,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"value": ""
 					}
 					if result_type == 'Proposition':
-						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]})
+						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 					
 					result_json.append(x)
 
