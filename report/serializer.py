@@ -4,6 +4,38 @@ from django.core.exceptions import ObjectDoesNotExist
 from partner.models import Partner, Bets
 from competition.models import Odds, ResultProcessing
 
+
+class WagerEnquirySerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Bets
+		fields = ('bet_id',)
+
+	def to_representation(self, obj):
+		odds = Odds.objects.get(pk=obj.odds_id)
+
+		try:
+			settlement = obj.bet_settlement.result
+		except ObjectDoesNotExist:
+			settlement = 'pending settlement'
+
+		return {
+			'id' : obj.bet_id.id,
+			'bet_id' : obj.bet_id.hashid,
+			'partner' : obj.partner_account.partner_account.name,
+			'ip_address' : obj.ip_address,
+			'event_name' : odds.event.name,
+			'competition_name' : odds.event.competition.name,
+			'game_type_name' : odds.event.competition.game_type.name,
+			'stake-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'stake-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'winloss-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'winloss-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'datetime' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
+			'result' : settlement
+		}
+
+
 class InstantBetSerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -53,13 +85,18 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				event_id = odds.event.id
 				event_name = odds.event.name
 
+				try:
+					settlement = bets.bet_settlement.result
+				except ObjectDoesNotExist:
+					settlement = 'pending settlement'
+				
 				bets_details.append({
 					'bet_id': str(bets.bet_id),
 					'bet_datetime': bets.date_created,
 					'game_type_name': game_type_name,
 					'event_id': event_id,
 					'event_name': event_name,
-					'result': bets.bet_settlement.result
+					'result':   settlement
 				})
 
 			confirm_wager = len(confirm)

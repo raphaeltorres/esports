@@ -58,6 +58,7 @@ router.register(r'bets', partner.BetsViewSet,'bets')
 router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
+router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
 # router.register(r'instant-bet', report.InstantBetViewSet,'instant-bet')
 
 urlpatterns = [
