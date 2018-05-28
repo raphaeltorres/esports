@@ -23,6 +23,7 @@ class WagerEnquirySerializer(serializers.ModelSerializer):
 			'id' : obj.bet_id.id,
 			'bet_id' : obj.bet_id.hashid,
 			'partner' : obj.partner_account.partner_account.name,
+			'member_code' : obj.partner_account.member_code,
 			'ip_address' : obj.ip_address,
 			'event_name' : odds.event.name,
 			'competition_name' : odds.event.competition.name,
