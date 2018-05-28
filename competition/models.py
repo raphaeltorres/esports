@@ -28,7 +28,7 @@ ODDS_STATUS_OPTION = (
 	('new','new'),
     ('open','open'),
     ('pause','pause'),
-    ('close','close'),
+    ('closed','closed'),
     ('keep','keep')
 )
 
@@ -160,18 +160,21 @@ class Odds(models.Model):
 		bet_selection_type = odds_data.bet_selection_type
 
 		if not odds_id:
-			return {'odds_id': 'This field is required.'}
+			return {'error_message': 'The odds_id field is required.'}
 
 		if not odds:
-			return {'odds': 'This field is required.'}
+			return {'error_message': 'The odds field is required.'}
 
 		if not bet_selection_type:
-			return {'bet_selection_type': 'This field is required.'}
+			return {'error_message': 'The bet_selection_type field is required.'}
 
 		try:
 			odds_id = Odds.objects.get(pk=odds_id)
 		except ObjectDoesNotExist:
-			return {"odds_id": "Odds id is invalid."}
+			return {"error_message": "Odds id is invalid."}
+
+		if not odds_id.odds.get(bet_selection_type):
+			return {"error_message": "Invalid bet_selection_type."}
 
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
