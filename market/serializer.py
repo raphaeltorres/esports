@@ -70,6 +70,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 					pass
 
 			market_odds_data = {
+				'odds_id' : row.id,
 				'market_option' : row.market_option,
 				'game_market_name' : row.game_market_name,
 				'market_type_id' : row.market_type.id,
@@ -149,9 +150,12 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 		# 	market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
 
+
+
+
 		for i, j in enumerate(market_odds):
 			try:
-				event_odds = obj.odds_event.get(event=obj,market_type=j['market_type_id'])
+				event_odds = obj.odds_event.get(id=j['odds_id'],event=obj,market_type=j['market_type_id'])
 				event_odds_data = {
 					'odds_id': event_odds.id,
 					'status' : event_odds.status
