@@ -113,59 +113,6 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 			market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
 		
-
-		# for row in game_profile:
-		# 	market_selected.append(row.market_type.name)
-
-		# 	handicap = False
-
-		# 	if row.market_type.bet_type.allow_handicap:
-		# 		handicap_from = row.market_type.handicap_from
-		# 		handicap_to = row.market_type.handicap_to
-
-		# 		try:
-		# 			hf = float(handicap_from)
-		# 			ht = float(handicap_to)
-		# 			interval = float(row.market_type.interval)
-
-		# 			handicap = list(self.frange(hf, ht, interval))
-		# 			if handicap[-1] < ht:
-		# 				handicap.append(ht)
-		# 		except ValueError:
-		# 			pass
-
-		# 	market_odds_data = {
-		# 		'market_option' : row.market_option,
-		# 		'game_market_name' : row.game_market_name,
-		# 		'game_market_profile_id' : row.id,
-		# 		'market_name' : row.market_type.name,
-		# 		'lock_bets': True,
-		# 		'handicap' : handicap,
-		# 		'selection': [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.all() if row.selected] 	
-		# 	}
-
-		# 	bet_selection_type = row.market_type.bet_type.bet_selection_type.all()
-		# 	for st in bet_selection_type:
-		# 		if st.selected:
-
-		# 			selection_type_name = st.bet_selection_type_details.name.lower()
-		# 			market_odds_data.update({
-		# 				selection_type_name: 0.00,
-		# 				'total_bets_{}'.format(selection_type_name): 0,
-		# 				'number_bets_{}'.format(selection_type_name): 0,
-		# 			})
-
-		# 			if selection_type_name == 'home':
-		# 				market_odds_data.update({
-		# 					'total_bets_draw': 0,
-		# 					'number_bets_draw': 0
-		# 				})
-
-		# 	market_odds.append(collections.OrderedDict(sorted(market_odds_data.items(), key=lambda t: t[0])))
-
-
-
-
 		for i, j in enumerate(market_odds):
 			try:
 				event_odds = obj.odds_event.get(id=j['odds_id'],event=obj,market_type=j['market_type_id'])
@@ -181,18 +128,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 				for bet_selection in j.get('selection'):
 					odd_data[bet_selection] = float(0.00)
-
-				# odds  = {
-				# 	'event' : obj, 
-				# 	'market_type' : MarketType.objects.get(pk=j.get('market_type_id')),
-				# 	'odds' : odd_data
-				# }
-
-				# oddsid = Odds.objects.create(**odds)
-				# event_odds_data = {
-				# 	'odds_id': oddsid.id
-				# }
-
+					
 				event_odds_data.update(j)
 				odds_data.append(collections.OrderedDict(sorted(event_odds_data.items(), key=lambda t: t[0])))
 	
