@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from partner.models import Partner, Bets
 from .serializer import WagerReportSerializer, WagerEnquirySerializer
-from .filters import WagerReportFilter
+from .filters import WagerReportFilter, WagerEnquiryFilter
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
@@ -36,3 +36,4 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 	permission_classes = [IsAuthenticated, IsAdminUser,]
 	serializer_class = WagerEnquirySerializer
 	queryset = Bets.objects.all()
+	filter_class = WagerEnquiryFilter
