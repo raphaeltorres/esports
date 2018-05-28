@@ -31,6 +31,12 @@ ODDS_STATUS_OPTION = (
     ('keep','keep')
 )
 
+MARKET_OPTIONS = (
+    ('match', 'match'),
+    ('map', 'map'),
+    ('round', 'round ')
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
@@ -106,6 +112,18 @@ class Event(models.Model):
 
 	def __str__(self):
 		return '{} vs {}'.format(self.home_participant.name, self.away_participant.name)
+
+class EventGameMarketProfile(models.Model):
+	egmp_id = models.AutoField(primary_key=True)
+	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="event_game_market_profile", help_text="Event of the Game Market Profile")
+	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="event_market_type", help_text="Game profiles")
+	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
+	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
+	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
+
+	class Meta:
+		db_table = "event_game_market_profile"
+
 
 class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
