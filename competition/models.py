@@ -128,7 +128,7 @@ class Event(models.Model):
 class Odds(models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
-	game_market_profile = models.ForeignKey('game.GameProfileMarket', on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
+	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
 	market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	market_option = models.CharField(max_length=10, db_index=True, null=True, blank=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")

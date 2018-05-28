@@ -79,7 +79,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'event' : event, 
 				'game_market_profile' : row,
 				'odds' : odd_data,
-				
+
 				'market_type' : row.market_type,
 				'game_market_name' : row.game_market_name,
 				'market_option': row.market_option,
@@ -409,6 +409,7 @@ class OddsSerializer(serializers.ModelSerializer):
 	accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
 	accumulative_away_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
 	lock_bets = serializers.BooleanField(default=True)
+	game_market_profile = serializers.CharField(required=False)
 
 	class Meta:
 		model = Odds
@@ -416,6 +417,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'odds', 
 				   'event', 
 				   'game_market_profile', 
+				   'market_type', 
 				   'lock_bets', 
 				   'total_bets_home',
 				   'total_bets_away',
@@ -472,9 +474,12 @@ class OddsSerializer(serializers.ModelSerializer):
 
 	def create(self, validated_data):
 		setting_id = validated_data['event'].competition.market_profile.id
-		game_market_profile = validated_data['game_market_profile'].market_type
-		mtsp = game_market_profile.get_market_profile_setting(setting_id)
-		spread = game_market_profile.bet_type.bet_category
+		market_type = validated_data['market_type']
+		mtsp = market_type.get_market_profile_setting(setting_id)
+		spread = market_type.bet_type.bet_category
+		# game_market_profile = validated_data['game_market_profile'].market_type
+		# mtsp = game_market_profile.get_market_profile_setting(setting_id)
+		# spread = game_market_profile.bet_type.bet_category
 		
 		odds = validated_data.get('odds', False)
 
@@ -492,9 +497,13 @@ class OddsSerializer(serializers.ModelSerializer):
 
 	def update(self, instance, validated_data):
 		setting_id = instance.event.competition.market_profile.id
-		game_market_profile = instance.game_market_profile.market_type
-		mtsp = game_market_profile.get_market_profile_setting(setting_id)
-		spread = game_market_profile.bet_type.bet_category
+		market_type = instance.market_type
+		mtsp = market_type.get_market_profile_setting(setting_id)
+		spread = market_type.bet_type.bet_category
+
+		# game_market_profile = instance.game_market_profile.market_type
+		# mtsp = game_market_profile.get_market_profile_setting(setting_id)
+		# spread = game_market_profile.bet_type.bet_category
 
 		odds = validated_data.get('odds', False)
 
@@ -547,8 +556,9 @@ class OddsSerializer(serializers.ModelSerializer):
 			"odds": obj.odds,
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
-			"game_market_profile_id": obj.game_market_profile.id,
-			"market_type_name": obj.game_market_profile.market_type.name,
+			# "game_market_profile_id": obj.game_market_profile.id,
+			"market_type_id": obj.market_type.id,
+			"market_type_name": obj.market_type.name,
 			"lock_bets": obj.lock_bets,
 			"total_bets_home": obj.total_bets_home,
 			"total_bets_away": obj.total_bets_away,
