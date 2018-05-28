@@ -28,7 +28,7 @@ ODDS_STATUS_OPTION = (
 	('new','new'),
     ('open','open'),
     ('pause','pause'),
-    ('close','close'),
+    ('closed','closed'),
     ('keep','keep')
 )
 
