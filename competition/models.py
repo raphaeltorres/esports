@@ -189,7 +189,7 @@ class Odds(models.Model):
 			return {'error_message': 'The bet_selection_type field is required.'}
 
 		try:
-			odds_id = Odds.objects.get(pk=odds_id)
+			odds_id = Odds.objects.get(pk=odds_id.id)
 		except ObjectDoesNotExist:
 			return {"error_message": "Odds id is invalid."}
 

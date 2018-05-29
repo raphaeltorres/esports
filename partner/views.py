@@ -14,6 +14,7 @@ from django.http import Http404
 from .serializer import *
 from .models import *
 from competition.models import ResultProcessing
+import requests , json
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -48,6 +49,23 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = BetSerializer
     queryset = Bets.objects.all()
+
+    def create(self, request):
+        response = {}
+        serializer = BetSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+
+            headers = {'content-type': 'application/json'}
+            url = 'http://13.251.99.15:7001/joinPush'
+            data = {"room": "bets", "data": serializer.data }
+            res = requests.post(url, data=json.dumps(data), headers=headers)
+            print(res.status_code)
+
+            return Response(data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class BetSettlement(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 

@@ -74,7 +74,7 @@ class BetSerializer(serializers.ModelSerializer):
 
 	def create(self, validated_data):
 		bets = Bets()
-		bets.odds_id = validated_data.get('odds_id').id
+		bets.odds_id = validated_data.get('odds_id')
 		bets.partner_account = validated_data.get('partner_account')
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = validated_data.get('ip_address')
@@ -90,7 +90,7 @@ class BetSerializer(serializers.ModelSerializer):
 				raise serializers.ValidationError(market_rules)
 
 		return Bets.objects.create(
-						odds_id=validated_data.get('odds_id').id,
+						odds_id=validated_data.get('odds_id'),
 						partner_account=validated_data.get('partner_account'),
 						bet_selection_type=validated_data.get('bet_selection_type'),
 						ip_address=validated_data.get('ip_address'),
@@ -99,14 +99,42 @@ class BetSerializer(serializers.ModelSerializer):
 						status=validated_data.get('status'))
 
 	def to_representation(self, obj):
+
+		try:
+			account_category = obj.partner_account.category.category_name
+			account_color = obj.partner_account.category.color_code
+		except ObjectDoesNotExist:
+			account_category = None
+			account_color = None
+		
+		odds_data = {
+			'handicap' : obj.odds_id.market_type.bet_type.allow_handicap,
+			'market_option' : obj.odds_id.market_option,
+			'odds_id' : obj.odds_id.id,
+		}
+		
+		for rw in obj.odds_id.odds:
+			odds_data.update({rw : obj.odds_id.odds[rw]})
+
+
 		return {
 			'bet_id' : obj.bet_id.hashid,
-			'odds_id' : obj.odds_id,
-			'bet_selection_type' : obj.bet_selection_type,
+			'odds_id' : obj.odds_id.id,
+			'bet_datetime' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
+			'member_code' : obj.partner_account.member_code,
+			'game_type_name' : obj.odds_id.event.competition.game_type.name,
+			'event_name' : obj.odds_id.event.name,
+			'competition_name' : obj.odds_id.event.competition.name,
+			'market_name' : obj.odds_id.market_type.name,
+			'selection' : obj.bet_selection_type,
 			'ip_address' : obj.ip_address,
-			'odds' : obj.odds,
+			'odds_value' : obj.odds,
 			'bet_amount' : obj.bet_amount,
-			'status' : obj.status
+			'status' : obj.status,
+			'account_category' : account_category,
+			'account_color' : account_color,
+			'account_remarks' : obj.partner_account.remarks,
+			'odds' : odds_data
 		}
 
 class PartnerSerializer(serializers.ModelSerializer):

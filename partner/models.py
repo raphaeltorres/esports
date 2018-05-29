@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from hashid_field import HashidField, HashidAutoField
 from django.db import models
+from competition.models import Odds
 # Create your models here.
 
 CURRENCY_OPTIONS = (
@@ -68,7 +69,7 @@ class Bets(models.Model):
     bet_id = HashidAutoField(primary_key=True)
     bet_selection_type = models.CharField(max_length=50, help_text="Bet Selection type.")
     partner_account = models.ForeignKey(PartnerAccount, related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
-    odds_id = models.IntegerField()
+    odds_id = models.ForeignKey(Odds, on_delete=models.CASCADE, related_name="odd_bets", help_text="Odds Bets")
     ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=False)
     odds = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
     bet_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
