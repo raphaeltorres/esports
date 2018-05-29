@@ -64,7 +64,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 
 			for bets in row.account_bets.all():
-				
+
 				if bets.status == 'confirmed':
 					confirm.append(float(bets.bet_amount))
 					confirmed_amount.append(float(bets.bet_amount))
@@ -82,7 +82,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					if settlement == 'win':
 						user_win.append(float(bets.bet_amount))
 					elif settlement == 'loss':
-						print(-float(bets.bet_amount))
+						user_loss.append(-float(bets.bet_amount))
 				except ObjectDoesNotExist:
 					settlement = 'pending settlement'
 				
@@ -104,8 +104,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			cancel_wager = len(cancel)
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
-			user_win_loss = float(sum(confirm) + sum(user_loss))
-			print(user_win_loss)
+			user_win_loss = sum(user_win) + sum(user_loss)
 		
 			account = {
 				'id' : row.id,
