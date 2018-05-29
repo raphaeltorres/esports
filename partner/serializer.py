@@ -169,6 +169,14 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		fields = ('id','partner_account','category','remarks','member_code','status','account_bets')
 
 	def to_representation(self, obj):
+
+		try:
+			account_category = obj.category.category_name
+			account_color = obj.category.color_code
+		except:
+			account_category = None
+			account_color = None
+
 		return {
 			'id' : obj.id,
 			'partner_account' : obj.partner_account.name,
@@ -176,7 +184,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'remarks' : obj.remarks,
 			'member_code' : obj.member_code,
 			'date_created' : obj.date_created,
-			'status' : obj.status
+			'status' : obj.status,
+			'account_color' : account_color,
 		}
 
 
