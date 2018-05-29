@@ -103,7 +103,7 @@ class BetSerializer(serializers.ModelSerializer):
 		try:
 			account_category = obj.partner_account.category.category_name
 			account_color = obj.partner_account.category.color_code
-		except ObjectDoesNotExist:
+		except:
 			account_category = None
 			account_color = None
 		
@@ -112,9 +112,26 @@ class BetSerializer(serializers.ModelSerializer):
 			'market_option' : obj.odds_id.market_option,
 			'odds_id' : obj.odds_id.id,
 		}
+
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
 		
 		for rw in obj.odds_id.odds:
-			odds_data.update({rw : obj.odds_id.odds[rw]})
+			if rw in h:
+				total_bets = obj.odds_id.total_bets_home
+			if rw in a:
+				total_bets = obj.odds_id.total_bets_away
+			if rw in d: 
+				total_bets = obj.odds_id.total_bets_draw
+
+			odds_data.update({
+				rw : obj.odds_id.odds[rw],
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): sum(total_bets)
+			})
+
+
 
 
 		return {
