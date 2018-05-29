@@ -21,7 +21,7 @@ class EsportsAuthentication(authentication.BaseAuthentication):
                 expiry = user.auth_token.token_expiry.latest().expiry_date.strftime("%Y%m%d%H%M%S")
                 now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
                 if now > expiry:
-                    raise exceptions.AuthenticationFailed({'error' : 'Session is has been expired.'})
+                    raise exceptions.AuthenticationFailed({'error' : 'Session has been expired.'})
                 token_expiry = TokenExpiry.objects.get(pk=user.auth_token.token_expiry.latest().id)
                 token_expiry.expiry_date = expiry_date
                 token_expiry.save()
