@@ -179,8 +179,6 @@ class Odds(models.Model):
 		for x in gs:
 			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
 
-		print(general_settings)
-
 		if not odds_id:
 			return {'error_message': 'The odds_id field is required.'}
 
@@ -201,13 +199,7 @@ class Odds(models.Model):
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
-		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-
-		# Returns boolean
-		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
-		if trigger_auto_pause:
-			odds_id.status = 'pause'
 
 		# Check minimum bet amount
 		min_bet_amount = general_settings.get('min_bet_amount')
@@ -250,6 +242,11 @@ class Odds(models.Model):
 
 		max_payout = market_profile_setting.get('mtsp')['max_payout']
 		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
+
+		# Returns boolean
+		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
+		if trigger_auto_pause:
+			odds_id.status = 'pause'
 
 		if participant_type == 'home':
 			auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
