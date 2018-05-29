@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from competition.models import *
 from ..serializer import *
+from ..filters import *
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -103,16 +104,12 @@ class PlaceBetViewSet(viewsets.GenericViewSet):
 
 class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
-    model = ResultProcessing
+    model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET',]
-    serializer_class = ResultProcessingSerializer
-    queryset = ResultProcessing.objects.all().order_by('id')
-
-    def list(self, request):
-        queryset = Event.objects.all().order_by('id')
-        serializer = ListResultProcessingSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    serializer_class = ListResultProcessingSerializer
+    queryset = Event.objects.all().order_by('id')
+    filter_class = ResultProcessFilter
 
     def create(self, request):
         response = {}

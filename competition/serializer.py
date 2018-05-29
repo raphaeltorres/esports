@@ -664,7 +664,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Event
-		fields = ('id', 'event_date', 'event_name', 'status')
+		fields = ('id', 'event_date', 'name', 'status')
 
 	def to_representation(self, obj):
 
