@@ -171,8 +171,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 
 		try:
-			account_category = obj.partner_account.category.category_name
-			account_color = obj.partner_account.category.color_code
+			account_category = obj.category.category_name
+			account_color = obj.category.color_code
 		except:
 			account_category = None
 			account_color = None
