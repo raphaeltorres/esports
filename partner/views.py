@@ -58,11 +58,13 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
 
             headers = {'content-type': 'application/json'}
             url = 'http://13.251.99.15:7001/joinPush'
-            data = {"room": "bets", "data": serializer.data }
-            res = requests.post(url, data=json.dumps(data), headers=headers)
-            print(res.status_code)
 
-            return Response(data, status=status.HTTP_201_CREATED)
+            odds_data = {"room" : "odds", "data" : serializer.data.pop('odds') }
+            bet_data = {"room": "bets", "data": serializer.data }
+            bet_push = requests.post(url, json=bet_data)
+            odds_push = requests.post(url, json=odds_data)
+
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
