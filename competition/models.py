@@ -2,6 +2,7 @@ from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
 import math
+from game.models import GameSettings
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -153,11 +154,32 @@ class Odds(models.Model):
 	def convert_to_float_3f(self, value):
 		return float(math.floor(value* 10 ** 3) / 10 ** 3)
 
+	def trigger_auto_pause(self, auto_pause_percent_trigger, max_bet_amount, bet_amount):
+		res = (auto_pause_percent_trigger / 100) * max_bet_amount
+		if bet_amount >= res:
+			return True
+		return False
+
+	def is_min_bet_amount(self, min_bet_amount, min_bet_multiplier, bet_amount):
+		res = min_bet_amount * min_bet_multiplier
+		print(min_bet_amount)
+		if bet_amount < res:
+			return True
+		return False
+
+
 	def apply_market_rules(self, odds_data):
 		odds_id = odds_data.odds_id
 		odds = self.convert_to_float_3f(odds_data.odds)
 		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
 		bet_selection_type = odds_data.bet_selection_type
+
+		general_settings = {}
+		gs = GameSettings.objects.all()
+		for x in gs:
+			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+
+		print(general_settings)
 
 		if not odds_id:
 			return {'error_message': 'The odds_id field is required.'}
@@ -178,6 +200,20 @@ class Odds(models.Model):
 
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
+
+		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
+		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
+
+		# Returns boolean
+		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
+		if trigger_auto_pause:
+			odds_id.status = 'pause'
+
+		# Check minimum bet amount
+		min_bet_amount = general_settings.get('min_bet_amount')
+		is_min_bet = self.is_min_bet_amount(min_bet_amount, min_bet_multiplier, bet_amount)
+		if is_min_bet:
+			return {"error_message": "Bet amount is less than the Minimum bet amount allowed."}
 
 		if market_profile_setting:
 
@@ -311,17 +347,15 @@ class Odds(models.Model):
 
 
 	def update_odds(self, obj, new_odds, home_or_away):
-		print(home_or_away)
-		print(new_odds)
 		obj.odds[home_or_away] = new_odds
 		# obj.save()
 		return obj
 
 
 	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
-		print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
-		print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
-		print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
+		# print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
+		# print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
+		# print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
 
 		if home_or_away == 'home':
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_home_amount)
