@@ -54,7 +54,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		confirmed_amount = []
 		cancelled_amount = []
 		company_win_loss = []
-
+		
 		for row in obj.partner_accounts.all():
 
 			confirm = []
