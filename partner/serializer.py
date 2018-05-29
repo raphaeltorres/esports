@@ -121,7 +121,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','category','remarks','member_code','account_bets')
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets')
 
 	def to_representation(self, obj):
 		return {
@@ -129,7 +129,9 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'partner_account' : obj.partner_account.name,
 			'category' : obj.category.category_name if obj.category else None,
 			'remarks' : obj.remarks,
-			'member_code' : obj.member_code
+			'member_code' : obj.member_code,
+			'date_created' : obj.date_created,
+			'status' : obj.status
 		}
 
 

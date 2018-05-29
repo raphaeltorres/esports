@@ -54,6 +54,7 @@ class PartnerAccount(models.Model):
     member_code = models.CharField(max_length=50, help_text="Partners user member code.")
     category = models.ForeignKey(AccountCategory, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
     remarks = models.CharField(max_length=50, null=True, blank=True, help_text="Partners user member code.")
+    status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
