@@ -54,6 +54,10 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		confirmed_amount = []
 		cancelled_amount = []
 		company_win_loss = []
+
+		request = self.context.get('request')
+		from_date = request.query_params.get('from_date')
+		to_date = request.query_params.get('to_date')
 		
 		for row in obj.partner_accounts.all():
 
@@ -63,7 +67,14 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			user_loss = []
 			bets_details = []
 
-			for bets in row.account_bets.all():
+			if from_date and to_date:
+				from_date = "{} 00:00:00".format(from_date)
+				to_date = "{} 23:59:59".format(to_date)
+				account_bets_query = row.account_bets.filter(date_created__gte=from_date, date_created__lte=to_date)
+			else:
+				account_bets_query = row.account_bets.all()
+
+			for bets in account_bets_query:
 
 				if bets.status == 'confirmed':
 					confirm.append(float(bets.bet_amount))
