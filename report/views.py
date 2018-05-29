@@ -37,3 +37,31 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 	serializer_class = WagerEnquirySerializer
 	queryset = Bets.objects.all()
 	filter_class = WagerEnquiryFilter
+
+	def list(self, request):
+		from_date = request.query_params.get('from_date')
+		to_date = request.query_params.get('to_date')
+		partner_id = request.query_params.get('partner_id')
+		member_code = request.query_params.get('member_code')
+		bet_id = request.query_params.get('bet_id')
+		# game_type_id = request.query_params.get('game_type_id')
+
+		queryset = Bets.objects.all()
+
+		if from_date and to_date:
+			from_date = "{} 00:00:00".format(from_date)
+			to_date = "{} 23:59:59".format(to_date)
+			queryset = queryset.filter(date_created__gte=from_date, date_created__lte=to_date)
+
+		if partner_id:
+			queryset = queryset.filter(partner_account__partner_account__id=partner_id)
+
+		if member_code:
+			queryset = queryset.filter(partner_account__member_code=member_code)
+
+		if bet_id:
+			queryset = queryset.filter(bet_id=bet_id)
+		
+
+		serializer = WagerEnquirySerializer(queryset, many=True)
+		return Response(serializer.data, status=status.HTTP_200_OK)
