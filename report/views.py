@@ -36,7 +36,6 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 	permission_classes = [IsAuthenticated, IsAdminUser,]
 	serializer_class = WagerEnquirySerializer
 	queryset = Bets.objects.all()
-	filter_class = WagerEnquiryFilter
 
 	def list(self, request):
 		from_date = request.query_params.get('from_date')
