@@ -12,7 +12,6 @@ class WagerEnquirySerializer(serializers.ModelSerializer):
 		fields = ('bet_id',)
 
 	def to_representation(self, obj):
-		odds = Odds.objects.get(pk=obj.odds_id)
 
 		try:
 			settlement = obj.bet_settlement.result
@@ -25,9 +24,9 @@ class WagerEnquirySerializer(serializers.ModelSerializer):
 			'partner' : obj.partner_account.partner_account.name,
 			'member_code' : obj.partner_account.member_code,
 			'ip_address' : obj.ip_address,
-			'event_name' : odds.event.name,
-			'competition_name' : odds.event.competition.name,
-			'game_type_name' : odds.event.competition.game_type.name,
+			'event_name' : obj.odds_id.event.name,
+			'competition_name' : obj.odds_id.event.competition.name,
+			'game_type_name' : obj.odds_id.event.competition.game_type.name,
 			'stake-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'stake-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'winloss-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
@@ -83,10 +82,10 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					cancel.append(bets.bet_amount)
 					cancelled_amount.append(float(bets.bet_amount))
 
-				odds = Odds.objects.get(pk=bets.odds_id)
-				game_type_name = odds.event.competition.game_type.name
-				event_id = odds.event.id
-				event_name = odds.event.name
+				# odds = Odds.objects.get(pk=bets.odds_id)
+				game_type_name = bets.odds_id.event.competition.game_type.name
+				event_id = bets.odds_id.event.id
+				event_name = bets.odds_id.event.name
 
 				try:
 					settlement = bets.bet_settlement.result
