@@ -58,9 +58,6 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 
-		start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
-		end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
-		
 		for row in obj.partner_accounts.all():
 
 			confirm = []
@@ -70,8 +67,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 
 			if from_date and to_date:
-				from_date = "{} 00:00:00".format(from_date)
-				to_date = "{} 23:59:59".format(to_date)
+				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
+				end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
 				# account_bets_query = row.account_bets.filter(date_created__gte=start_date, date_created__lte=end_date)
 				account_bets_query = row.account_bets.filter(date_created__range=[start_date, end_date])
 			else:
