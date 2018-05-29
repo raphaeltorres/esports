@@ -243,6 +243,11 @@ class Odds(models.Model):
 		max_payout = market_profile_setting.get('mtsp')['max_payout']
 		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
 
+		general_settings = {}
+		gs = GameSettings.objects.all()
+		for x in gs:
+			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+
 		# Returns boolean
 		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
 		if trigger_auto_pause:
