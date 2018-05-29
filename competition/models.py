@@ -173,7 +173,7 @@ class Odds(models.Model):
 		except ObjectDoesNotExist:
 			return {"error_message": "Odds id is invalid."}
 
-		if not odds_id.odds.get(bet_selection_type):
+		if not odds_id.odds.get(bet_selection_type) in bet_selection_type:
 			return {"error_message": "Invalid bet_selection_type."}
 
 		setting_id = odds_id.event.competition.market_profile.id
