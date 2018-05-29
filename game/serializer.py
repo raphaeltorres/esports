@@ -48,7 +48,6 @@ class GameProfileSerializer(serializers.ModelSerializer):
 				for row in game_profile_market:
 					if not 'id' in row:
 						raise serializers.ValidationError({"id": "Profile market id is required."})
-
 		return data
 
 	def create(self, validated_data):
