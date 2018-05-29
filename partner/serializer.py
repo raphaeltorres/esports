@@ -10,7 +10,7 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = AccountCategory
-		fields = ('id','category_name')
+		fields = ('id','category_name','color_code')
 
 class BetSettlementSerializer(serializers.ModelSerializer):
 

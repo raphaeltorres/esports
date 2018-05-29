@@ -40,6 +40,7 @@ class Partner(models.Model):
 class AccountCategory(models.Model):
     id = models.AutoField(primary_key=True)
     category_name = models.CharField(max_length=50, help_text="Category name")
+    color_code = models.CharField(max_length=50, null=True, blank=True, help_text="Category color code.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
