@@ -23,8 +23,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		if instance.settlement_status == 'Opened':
 			for row in instance.result:
 				result = row.get('value')
-				print(result)
-		
+						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
 				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'))
 

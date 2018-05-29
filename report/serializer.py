@@ -53,8 +53,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		partner_accounts = []
 		confirmed_amount = []
 		cancelled_amount = []
-		company_win = []
-		company_loss = []
+		company_win_loss = []
 
 		for row in obj.partner_accounts.all():
 
@@ -65,21 +64,13 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 
 			for bets in row.account_bets.all():
-				rp = ResultProcessing.objects.filter(result__contains=[{'odds_id' : bets.odds_id, 'value' : bets.bet_selection_type }])
 				
-				if rp.count() >= 1:
-					user_win.append(bets.bet_amount)
-					company_win.append(bets.bet_amount)
-				else:
-					company_loss.append(bets.bet_amount)
-					user_loss.append(bets.bet_amount)
-
 				if bets.status == 'confirmed':
-					confirm.append(bets.bet_amount)
-					confirmed_amount.append(bets.bet_amount)
+					confirm.append(float(bets.bet_amount))
+					confirmed_amount.append(float(bets.bet_amount))
 				elif bets.status == 'cancelled':
 					cancel.append(bets.bet_amount)
-					cancelled_amount.append(bets.bet_amount)
+					cancelled_amount.append(float(bets.bet_amount))
 
 				odds = Odds.objects.get(pk=bets.odds_id)
 				game_type_name = odds.event.competition.game_type.name
@@ -88,6 +79,10 @@ class WagerReportSerializer(serializers.ModelSerializer):
 
 				try:
 					settlement = bets.bet_settlement.result
+					if settlement == 'win':
+						user_win.append(float(bets.bet_amount))
+					elif settlement == 'loss':
+						print(-float(bets.bet_amount))
 				except ObjectDoesNotExist:
 					settlement = 'pending settlement'
 				
@@ -109,11 +104,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			cancel_wager = len(cancel)
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
-			win = sum(user_win)
-			loss = sum(user_loss)
-			
-
-
+			user_win_loss = float(sum(confirm) + sum(user_loss))
+			print(user_win_loss)
+		
 			account = {
 				'id' : row.id,
 				'user' :  row.member_code,
@@ -121,8 +114,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				'confirm_wager' : confirm_wager,
 				'cancel_amount' : cancel_amount,
 				'cancel_wager' : cancel_wager,
-				'user_win' : win,
-				'user_loss' : loss,
+				'company_win_loss' : user_win_loss,
 				'bets_details': bets_details
 			}
 
@@ -136,5 +128,5 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			'cancel_amount' : sum(cancelled_amount),
 			'confirm_wager' : len(confirmed_amount),
 			'cancel_wager' : len(cancelled_amount),
-			'company_win' : sum(company_win)
+			'company_win_loss' : sum(company_win_loss)
 		}
