@@ -152,6 +152,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.member_code = validated_data.get('member_code', instance.member_code)
 		instance.category = validated_data.get('category', instance.category)
 		instance.remarks = validated_data.get('remarks', instance.remarks)
+		instance.status = validated_data.get('status', instance.status)
 		instance.save()
 
 		return instance
