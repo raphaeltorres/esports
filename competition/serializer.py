@@ -588,6 +588,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		data["event_id"] = data_event_id
 
 		try:
+			print("UPDATELANG")
 			# update
 			rp = ResultProcessing.objects.get(event=data_event_id)
 			rp_event_id = rp.event.id
@@ -601,31 +602,46 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				result_type = row.get('result_type')
 				value = row.get('value')
 
-				if not any(d.get('market_type_name', None) == market_type_name for d in rp.result):
+				if not any(d.get('odds_id', None) == odds_id for d in rp.result):
 					rp.result.append({
 						"odds_id": odds_id,
-						"market_type_name": market_type_name,
+						# "market_type_name": market_type_name,
 						"result_type": result_type,
 						"value": value
 					})
 				else:
 					for i, j in enumerate(rp.result):
-						if j.get('market_type_name') == market_type_name:
+						if j.get('odds_id') == odds_id:
 							rp.result[i]['result_type'] = result_type
 							rp.result[i]['value'] = value
+
+				# if not any(d.get('market_type_name', None) == market_type_name for d in rp.result):
+				# 	rp.result.append({
+				# 		"odds_id": odds_id,
+				# 		"market_type_name": market_type_name,
+				# 		"result_type": result_type,
+				# 		"value": value
+				# 	})
+				# else:
+				# 	for i, j in enumerate(rp.result):
+				# 		if j.get('market_type_name') == market_type_name:
+				# 			rp.result[i]['result_type'] = result_type
+				# 			rp.result[i]['value'] = value
 
 			rp.result_status = data.get('result_status', rp.result_status)
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
 		except:
+			print("CREATELANG")
 			odds = Odds.objects.filter(event=data.get('event').id)
 			for row in odds:
+				odds_id = row.id
 				status = row.status
 				market_type_name = row.market_type.name
 				game_market_name = row.game_market_name
 				result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
-				if not any(d.get('market_type_name', None) == market_type_name for d in data.get('result')):
+				if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
 					result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 					data.get('result').append({
 						"odds_id": row.id,
@@ -633,6 +649,15 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						"result_type": result_type,
 						"value": ""
 					})
+
+				# if not any(d.get('market_type_name', None) == market_type_name for d in data.get('result')):
+				# 	result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
+				# 	data.get('result').append({
+				# 		"odds_id": row.id,
+				# 		"market_type_name": row.market_type.name,
+				# 		"result_type": result_type,
+				# 		"value": ""
+				# 	})
 
 				# else:
 			
