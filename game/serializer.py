@@ -36,7 +36,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = GameProfile
-		fields = ('id','game_type','game_profile_name', 'description', 'status','profilemarket')
+		fields = ('id','game_type','game_profile_name', 'description', 'status','num_maps','profilemarket')
 
 
 	def validate(self, data):
@@ -73,6 +73,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 			"game_profile_name": obj.game_profile_name,
 			"description": obj.description,
 			"status": obj.status,
+			"num_maps" : obj.num_maps,
 			"profilemarket": profilemarket_list
 		}
 
@@ -97,6 +98,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
 		instance.description = validated_data.get('description', instance.description)
 		instance.status = validated_data.get('status', instance.status)
+		instance.num_maps = validated_data.get('num_maps', instance.num_maps)
 		instance.save()
 
 		return instance
