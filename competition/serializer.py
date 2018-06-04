@@ -645,7 +645,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 					data.get('result').append({
 						"odds_id": row.id,
-						"market_type_name": row.market_type.name,
+						# "market_type_name": row.market_type.name,
+						"game_market_name": row.game_market_name,
 						"result_type": result_type,
 						"value": ""
 					})
