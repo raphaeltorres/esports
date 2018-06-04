@@ -96,7 +96,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 					odds_id = Odds.objects.create(**odds)
 
-		for row in game_profile:
+		for row in game_profile.exclude(market_option='round'):
 			odd_data = {}
 
 			for bet_selection in row.market_type.bet_type.bet_selection_type.filter(selected=True):

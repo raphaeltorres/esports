@@ -60,7 +60,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 						odds_id = Odds.objects.create(**odds)
 
-			for row in game_profile:
+			for row in game_profile.exclude(market_option='round'):
 				odd_data = {}
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
 			
