@@ -22,6 +22,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
 		num_maps = obj.competition.game_profile.num_maps
+		round_maps = game_profile.filter(market_option='round')
+
 		market_selected = []
 		market_odds = []
 		odds_data = []
@@ -34,45 +36,49 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		odd_event = obj.odds_event.all()
 		
 		if odd_event.count() <= 0:
-			for row in game_profile:
 
+			if round_maps.count() > 0 and num_maps > 0:
+				i = 1
+				for i in range(i, num_maps + 1):
+					for rm in round_maps:
+						rm_data = {}
+						rm_bet_sel = rm.market_type.bet_type.bet_selection_type.filter(selected=True)
+						
+						for sel in rm_bet_sel:
+							rm_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
+
+						odds  = {
+							'event' : obj,
+							'game_market_profile' : rm, 
+							'market_type' : rm.market_type,
+							'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+							'market_option': rm.market_option,
+							'order_number': rm.order_number,
+							'lock_bets' : True,
+							'odds' : rm_data
+						}
+
+						odds_id = Odds.objects.create(**odds)
+
+			for row in game_profile:
 				odd_data = {}
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
 			
 				for sel in bet_sel:
-					# print("TRACE>>>>>>>>{}".format(sel.bet_selection_type_details.name.lower()))
 					odd_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 
-				if row.market_option.lower() == 'map' and num_maps > 0:
+				odds  = {
+					'event' : obj,
+					'game_market_profile' : row, 
+					'market_type' : row.market_type,
+					'game_market_name' : row.game_market_name,
+					'market_option': row.market_option,
+					'order_number': row.order_number,
+					'lock_bets' : True,
+					'odds' : odd_data
+				}
 
-					i = 1
-					for i in range(i,num_maps + 1):
-						odds  = {
-							'event' : obj,
-							'game_market_profile' : row, 
-							'market_type' : row.market_type,
-							'game_market_name' : '{} Round {}'.format(row.game_market_name, i),
-							'market_option': row.market_option,
-							'order_number': row.order_number,
-							'lock_bets' : True,
-							'odds' : odd_data
-						}
-
-						odds_id = Odds.objects.create(**odds)
-				else:
-					odds  = {
-						'event' : obj,
-						'game_market_profile' : row, 
-						'market_type' : row.market_type,
-						'game_market_name' : row.game_market_name,
-						'market_option': row.market_option,
-						'order_number': row.order_number,
-						'lock_bets' : True,
-						'odds' : odd_data
-					}
-
-					odds_id = Odds.objects.create(**odds)
-
+				odds_id = Odds.objects.create(**odds)
 
 		for row in obj.odds_event.all():
 			market_selected.append(row.market_type.name)

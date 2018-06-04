@@ -69,7 +69,34 @@ class EventSerializer(serializers.ModelSerializer):
 	def create(self, validated_data):
 		event = Event.objects.create(**validated_data)
 
-		for row in event.competition.game_profile.profilemarket.filter(selected=True):
+		game_profile = event.competition.game_profile.profilemarket.filter(selected=True)
+		num_maps = event.competition.game_profile.num_maps
+		round_maps = game_profile.filter(market_option='round')
+
+		if round_maps.count() > 0 and num_maps > 0:
+			i = 1
+			for i in range(i, num_maps + 1):
+				for rm in round_maps:
+					rm_data = {}
+					rm_bet_sel = rm.market_type.bet_type.bet_selection_type.filter(selected=True)
+
+					for sel in rm_bet_sel:
+						rm_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
+
+					odds  = {
+						'event' : event,
+						'game_market_profile' : rm, 
+						'market_type' : rm.market_type,
+						'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+						'market_option': rm.market_option,
+						'order_number': rm.order_number,
+						'lock_bets' : True,
+						'odds' : rm_data
+					}
+
+					odds_id = Odds.objects.create(**odds)
+
+		for row in game_profile:
 			odd_data = {}
 
 			for bet_selection in row.market_type.bet_type.bet_selection_type.filter(selected=True):
@@ -86,8 +113,6 @@ class EventSerializer(serializers.ModelSerializer):
 			}
 
 			odds = Odds.objects.create(**odds)
-
-			# EventGameMarketProfile.objects.create(**event_game_market_profile)
 
 		return event
 
