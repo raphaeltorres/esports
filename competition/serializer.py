@@ -599,6 +599,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			for row in data_result:
 				odds_id = row.get('odds_id')
 				market_type_name = row.get('market_type_name')
+				game_market_name = row.get('game_market_name')
 				result_type = row.get('result_type')
 				value = row.get('value')
 
@@ -606,6 +607,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					rp.result.append({
 						"odds_id": odds_id,
 						# "market_type_name": market_type_name,
+						"game_market_name": game_market_name,
 						"result_type": result_type,
 						"value": value
 					})
@@ -710,7 +712,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				if row.status == "closed":
 					x = {
 						"odds_id": odds_id,
-						"market_type_name": market_type_name,
+						# "market_type_name": market_type_name,
 						"game_market_name": game_market_name,
 						"result_type": result_type,
 						"value": ""
