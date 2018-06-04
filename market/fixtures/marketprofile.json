@@ -1,0 +1,82 @@
+[
+{
+  "model": "market.marketprofilesetting",
+  "pk": 1,
+  "fields": {
+    "name": "200/20/24",
+    "short_name": "200/20/24",
+    "game_type": 1,
+    "status": true,
+    "mtsp": {
+      "with_spread": [
+        {
+          "mtsp": {
+            "max_payout": 300,
+            "base_spread": 20,
+            "max_bet_amount": 200,
+            "min_bet_multiplier": 1,
+            "auto_odds_trigger_lock": 19,
+            "single_bet_trigger_point_away": 5,
+            "single_bet_trigger_point_home": 5,
+            "single_bet_trigger_amount_away": 80,
+            "single_bet_trigger_amount_home": 80,
+            "accumulative_trigger_amount_away": 200,
+            "accumulative_trigger_amount_home": 200,
+            "accumulative_trigger_amount_point_away": 5,
+            "accumulative_trigger_amount_point_home": 5
+          },
+          "market_type": "CS AH"
+        },
+        {
+          "mtsp": {
+            "max_payout": 300,
+            "base_spread": 20,
+            "max_bet_amount": 200,
+            "min_bet_multiplier": 1,
+            "auto_odds_trigger_lock": 19,
+            "single_bet_trigger_point_away": 5,
+            "single_bet_trigger_point_home": 5,
+            "single_bet_trigger_amount_away": 80,
+            "single_bet_trigger_amount_home": 80,
+            "accumulative_trigger_amount_away": 200,
+            "accumulative_trigger_amount_home": 200,
+            "accumulative_trigger_amount_point_away": 5,
+            "accumulative_trigger_amount_point_home": 5
+          },
+          "market_type": "CS OU"
+        }
+      ],
+      "without_spread": [
+        {
+          "mtsp": {
+            "max_payout": 480,
+            "min_bet_multiplier": 2,
+            "selection_trigger_payout_tier1": 240,
+            "selection_trigger_payout_tier2": 180,
+            "selection_trigger_payout_tier3": 140,
+            "selection_auto_odds_change_percent_tier1": 2.2,
+            "selection_auto_odds_change_percent_tier2": 1.5,
+            "selection_auto_odds_change_percent_tier3": 0.7
+          },
+          "market_type": "CS WIN"
+        },
+        {
+          "mtsp": {
+            "max_payout": 480,
+            "min_bet_multiplier": 2,
+            "selection_trigger_payout_tier1": 240,
+            "selection_trigger_payout_tier2": 180,
+            "selection_trigger_payout_tier3": 140,
+            "selection_auto_odds_change_percent_tier1": 2.2,
+            "selection_auto_odds_change_percent_tier2": 1.5,
+            "selection_auto_odds_change_percent_tier3": 0.7
+          },
+          "market_type": "CS SPYN"
+        }
+      ]
+    },
+    "date_created": "2018-05-19T14:48:41.412Z",
+    "date_last_edited": "2018-05-29T10:59:34.101Z"
+  }
+}
+]
