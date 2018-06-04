@@ -21,6 +21,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
+		num_maps = obj.competition.game_profile.num_maps
 		market_selected = []
 		market_odds = []
 		odds_data = []
@@ -34,6 +35,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		
 		if odd_event.count() <= 0:
 			for row in game_profile:
+
 				odd_data = {}
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
 			
@@ -41,18 +43,36 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 					# print("TRACE>>>>>>>>{}".format(sel.bet_selection_type_details.name.lower()))
 					odd_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 
-				odds  = {
-					'event' : obj,
-					'game_market_profile' : row, 
-					'market_type' : row.market_type,
-					'game_market_name' : row.game_market_name,
-					'market_option': row.market_option,
-					'order_number': row.order_number,
-					'lock_bets' : True,
-					'odds' : odd_data
-				}
+				if row.market_option.lower() == 'map' and num_maps > 0:
 
-				odds_id = Odds.objects.create(**odds)
+					i = 1
+					for i in range(i,num_maps + 1):
+						odds  = {
+							'event' : obj,
+							'game_market_profile' : row, 
+							'market_type' : row.market_type,
+							'game_market_name' : '{} Round {}'.format(row.game_market_name, i),
+							'market_option': row.market_option,
+							'order_number': row.order_number,
+							'lock_bets' : True,
+							'odds' : odd_data
+						}
+
+						odds_id = Odds.objects.create(**odds)
+				else:
+					odds  = {
+						'event' : obj,
+						'game_market_profile' : row, 
+						'market_type' : row.market_type,
+						'game_market_name' : row.game_market_name,
+						'market_option': row.market_option,
+						'order_number': row.order_number,
+						'lock_bets' : True,
+						'odds' : odd_data
+					}
+
+					odds_id = Odds.objects.create(**odds)
+
 
 		for row in obj.odds_event.all():
 			market_selected.append(row.market_type.name)
