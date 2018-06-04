@@ -80,6 +80,10 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		game_profile_market = validated_data.pop('profilemarket', False)
 
 		if game_profile_market:
+			ids = [row['id'] for row in game_profile_market]
+
+			GameProfileMarket.objects.filter(game_profile=instance.id).update(selected=False)
+
 			for row in game_profile_market:
 				game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
 
@@ -132,3 +136,10 @@ class GameSerializer(serializers.ModelSerializer):
 		          'name' : row.name , 
 		          'short_name' : row.short_name } for row in queryset]
 
+
+class UpdateSettingSerializer(serializers.ModelSerializer):
+	id = serializers.IntegerField(required=True)
+
+	class Meta:
+		model = GameSettings
+		fields = ('id','setting_key', 'setting_value')
