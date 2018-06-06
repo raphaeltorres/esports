@@ -53,7 +53,8 @@ INSTALLED_APPS = [
     'competition',
     'market',
     'partner',
-    'report'
+    'report',
+    'role'
 ]
 
 MIDDLEWARE = [
