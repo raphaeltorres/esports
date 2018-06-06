@@ -12,8 +12,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
-from ..serializer import GameSerializer, GameProfileSerializer, GameSettingSerializer
+from ..serializer import GameSerializer, GameProfileSerializer, GameSettingSerializer, UpdateSettingSerializer
 from esports.authentication import EsportsAuthentication
+from django.core.exceptions import ObjectDoesNotExist
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -36,7 +37,37 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     queryset = GameProfile.objects.all().order_by('id')
 
 
-class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class GameSettingUpdate(APIView):
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    
+    def get_object(self, pk):
+        try:
+            return GameSettings.objects.get(pk=pk)
+        except ObjectDoesNotExist:
+            raise Http404
+
+    def put(self, request, format=None):
+        response = {}
+        obj = []
+        bulk = isinstance(request.data, list)
+        if bulk:
+            errors = []
+            for data in request.data:
+                setting = self.get_object(data['id'])
+                serializer = UpdateSettingSerializer(setting, data=data)
+                if serializer.is_valid():
+                    serializer.save()
+                    obj.append(serializer.data)
+                else:
+                    response['errors'] = serializer.errors
+                    errors.append(serializer.errors)
+                    #return error if data didn't passed the serialization.
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            return Response(obj, status=status.HTTP_201_CREATED)
+        response['errors'] = 'Expecting list as request.'
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a game profile.
     """

@@ -6,6 +6,8 @@ from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
 from cerberus import Validator
 from bet.models import BetSelectionType
+from game.models import GameType
+from role.models import *
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
@@ -178,6 +180,45 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		model = MarketType
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
 
+
+	def create(self, validated_data):
+		market = MarketType.objects.create(**validated_data)
+
+		validated_data['bet_type'] = market.bet_type.id
+		validated_data['game_type'] = market.game_type.id
+		
+		audit = AuditLogs.esport_audit_logs(market.name, 'Create', 'market', 'market', validated_data)
+
+		return market
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.bet_type = validated_data.get('bet_type', instance.bet_type)
+		instance.handicap_from = validated_data.get('handicap_from', instance.handicap_from)
+		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
+		instance.interval = validated_data.get('interval', instance.interval)
+		instance.status = validated_data.get('status', instance.status)
+		
+		validated_data['bet_type'] = instance.bet_type.id
+		validated_data['game_type'] = instance.game_type.id
+		
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'market', 'market', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+		
+		instance.save()
+
+		return instance
+
+
 	def to_representation(self, obj):
 		bet_selection_type_data = []
 		try:
@@ -212,6 +253,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 
 class MarketProfileSerializer(serializers.ModelSerializer):
 	mtsp = serializers.JSONField(default={})
+	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
 
 	class Meta:
 		model = MarketProfileSetting
@@ -251,6 +293,17 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 		return data
 
+
+	def create(self , validated_data):
+		market_profile_setting = MarketProfileSetting.objects.create(**validated_data)
+
+		validated_data['game_type'] = market_profile_setting.game_type.id
+		
+		audit = AuditLogs.esport_audit_logs(market_profile_setting.name, 'Create', 'market-profile-setting', 'market-profile-setting', validated_data)
+
+		return market_profile_setting
+
+
 	def update(self, instance, validated_data):
 		
 		mtsp = validated_data.get('mtsp', False)
@@ -286,6 +339,19 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		instance.short_name = validated_data.get('short_name', instance.short_name)
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.status = validated_data.get('status', instance.status)
+		
+		validated_data['game_type'] = instance.game_type.id
+		
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'market-profile-setting', 'market-profile-setting', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+		
 		instance.save()
 
 		return instance

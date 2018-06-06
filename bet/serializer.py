@@ -1,6 +1,7 @@
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 from .models import *
-from django.core.exceptions import ObjectDoesNotExist
+from role.models import *
 
 class BetSelectionTypeSerializer(serializers.ModelSerializer):
 
@@ -73,6 +74,9 @@ class BetTypeSerializer(serializers.ModelSerializer):
 		bet_selection_type = validated_data.pop('bet_selection_type', False)
 		bet_type = BetType.objects.create(**validated_data)
 		
+		validated_data['bet_outcome'] = []
+		validated_data['bet_selection_type'] = []
+		
 		for selection_type in bet_selection_type:
 
 			selection_data = {
@@ -86,6 +90,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 			if serializer.is_valid():
 				serializer.save()
+				validated_data['bet_selection_type'].append(selection_data)
 			else:
 				raise serializers.ValidationError(serializer.errors)
 
@@ -102,14 +107,20 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 			if serializer.is_valid():
 				serializer.save()
+				validated_data['bet_outcome'].append(outcome_data)
 			else:
 				raise serializers.ValidationError(serializer.errors)
+
+		audit = AuditLogs.esport_audit_logs(bet_type.name, 'Create', 'BetType', 'BetType', validated_data)
 
 		return bet_type
 
 	def update(self, instance, validated_data):
 		bet_outcome = validated_data.pop('bet_outcome', False)
 		bet_selection_type = validated_data.pop('bet_selection_type', False)
+
+		validated_data['bet_outcome'] = []
+		validated_data['bet_selection_type'] = []
 
 		instance.name = validated_data.get('name', instance.name)
 		instance.short_name = validated_data.get('short_name', instance.short_name)
@@ -144,6 +155,7 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 				if serializer.is_valid():
 					serializer.save()
+					validated_data['bet_outcome'].append(data)
 				else:
 					raise serializers.ValidationError(serializer.errors)
 
@@ -171,9 +183,19 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 				if serializer.is_valid():
 					serializer.save()
+					validated_data['bet_selection_type'].append(selection_data)
 				else:
 					raise serializers.ValidationError(serializer.errors)
 
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'BetType', 'BetType', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 		instance.save()
 		return instance

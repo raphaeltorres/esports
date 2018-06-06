@@ -1,10 +1,12 @@
 from django.db.models.functions import Lower
 from rest_framework import serializers
 from .models import *
+from role.models import *
 from game.models import GameType, GameProfile
 from bet.models import BetSelectionTypeDetail
 from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
+from django_model_changes import ChangesMixin
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -26,25 +28,69 @@ class CompetitionSerializer(serializers.ModelSerializer):
 				try:
 					gprofile = GameProfile.objects.filter(game_profile_name=game_profile, game_type=game_type).get()
 				except ObjectDoesNotExist:
-					raise serializers.ValidationError({"game_profile": "Game profile is invalid."})
+					raise serializers.ValidationError({'game_profile': 'Game profile is invalid.'})
 		return data
+
+	def create(self, validated_data):
+		competition = Competition.objects.create(**validated_data)
+
+		validated_data['game_type'] = competition.game_type.id
+		validated_data['game_profile'] = competition.game_profile.id
+		validated_data['market_profile'] = competition.market_profile.id
+		validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
+		validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
+
+		audit = AuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data)
+
+		return competition
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.game_profile = validated_data.get('game_profile', instance.game_profile)
+		instance.market_profile = validated_data.get('market_profile', instance.market_profile)
+		instance.status = validated_data.get('status', instance.status)
+		instance.combo_bet = validated_data.get('combo_bet', instance.combo_bet)
+		instance.order_number = validated_data.get('order_number', instance.order_number)
+		instance.start_date = validated_data.get('start_date', instance.start_date)
+		instance.end_date = validated_data.get('end_date', instance.end_date)
+
+		validated_data['game_type'] = instance.game_type.id
+		validated_data['game_profile'] = instance.game_profile.id
+		validated_data['market_profile'] = instance.market_profile.id
+		validated_data['start_date'] = instance.start_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('start_date', False) else None
+		validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
+
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Competition', 'Competition', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+		instance.save()
+		return instance
 
 	def to_representation(self, obj):
 		return {
-			"id": obj.id,
-			"name": obj.name,
-			"short_name": obj.short_name,
-			"game_type_id": obj.game_type.id,
-			"game_type_name": obj.game_type.name,
-			"game_profile_id": obj.game_profile.id,
-			"game_profile_name": obj.game_profile.game_profile_name,
-			"market_profile_id": obj.market_profile.id,
-			"market_profile_name": obj.market_profile.name,
-			"order_number": obj.order_number,
-			"status": obj.status,
-			"combo_bet": obj.combo_bet,
-			"start_date": obj.start_date,
-			"end_date": obj.end_date
+			'id' : obj.id,
+			'name' : obj.name,
+			'short_name' : obj.short_name,
+			'game_type_id' : obj.game_type.id,
+			'game_type_name' : obj.game_type.name,
+			'game_profile_id' : obj.game_profile.id,
+			'game_profile_name' : obj.game_profile.game_profile_name,
+			'market_profile_id' : obj.market_profile.id,
+			'market_profile_name' : obj.market_profile.name,
+			'order_number': obj.order_number,
+			'status' : obj.status,
+			'combo_bet': obj.combo_bet,
+			'start_date': obj.start_date,
+			'end_date' : obj.end_date
 		}
 
 class EventSerializer(serializers.ModelSerializer):
@@ -114,7 +160,48 @@ class EventSerializer(serializers.ModelSerializer):
 
 			odds = Odds.objects.create(**odds)
 
+
+		validated_data['competition'] = event.competition.id
+		validated_data['home_participant'] = event.home_participant.id
+		validated_data['away_participant'] = event.away_participant.id
+		validated_data['event_date'] = event.event_date.strftime('%Y-%m-%d %H:%M:%S')
+		validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S')
+
+		audit = AuditLogs.esport_audit_logs(event.name, 'Create', 'Event', 'Event', validated_data)
+
 		return event
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.competition = validated_data.get('competition', instance.competition)
+		instance.home_participant = validated_data.get('home_participant', instance.home_participant)
+		instance.away_participant = validated_data.get('away_participant', instance.away_participant)
+		instance.description = validated_data.get('description', instance.description)
+		instance.in_play = validated_data.get('in_play', instance.in_play)
+		instance.auto_pause = validated_data.get('auto_pause', instance.auto_pause)
+		instance.event_date = validated_data.get('event_date', instance.event_date)
+		instance.event_closed_date = validated_data.get('event_closed_date', instance.event_closed_date)
+		instance.ground_type = validated_data.get('ground_type', instance.ground_type)
+		instance.status = validated_data.get('status', instance.status)
+
+		validated_data['competition'] = instance.competition.id
+		validated_data['home_participant'] = instance.home_participant.id
+		validated_data['away_participant'] = instance.away_participant.id
+		validated_data['event_date'] = instance.event_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_date', False) else None
+		validated_data['event_closed_date'] = instance.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_closed_date', False) else None
+
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Event', 'Event', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+		instance.save()
+		return instance
 
 	def to_representation(self, obj):
 		return {
@@ -143,6 +230,37 @@ class ParticipantSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Participant
 		fields = ('id','game_type','name', 'short_name', 'participant_type','status')
+
+	def create(self, validated_data):
+		participant = Participant.objects.create(**validated_data)
+
+		validated_data['game_type'] = participant.game_type.id
+
+		audit = AuditLogs.esport_audit_logs(participant.name, 'Create', 'Participant', 'Participant', validated_data)
+
+		return participant
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.participant_type = validated_data.get('participant_type', instance.participant_type)
+		instance.status = validated_data.get('status', instance.status)
+
+		validated_data['game_type'] = instance.game_type.id
+
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Participant', 'Participant', validated_data)
+		
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+		instance.save()
+		return instance
 
 	def to_representation(self, obj):
 		return {
@@ -570,6 +688,25 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.accumulative_away_amount = validated_data.get('accumulative_away_amount', instance.accumulative_away_amount)
 		instance.status = validated_data.get('status', instance.status)
 		instance.handicap = validated_data.get('handicap', instance.handicap)
+
+		audit_data = {
+			'event' : instance.event.id,
+			'game_market_profile' : instance.game_market_profile.id,
+			'lock_bets' : instance.lock_bets,
+			'status' : instance.status,
+			'handicap' : instance.handicap
+		}
+
+		audit = AuditLogs.esport_audit_logs(instance.id, 'Update', 'Odds', 'Odds', audit_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 		instance.save()
 
 		return instance

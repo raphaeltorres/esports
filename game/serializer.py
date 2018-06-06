@@ -2,6 +2,8 @@ from rest_framework import serializers
 from .models import *
 from bet.models import *
 from market.models import MarketType, MarketProfileSetting
+from role.models import *
+import json
 
 class GameMarketProfileSerializer(serializers.ModelSerializer):
 	id = serializers.IntegerField(required=False)
@@ -54,10 +56,21 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		game_profile_market = validated_data.pop('profilemarket', False)
 		game_profile = GameProfile.objects.create(**validated_data)
 
+		validated_data['game_type'] = game_profile.game_type.name
+		validated_data['profilemarket'] = []	
+
 		if game_profile_market:
-			profile_market = [GameProfileMarket(game_profile=game_profile,**row) for row in game_profile_market]
+			profile_market = []
+			for row in game_profile_market:
+				profile_market.append(GameProfileMarket(game_profile=game_profile,**row))
+				validated_data['profilemarket'].append({
+					'game_market_name' : row['game_market_name'],
+					'market_type' : row['market_type'].name,
+					'market_option' : row['market_option'],
+					'selected' : row['selected']})
 			GameProfileMarket.objects.bulk_create(profile_market)
-	
+		
+		audit = AuditLogs.esport_audit_logs(game_profile.game_profile_name, 'Create', 'game-profile', 'game-profile', validated_data)
 		return game_profile
 
 	def to_representation(self, obj):
@@ -67,23 +80,40 @@ class GameProfileSerializer(serializers.ModelSerializer):
 			profilemarket_list.append(serializer.data)
 
 		return {
-			"id": obj.id,
-			"game_type_id": obj.game_type.id,
-			"game_type_name": obj.game_type.name,
-			"game_profile_name": obj.game_profile_name,
-			"description": obj.description,
-			"status": obj.status,
-			"num_maps" : obj.num_maps,
-			"profilemarket": profilemarket_list
+			'id': obj.id,
+			'game_type_id': obj.game_type.id,
+			'game_type_name': obj.game_type.name,
+			'game_profile_name': obj.game_profile_name,
+			'description': obj.description,
+			'status': obj.status,
+			'num_maps' : obj.num_maps,
+			'profilemarket': profilemarket_list
 		}
 
 	def update(self, instance, validated_data):
+		profile_market = []
 		game_profile_market = validated_data.pop('profilemarket', False)
 
+		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
+		instance.description = validated_data.get('description', instance.description)
+		instance.status = validated_data.get('status', instance.status)
+		instance.num_maps = validated_data.get('num_maps', instance.num_maps)
+		
+		validated_data['game_type'] = instance.game_type.name
+		validated_data['profilemarket'] = [{
+					'game_market_name' : row['game_market_name'],
+					'market_type' : row['market_type'].id,
+					'market_option' : row['market_option'],
+					'selected' : row['selected']
+				} for row in game_profile_market]
+
+		audit = AuditLogs.esport_audit_logs(instance.game_profile_name, 'Update', 'game-profile', 'game-profile', validated_data)
+		
 		if game_profile_market:
 			ids = [row['id'] for row in game_profile_market]
 
-			GameProfileMarket.objects.filter(game_profile=instance.id).update(selected=False)
+			GameProfileMarket.objects.filter(game_profile=instance.id).exclude(pk__in=ids).update(selected=False)
 
 			for row in game_profile_market:
 				game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
@@ -92,13 +122,25 @@ class GameProfileSerializer(serializers.ModelSerializer):
 				game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
 				game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
 				game_market_prof.selected = row.get('selected', game_market_prof.selected)
+				
+				if game_market_prof.changes():
+					changes = game_market_prof.changes()
+					for row in changes:
+						field_name = row
+						old_value = changes[row][0]
+						new_value = changes[row][1]
+						AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 				game_market_prof.save()
 
-		instance.game_type = validated_data.get('game_type', instance.game_type)
-		instance.game_profile_name = validated_data.get('game_profile_name', instance.game_profile_name)
-		instance.description = validated_data.get('description', instance.description)
-		instance.status = validated_data.get('status', instance.status)
-		instance.num_maps = validated_data.get('num_maps', instance.num_maps)
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 		instance.save()
 
 		return instance
@@ -137,7 +179,6 @@ class GameSerializer(serializers.ModelSerializer):
 		return [{ 'id' : row.id ,  
 		          'name' : row.name , 
 		          'short_name' : row.short_name } for row in queryset]
-
 
 class UpdateSettingSerializer(serializers.ModelSerializer):
 	id = serializers.IntegerField(required=True)

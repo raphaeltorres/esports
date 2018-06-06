@@ -37,6 +37,7 @@ router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'authentication', role.AuthUserViewSet,'authentication') 
 router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
+# router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 router.register(r'competition', competition_api.CompetitionViewSet,'competition')
 router.register(r'participant', competition_api.ParticipantViewSet,'participant')
 router.register(r'event', competition_api.EventViewSet,'event')
@@ -59,10 +60,11 @@ router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
 router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
-# router.register(r'instant-bet', report.InstantBetViewSet,'instant-bet')
+router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     url(r'^api/', include(router.urls)),
     url(r'^$', game.dashboard, name='dashboard'),

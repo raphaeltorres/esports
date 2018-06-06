@@ -16,6 +16,7 @@ from django.http import Http404
 from rest_framework.authtoken.models import Token
 from partner.models import TokenExpiry
 from .serializer import *
+from .models import *
 import datetime
 
 class AuthUserViewSet(viewsets.ViewSet):
@@ -72,3 +73,10 @@ class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
 	serializer_class = GroupSerializer
 	queryset = Group.objects.all()
 
+
+class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = AuditLogs
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = AuditLogsSerializer
+    queryset = AuditLogs.objects.all().order_by('id')

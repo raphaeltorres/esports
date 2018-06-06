@@ -1,4 +1,5 @@
 from django.db import models
+from django_model_changes import ChangesMixin
 
 MARKET_OPTIONS = (
     ('match', 'match'),
@@ -6,7 +7,7 @@ MARKET_OPTIONS = (
     ('round', 'round ')
 )
 
-class GameSettings(models.Model):
+class GameSettings(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	setting_key = models.CharField(max_length=50, unique=True, help_text="Key name of the setting")
 	setting_value = models.DecimalField(decimal_places=2, default=0.0, max_digits=6, blank=True, null=True, help_text="Value for the settings.")
@@ -19,7 +20,7 @@ class GameSettings(models.Model):
 	def __str__(self):
 		return '{}'.format(self.setting_key)
 
-class GameType(models.Model):
+class GameType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the game.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
@@ -34,7 +35,7 @@ class GameType(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class GameProfile(models.Model):
+class GameProfile(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="game_type_profile", help_text="Game profiles")
 	game_profile_name = models.CharField(max_length=50, help_text="Game profile name")
@@ -52,7 +53,7 @@ class GameProfile(models.Model):
 	def __str__(self):
 		return '{}'.format(self.game_profile_name)
 
-class GameProfileMarket(models.Model):
+class GameProfileMarket(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	game_profile = models.ForeignKey(GameProfile, related_name="profilemarket", on_delete=models.CASCADE, help_text="Game profiles")
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")

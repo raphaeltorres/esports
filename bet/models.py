@@ -1,5 +1,5 @@
 from django.db import models
-
+from django_model_changes import ChangesMixin
 
 CATEGORY_OPTIONS = (
     ('WS', 'With Spread'),
@@ -16,7 +16,7 @@ HANDICAP_OPTIONS = (
     ('Yes', 'Yes')
 )
 
-class BetType(models.Model):
+class BetType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the bet.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
@@ -47,7 +47,7 @@ class BetType(models.Model):
 
 		return spread
 
-class BetSelectionTypeDetail(models.Model):
+class BetSelectionTypeDetail(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	short_name = models.CharField(max_length=50, help_text="Short name for the bet selection details")
 	name = models.CharField(max_length=50, null=True, blank=True, help_text="Name of the game.")
@@ -62,7 +62,7 @@ class BetSelectionTypeDetail(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class BetOutcomeDetail(models.Model):
+class BetOutcomeDetail(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	short_name = models.CharField(max_length=50, help_text="Short name for the bet selection details")
 	name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for outcome details.")
@@ -79,7 +79,7 @@ class BetOutcomeDetail(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class BetOutcome(models.Model):
+class BetOutcome(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	bet_type = models.ForeignKey(BetType, related_name="bet_outcome", on_delete=models.DO_NOTHING, help_text="")
 	bet_outcome_details = models.ForeignKey(BetOutcomeDetail, on_delete=models.DO_NOTHING, related_name="selected_outcome_details", help_text="")
@@ -91,7 +91,7 @@ class BetOutcome(models.Model):
 	def __str__(self):
 		return '{}'.format(self.bet_outcome_details.short_name)
 
-class BetSelectionType(models.Model):
+class BetSelectionType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	bet_type = models.ForeignKey(BetType, related_name="bet_selection_type", on_delete=models.DO_NOTHING, help_text="")
 	bet_selection_type_details = models.ForeignKey(BetSelectionTypeDetail, on_delete=models.DO_NOTHING, related_name="selection_type_details", help_text="")

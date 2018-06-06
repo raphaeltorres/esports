@@ -1,8 +1,10 @@
+import math, json
 from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
-import math
 from game.models import GameSettings
+from django_model_changes import ChangesMixin
+from role.models import *
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -49,7 +51,7 @@ ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max':
 			   'yes' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
 			   'no' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }}
 
-class Competition(models.Model):
+class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the competition")
@@ -72,7 +74,7 @@ class Competition(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class Participant(models.Model):
+class Participant(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
 	name = models.CharField(max_length=50, help_text="Name of participant. ex: Ground Zero")
@@ -90,7 +92,15 @@ class Participant(models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-class Event(models.Model):
+	# def save(self, *args, **kwargs):
+	# 	audit = AuditLogs()
+	# 	audit.activity = 'test'
+	# 	audit.activity_type = 'test'
+	# 	audit.activity_data = json.dumps(self)
+	# 	audit.save()
+	# 	super(Participant, self).save(*args, **kwargs)
+
+class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	competition = models.ForeignKey(Competition, on_delete=models.CASCADE, help_text="Event competition")
@@ -115,19 +125,7 @@ class Event(models.Model):
 	def __str__(self):
 		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
 
-# class EventGameMarketProfile(models.Model):
-# 	egmp_id = models.AutoField(primary_key=True)
-# 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="event_game_market_profile", help_text="Event of the Game Market Profile")
-# 	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="event_market_type", help_text="Game profiles")
-# 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
-# 	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
-# 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
-
-# 	class Meta:
-# 		db_table = "event_game_market_profile"
-
-
-class Odds(models.Model):
+class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")

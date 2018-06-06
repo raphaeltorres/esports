@@ -2,6 +2,28 @@ from django.contrib.auth.models import User , Group , Permission
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth import authenticate
 from rest_framework import serializers
+from .models import *
+
+class AuditLogsSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = AuditLogs
+        fields = ('id',)
+
+    def to_representation(self, obj):
+        return {
+            'id' : obj.id,
+            'activity' : obj.activity,
+            'activity_type' : obj.activity_type,
+            'activity_data' : obj.activity_data,
+            'user' : obj.user.username,
+            'data_changes' : [{
+                'field_name' : row.field_name,
+                'old_value' : row.old_value,
+                'new_value' : row.new_value
+            } for row in obj.audit_changes.all().order_by('id')]
+        }
+
 
 class GroupSerializer(serializers.ModelSerializer):
     """
