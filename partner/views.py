@@ -69,6 +69,13 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
+class CancelledBetsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Bets
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = CancelledBetsSerializer
+    queryset = Bets.objects.filter(status="cancelled")
+
 class BetSettlement(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = ResultProcessing
