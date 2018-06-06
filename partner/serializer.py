@@ -60,6 +60,38 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		
 		return instance
 
+
+class CancelledBetsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Bets
+		fields = ('partner_account','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
+
+	def to_representation(self, obj):
+
+		try:
+			settlement = obj.bet_settlement.result
+		except ObjectDoesNotExist:
+			settlement = 'pending settlement'
+
+		return {
+			'id' : obj.bet_id.id,
+			'bet_id' : obj.bet_id.hashid,
+			'partner' : obj.partner_account.partner_account.name,
+			'member_code' : obj.partner_account.member_code,
+			'ip_address' : obj.ip_address,
+			'event_name' : obj.odds_id.event.name,
+			'competition_name' : obj.odds_id.event.competition.name,
+			'game_type_name' : obj.odds_id.event.competition.game_type.name,
+			'stake-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'stake-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'earnings-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'earnings-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
+			'datetime' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S")
+		}
+
+
+
 class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.FloatField(required=True)
