@@ -4,6 +4,7 @@ from rest_framework import serializers
 from .models import *
 from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
+from role.models import *
 from competition.models import ResultProcessing
 
 class AccountCategorySerializer(serializers.ModelSerializer):
@@ -11,6 +12,31 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 	class Meta:
 		model = AccountCategory
 		fields = ('id','category_name','color_code')
+
+	def create(self, validated_data):
+		category = AccountCategory.objects.create(**validated_data)
+
+		audit = AuditLogs.esport_audit_logs(category.category_name, 'Create', 'AccountCategory', 'AccountCategory', validated_data)
+
+		return category
+
+	def update(self, instance, validated_data):
+		instance.category_name = validated_data.get('category_name', instance.category_name)
+		instance.color_code = validated_data.get('color_code', instance.color_code)
+		
+		audit = AuditLogs.esport_audit_logs(instance.category_name, 'Update', 'AccountCategory', 'AccountCategory', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+		instance.save()
+		return instance
+
 
 class BetSettlementSerializer(serializers.ModelSerializer):
 
@@ -56,6 +82,17 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					settlement.save()
 
 			instance.settlement_status = validated_data.get('settlement_status', instance.settlement_status)
+			
+			audit = AuditLogs.esport_audit_logs(instance.event.name, 'Update', 'BetSettlement', 'BetSettlement', validated_data)
+
+			if instance.changes():
+				changes = instance.changes()
+				for row in changes:
+					field_name = row
+					old_value = changes[row][0]
+					new_value = changes[row][1]
+					AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 			instance.save()
 		
 		return instance
@@ -89,7 +126,6 @@ class CancelledBetsSerializer(serializers.ModelSerializer):
 			'earnings-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'datetime' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S")
 		}
-
 
 
 class BetSerializer(serializers.ModelSerializer):
@@ -163,9 +199,6 @@ class BetSerializer(serializers.ModelSerializer):
 				'total_bets_{}'.format(rw): sum(total_bets)
 			})
 
-
-
-
 		return {
 			'bet_id' : obj.bet_id.hashid,
 			'odds_id' : obj.odds_id.id,
@@ -191,6 +224,32 @@ class PartnerSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Partner
 		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
+
+	def create(self, validated_data):
+		partner = Partner.objects.create(**validated_data)
+		audit = AuditLogs.esport_audit_logs(partner.name, 'Create', 'Partner', 'Partner', validated_data)
+		return partner
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.partner_code = validated_data.get('partner_code', instance.partner_code)
+		instance.currency = validated_data.get('currency', instance.currency)
+		instance.royalty_settings = validated_data.get('royalty_settings', instance.royalty_settings)
+		instance.status = validated_data.get('status', instance.status)
+		
+		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Partner', 'Partner', validated_data)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+		instance.save()
+
+		return instance
 
 class PartnerAccountSerializer(serializers.ModelSerializer):
 	account_bets = BetSerializer(required=False, many=True)
@@ -230,7 +289,9 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			account_category = None
 
 		validated_data['category'] = account_category
-		
+		validated_data['partner_account'] = partner_account.id
+		audit = AuditLogs.esport_audit_logs(partner_account.member_code, 'Create', 'PartnerAccount', 'PartnerAccount', validated_data)
+
 		return PartnerAccount.objects.create(**validated_data)
 
 	def update(self, instance, validated_data):
@@ -239,6 +300,19 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.category = validated_data.get('category', instance.category)
 		instance.remarks = validated_data.get('remarks', instance.remarks)
 		instance.status = validated_data.get('status', instance.status)
+		
+		validated_data['partner_account'] = instance.partner_account.id
+		validated_data['category'] = instance.category.id
+
+		audit = AuditLogs.esport_audit_logs(instance.partner_account.name, 'Update', 'PartnerAccount', 'PartnerAccount', validated_data)
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 		instance.save()
 
 		return instance

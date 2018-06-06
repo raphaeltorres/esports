@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from hashid_field import HashidField, HashidAutoField
 from django.db import models
 from competition.models import Odds
+from django_model_changes import ChangesMixin
 # Create your models here.
 
 CURRENCY_OPTIONS = (
@@ -23,7 +24,7 @@ RESULT_OPTION = (
     ('loss','loss')
 )
 
-class Partner(models.Model):
+class Partner(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=50, unique=True, help_text="Name of the partner")
     partner_code = models.CharField(max_length=50, unique=True, help_text="Partner code")
@@ -38,7 +39,7 @@ class Partner(models.Model):
     def __str__(self):
     	return '{}'.format(self.name)
 
-class AccountCategory(models.Model):
+class AccountCategory(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     category_name = models.CharField(max_length=50, help_text="Category name")
     color_code = models.CharField(max_length=50, null=True, blank=True, help_text="Category color code.")
@@ -50,7 +51,7 @@ class AccountCategory(models.Model):
     def __str__(self):
         return '{}'.format(self.category_name)
 
-class PartnerAccount(models.Model):
+class PartnerAccount(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
     member_code = models.CharField(max_length=50, help_text="Partners user member code.")
@@ -65,7 +66,7 @@ class PartnerAccount(models.Model):
     def __str__(self):
         return '{} {}'.format(self.partner_account.partner_code, self.member_code)
 
-class Bets(models.Model):
+class Bets(ChangesMixin, models.Model):
     bet_id = HashidAutoField(primary_key=True)
     bet_selection_type = models.CharField(max_length=50, help_text="Bet Selection type.")
     partner_account = models.ForeignKey(PartnerAccount, related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
@@ -82,7 +83,7 @@ class Bets(models.Model):
     def __str__(self):
         return '{}'.format(self.bet_id)
 
-class BetSettlement(models.Model):
+class BetSettlement(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     bet = models.OneToOneField(Bets,on_delete=models.CASCADE, related_name='bet_settlement')
     result = models.CharField(default='result', max_length=10, db_index=True, choices=RESULT_OPTION, help_text="Bet settlement result")
@@ -94,7 +95,7 @@ class BetSettlement(models.Model):
     def __str__(self):
         return '{} - {}'.format(self.bet, self.result.upper())
 
-class TokenExpiry(models.Model):
+class TokenExpiry(ChangesMixin, models.Model):
      id = models.AutoField(primary_key=True)
      token_key = models.ForeignKey('authtoken.Token', to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
      expiry_date = models.DateTimeField(help_text="Date time the token will expire")

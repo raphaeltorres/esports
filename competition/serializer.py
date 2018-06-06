@@ -6,7 +6,6 @@ from game.models import GameType, GameProfile
 from bet.models import BetSelectionTypeDetail
 from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
-from django_model_changes import ChangesMixin
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
