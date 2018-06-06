@@ -24,7 +24,6 @@ class AuditLogsSerializer(serializers.ModelSerializer):
             } for row in obj.audit_changes.all().order_by('id')]
         }
 
-
 class GroupSerializer(serializers.ModelSerializer):
     """
     GroupSerializer - used to retrieve , create and update group.
@@ -51,6 +50,42 @@ class GroupSerializer(serializers.ModelSerializer):
     class Meta:
     	model = Group
     	fields = ('id','name','description','permissions', 'status')
+
+    def create(self, validated_data):
+        permissions = validated_data.pop('permissions', False)
+        group = Group.objects.create(**validated_data)
+
+        if permissions:
+            group.permissions.set(permissions)
+
+        validated_data['permissions'] = [row.id for row in permissions]
+        audit = AuditLogs.esport_audit_logs(group.name, 'Create', 'Role', 'Role', validated_data)
+
+        return group
+
+    def update(self, instance, validated_data):
+        permissions = validated_data.pop('permissions', False)
+
+        instance.name = validated_data.get('name', instance.name)
+        instance.description = validated_data.get('description', instance.description)
+        instance.status = validated_data.get('status', instance.status)
+
+        if permissions:
+            instance.permissions.set(permissions)
+        
+        validated_data['permissions'] = [row.id for row in permissions]
+        audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Role', 'Role', validated_data)
+
+        if instance.changes():
+            changes = instance.changes()
+            for row in changes:
+                field_name = row
+                old_value = changes[row][0]
+                new_value = changes[row][1]
+                AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+        instance.save()
+        return instance
 
 class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
@@ -102,6 +137,10 @@ class UserSerializer(serializers.ModelSerializer):
         user.set_password(validated_data['password'])
         user.save()
 
+        validated_data['groups'] = groups.id
+        validated_data['name'] = name
+        audit = AuditLogs.esport_audit_logs(user.username, 'Create', 'User', 'User', validated_data)
+
         return user
 
     def update(self, instance, validated_data):
@@ -116,6 +155,18 @@ class UserSerializer(serializers.ModelSerializer):
 
         if password:
             instance.set_password(password)
+
+        validated_data['groups'] = group.id
+        audit = AuditLogs.esport_audit_logs(instance.username, 'Update', 'User', 'User', validated_data)
+
+        if instance.changes():
+            changes = instance.changes()
+            for row in changes:
+                field_name = row
+                old_value = changes[row][0]
+                new_value = changes[row][1]
+                AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
         instance.save()
 
         return instance
