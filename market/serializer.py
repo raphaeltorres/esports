@@ -50,6 +50,7 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 			'market_name' : obj.market_type.name,
 			'lock_bets': obj.lock_bets,
 			'handicap' : handicap,
+			'status' : obj.status,
 			'selection': [row.bet_selection_type_details.name.lower() for row in obj.market_type.bet_type.bet_selection_type.all() if row.selected]
 		}
 
