@@ -13,7 +13,7 @@
                     <h3 class="panel-title">Events</h3>
                   </div>
                   <div class="col col-xs-6 text-right">
-                    <a href="{% url 'event-create' %}"><button type="button" class="btn btn-sm btn-primary btn-create">Create New</button></a>
+                    <!-- <a href=""><button type="button" class="btn btn-sm btn-primary btn-create">Create New</button></a> -->
                   </div>
                 </div>
               </div>
@@ -22,37 +22,25 @@
                   <thead>
                     <tr> 
                      <th class="text-center">ID</th>
-                     <th class="text-center">Event Datetime</th>
-                     <th class="text-center">Competition</th>
-                     <th class="text-center">Game Type</th>
                      <th class="text-center">Event Name</th>
-                     <th class="text-center">In Play</th>
-                     <th class="text-center">Status</th>
-                     <th class="text-center">Action</th>
+                     <th class="text-center">Competition</th>
                      
                     </tr> 
                   </thead>
                   <tbody>
-                  		{% for row in event %}
+                  		{% for row in market_straight %}
                           <tr>
-                            <td class="text-center">{{ row.id }}</td>
-                            <td class="text-center">{{ row.event_date }}</td>
-                            <td class="text-center">{{ row.competition.name }}</td>
-                            <td class="text-center">{{ row.competition.game_type.name }}</td>
-                            <td class="text-center">{{ row.name }}</td>
-                            <td class="text-center">{% if row.in_play  %} Yes {% else %} No {% endif %}</td>
-                            <td class="text-center">{% if row.status  %} Active {% else %} Inactive {% endif %}</td>
-                            <td class="text-center"><a href="{% url 'event-view' row.id %}">Edit</a></td>
+                            <td class="text-center">{{ row.event_id }}</td>
+                            <td class="text-center"><a href="{% url 'event-detail' row.event_id %}">{{ row.event_name }}</a></td>
+                            <td class="text-center">{{ row.competition }}</td>
                           </tr>
                      {% endfor %}
                  </tbody>
                 </table>
-            
               </div>
-              <div class="panel-footer">
+              <!-- <div class="panel-footer">
                 <div class="row">
-                  <div class="col col-xs-4">Page 1 of 5
-                  </div>
+                  <div class="col col-xs-4">Page 1 of 5</div>
                   <div class="col col-xs-8">
                     <ul class="pagination hidden-xs pull-right">
                       <li><a href="#">1</a></li>
@@ -67,8 +55,36 @@
                     </ul>
                   </div>
                 </div>
-              </div>
+              </div> -->
             </div>
 
 </div></div></div>
+
+<div class="modal" id="contactModal" style="position: absolute; top:50%; left:50%; transform: translate(-50%, -50%)">
+<form class="well" method="post" action="/contact/edit/{{ item.id }}">
+  <div class="modal-header">
+    <button type="button" class="close" data-dismiss="modal">×</button>
+    <h3>Editing Contact</h3>
+  </div>
+  <div class="modal-body">
+       Modal
+  </div>
+  <div class="modal-footer">
+       <input class="btn btn-primary" type="submit" value="Save" />
+       <input name="cancel" class="btn" type="submit" value="Cancel"/>
+  </div>
+</form>
+</div>
 {% endblock content %}
+
+{% block js %}
+<!-- <script>
+$( document ).ready(function() {
+  $(".event").click(function(){
+    // odds = jQuery.parseJson($(this).data("odds"));
+    odds = JSON.parse( $(this).data("odds") );
+    console.log( $.type(odds) );
+  });
+});
+</script> -->
+{% endblock js %}

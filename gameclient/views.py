@@ -1,0 +1,89 @@
+from django.shortcuts import render
+import requests
+from django.conf import settings
+from django.http import HttpResponse
+
+# Create your views here.
+
+def games(request):
+	'''
+		@Description: List of all Game Types
+	'''
+	api_endpoint = '{}game'.format(settings.API_URL)
+	api_token = 'Token {}'.format(settings.API_TOKEN)
+	r = requests.get(api_endpoint, headers={'Authorization': api_token})
+	print(r.json())
+	
+	context = {
+		"game_list": r.json()
+	}
+
+	return render(request, 'game/index.html', context)
+
+
+def events(request, id):
+	'''
+		@Params: id = game_type_id
+	'''
+	api_endpoint = '{}market-straight/?game_type_id={}'.format(settings.API_URL, id)
+	api_token = 'Token {}'.format(settings.API_TOKEN)
+	r = requests.get(api_endpoint, headers={'Authorization': api_token})
+	
+	context = {
+		"market_straight": r.json()
+	}
+
+	return render(request, 'event/index.html', context)
+
+
+def event_detail(request, id):
+	'''
+		@Params: id = event_id
+	'''
+	api_endpoint = '{}market-straight/{}'.format(settings.API_URL, id)
+	api_token = 'Token {}'.format(settings.API_TOKEN)
+	r = requests.get(api_endpoint, headers={'Authorization': api_token})
+	data = r.json()
+	odds = data.get('odds')
+
+	h = ['home', 'odd', 'over', 'yes']
+	a = ['away', 'even', 'under', 'no']
+	d = ['draw']
+
+	for row in odds:
+		home = row.get('selection')[0]
+		away = row.get('selection')[1]
+
+		if home in h:
+			row.update({"mod_home_odds": row.get(home)})
+		if away in a:
+			row.update({"mod_away_odds": row.get(away)})
+		# if row.get('selection') in d:
+		# 	odds.update({"mod_draw_odds": odds.get(row.get('selection'))})
+	# print(odds)
+	
+	context = {
+		"market_straight_detail": data
+	}
+
+	return render(request, 'event/detail.html', context)
+
+
+def place_bet(request):
+	'''
+		@Description: placing of bets
+	'''
+	data = {
+		"odds_id": request.POST.get('odds_id'),
+		"bet_amount": request.POST.get('bet_amount'),
+		"bet_selection_type": request.POST.get('bet_selection_type'),
+		"odds": request.POST.get('odds'),
+  		"partner_account": 1,
+		"ip_address": "192.168.0.0",
+		"status": "confirmed"
+	}
+	api_endpoint = '{}bets/'.format(settings.API_URL)
+	api_token = 'Token {}'.format(settings.API_TOKEN)
+	r = requests.post(api_endpoint, headers={'Authorization': api_token}, data=data)
+
+	return HttpResponse(r.json())

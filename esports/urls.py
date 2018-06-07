@@ -18,6 +18,7 @@ from django.urls import path, include
 from game.views import game, game_api
 from competition.views import participant, competition, event, competition_api
 from bet.views import bet, bet_api
+from gameclient import views as gameclient
 from market.views import market, market_api
 from role import views as role
 from partner import views as partner
@@ -68,23 +69,28 @@ urlpatterns = [
     url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     url(r'^api/', include(router.urls)),
-    url(r'^$', game.dashboard, name='dashboard'),
-    url(r'^game-profile/$', game.index, name='game-profile'),
-    url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
-    url(r'^game-profile/create/$', game.create, name='game-profile-create'),
-    url(r'^participant/$', participant.index, name='participant'),
-    url(r'^participant/view/(?P<id>[0-9]+)/$', participant.view, name='participant-view'),
-    url(r'^participant/create/$', participant.create, name='participant-create'),
-    url(r'^bettype/$', bet.index, name='bettype'),
-    url(r'^bettype/view/(?P<id>[0-9]+)/$', bet.view, name='bettype-view'),
-    url(r'^bettype/create/$', bet.create, name='bettype-create'),
-    url(r'^market-type/$', market.index, name='market-type'),
-    url(r'^market-type/create/$', market.create, name='market-type-create'),
-    url(r'^market-type/view/(?P<id>[0-9]+)/$', market.view, name='market-type-view'),
-    url(r'^competition/$', competition.index, name='competition'),
-    url(r'^competition/view/(?P<id>[0-9]+)/$', competition.view, name='competition-view'),
-    url(r'^competition/create/$', competition.create, name='competition-create'),
-    url(r'^event/$', event.index, name='event'),
-    url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
-    url(r'^event/create/$', event.create, name='event-create'),
+    url(r'^$', gameclient.games, name='game-view'),
+    url(r'^event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
+    url(r'^event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
+    url(r'^place-bet$', gameclient.place_bet, name='place-bet'),
+
+    # url(r'^$', game.dashboard, name='dashboard'),
+    # url(r'^game-profile/$', game.index, name='game-profile'),
+    # url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
+    # url(r'^game-profile/create/$', game.create, name='game-profile-create'),
+    # url(r'^participant/$', participant.index, name='participant'),
+    # url(r'^participant/view/(?P<id>[0-9]+)/$', participant.view, name='participant-view'),
+    # url(r'^participant/create/$', participant.create, name='participant-create'),
+    # url(r'^bettype/$', bet.index, name='bettype'),
+    # url(r'^bettype/view/(?P<id>[0-9]+)/$', bet.view, name='bettype-view'),
+    # url(r'^bettype/create/$', bet.create, name='bettype-create'),
+    # url(r'^market-type/$', market.index, name='market-type'),
+    # url(r'^market-type/create/$', market.create, name='market-type-create'),
+    # url(r'^market-type/view/(?P<id>[0-9]+)/$', market.view, name='market-type-view'),
+    # url(r'^competition/$', competition.index, name='competition'),
+    # url(r'^competition/view/(?P<id>[0-9]+)/$', competition.view, name='competition-view'),
+    # url(r'^competition/create/$', competition.create, name='competition-create'),
+    # url(r'^event/$', event.index, name='event'),
+    # url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
+    # url(r'^event/create/$', event.create, name='event-create'),
 ]

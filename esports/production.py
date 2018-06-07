@@ -20,6 +20,9 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 jf = open('/etc/config/production.json')
 SECRETS = json.load(jf)
 
+API_URL = SECRETS['api_url']
+API_TOKEN = SECRETS['api_token']
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
 
