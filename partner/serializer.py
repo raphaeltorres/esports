@@ -140,15 +140,29 @@ class BetSerializer(serializers.ModelSerializer):
 		model = Bets
 		fields = ('partner_account','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
-
 	def validate(self, data):
-		odds_id = data.get('odds_id', False)
+		request = self.context['request']
 
-		if odds_id:
-			if odds_id.status == 'new' or odds_id.status == 'pause':
-				raise serializers.ValidationError({'status' : 'Bet market is not yet open.'})
-			elif odds_id.status == 'closed':
-				raise serializers.ValidationError({'status' : 'Bet market is already closed.'})
+		if request.method == 'POST':
+			odds_id = data.get('odds_id', False)
+
+			if odds_id:
+				if odds_id.status == 'new' or odds_id.status == 'pause':
+					raise serializers.ValidationError({'status' : 'Bet market is not yet open.'})
+				elif odds_id.status == 'closed':
+					raise serializers.ValidationError({'status' : 'Bet market is already closed.'})
+		
+		if request.method == 'PUT' or request.method == 'PATCH':
+			status = data.get('status', False)
+			path_info = request.META['PATH_INFO']
+			bet_id = path_info.split('/',)[-1]
+			bet = Bets.objects.get(bet_id=bet_id)
+			
+			if bet.status == 'settled':
+				raise serializers.ValidationError({'status' : 'This bet have been settled.'})
+			elif bet.status == 'cancelled':
+				raise serializers.ValidationError({'status' : 'This bet have been cancelled.'})
+
 		return data
 
 	def create(self, validated_data):
