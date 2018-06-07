@@ -159,9 +159,9 @@ class BetSerializer(serializers.ModelSerializer):
 			bet = Bets.objects.get(bet_id=bet_id)
 			
 			if bet.status == 'settled':
-				raise serializers.ValidationError({'status' : 'This bet have been settled.'})
+				raise serializers.ValidationError({'status' : 'This bet has been settled.'})
 			elif bet.status == 'cancelled':
-				raise serializers.ValidationError({'status' : 'This bet have been cancelled.'})
+				raise serializers.ValidationError({'status' : 'This bet has been cancelled.'})
 
 		return data
 
