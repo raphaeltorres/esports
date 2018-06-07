@@ -198,6 +198,7 @@ class Odds(ChangesMixin, models.Model):
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
+		print(min_bet_multiplier)
 
 		# Check minimum bet amount
 		min_bet_amount = general_settings.get('min_bet_amount')

@@ -85,5 +85,7 @@ def place_bet(request):
 	api_endpoint = '{}bets/'.format(settings.API_URL)
 	api_token = 'Token {}'.format(settings.API_TOKEN)
 	r = requests.post(api_endpoint, headers={'Authorization': api_token}, data=data)
+	print(data)
+	print(r.json())
 
 	return HttpResponse(r.json())
