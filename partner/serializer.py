@@ -140,6 +140,17 @@ class BetSerializer(serializers.ModelSerializer):
 		model = Bets
 		fields = ('partner_account','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
 
+
+	def validate(self, data):
+		odds_id = data.get('odds_id', False)
+
+		if odds_id:
+			if odds_id.status == 'new' or odds_id.status == 'pause':
+				raise serializers.ValidationError({'status' : 'Bet market is not yet open.'})
+			elif odds_id.status == 'closed':
+				raise serializers.ValidationError({'status' : 'Bet market is already closed.'})
+		return data
+
 	def create(self, validated_data):
 		bets = Bets()
 		bets.odds_id = validated_data.get('odds_id')
