@@ -69,10 +69,12 @@ urlpatterns = [
     url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     url(r'^api/', include(router.urls)),
-    url(r'^$', gameclient.games, name='game-view'),
-    url(r'^event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
-    url(r'^event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
-    url(r'^place-bet$', gameclient.place_bet, name='place-bet'),
+
+    url(r'^$', game.dashboard, name='dashboard'),
+    url(r'^gameclient/$', gameclient.games, name='game-view'),
+    url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
+    url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
+    url(r'^gameclient/place-bet$', gameclient.place_bet, name='place-bet'),
 
     # url(r'^$', game.dashboard, name='dashboard'),
     # url(r'^game-profile/$', game.index, name='game-profile'),
