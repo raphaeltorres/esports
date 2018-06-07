@@ -240,6 +240,7 @@ class Odds(ChangesMixin, models.Model):
 
 		max_payout = market_profile_setting.get('mtsp')['max_payout']
 		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
+		auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
 
 		general_settings = {}
 		gs = GameSettings.objects.all()
@@ -252,7 +253,6 @@ class Odds(ChangesMixin, models.Model):
 			odds_id.status = 'pause'
 
 		if participant_type == 'home':
-			auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
 			single_bet_trigger_point = market_profile_setting.get('mtsp')['single_bet_trigger_point_home']
 			single_bet_trigger_amount = market_profile_setting.get('mtsp')['single_bet_trigger_amount_home']
 			accumulative_trigger_amount_point = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_home']

@@ -33,7 +33,7 @@
                             <td class="text-center">{{ row.selection.0 }}</td>
                             <td class="text-center"><a data-toggle="modal" href="#contactModal" class="odds-home" data-odds={{ row.mod_home_odds }} data-selectiontype="{{ row.selection.0 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}">{{ row.mod_home_odds }}</a></td>
                             <td class="text-center">{{ row.game_market_name }}</td>
-                            <td class="text-center"><a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }}>{{ row.mod_away_odds }}</a></td>
+                            <td class="text-center"><a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}">{{ row.mod_away_odds }}</a></td>
                             <td class="text-center">{{ row.selection.1 }}</td>
                           </tr>
                      {% endfor %}
