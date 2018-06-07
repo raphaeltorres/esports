@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from .serializer import *
+from report.serializer import WagerEnquirySerializer
 from .models import *
 from competition.models import ResultProcessing
 import requests , json
@@ -73,8 +74,8 @@ class CancelledBetsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
     model = Bets
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = CancelledBetsSerializer
-    queryset = Bets.objects.filter(status="cancelled")
+    serializer_class = WagerEnquirySerializer
+    queryset = Bets.objects.filter(status="confirmed")
 
 class BetSettlement(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
