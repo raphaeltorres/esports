@@ -32,7 +32,11 @@ class WagerEnquirySerializer(serializers.ModelSerializer):
 			'winloss-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'winloss-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'datetime' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
-			'result' : settlement
+			'result' : settlement,
+			'game_market_name' : obj.odds_id.game_market_name,
+			'competition_short_name' : obj.odds_id.event.competition.short_name,
+			'bet_selection': obj.bet_selection_type,
+			'odds' : obj.odds
 		}
 
 
@@ -109,6 +113,10 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					'winloss-f' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
 					'winloss-l' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
 					'datetime' : bets.date_created.strftime("%m/%d/%Y %H:%M:%S"),
+					'game_market_name' : bets.odds_id.game_market_name,
+					'competition_short_name' : bets.odds_id.event.competition.short_name,
+					'bet_selection': bets.bet_selection_type,
+					'odds' : bets.odds
 				})
 
 			confirm_wager = len(confirm)
