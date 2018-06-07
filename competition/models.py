@@ -198,7 +198,6 @@ class Odds(ChangesMixin, models.Model):
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-		print(min_bet_multiplier)
 
 		# Check minimum bet amount
 		min_bet_amount = general_settings.get('min_bet_amount')
@@ -287,7 +286,7 @@ class Odds(ChangesMixin, models.Model):
 					trigger_times = int(bet_amount / single_bet_trigger_amount)
 
 					point = round(single_bet_trigger_point / 100 * trigger_times,2)
-					new_odds = round(odds_id.odds[participant_type] - point,2)
+					new_odds = round(odds_id.odds[bet_selection_type] - point,2)
 
 					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 					aotl = odds - (auto_odds_trigger_lock/100)
