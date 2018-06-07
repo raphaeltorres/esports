@@ -307,17 +307,18 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	def create(self, validated_data):
 		account_bets = validated_data.pop('account_bets', False)
+		partner_account = PartnerAccount.objects.create(**validated_data)
 		
 		try: 
 			account_category = AccountCategory.objects.get(pk=1)
 		except ObjectDoesNotExist:
 			account_category = None
 
-		validated_data['category'] = account_category
+		validated_data['category'] = account_category.id
 		validated_data['partner_account'] = partner_account.id
 		audit = AuditLogs.esport_audit_logs(partner_account.member_code, 'Create', 'PartnerAccount', 'PartnerAccount', validated_data)
 
-		return PartnerAccount.objects.create(**validated_data)
+		return partner_account
 
 	def update(self, instance, validated_data):
 		instance.partner_account = validated_data.get('partner_account', instance.partner_account)
