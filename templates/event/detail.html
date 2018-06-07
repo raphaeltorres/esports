@@ -31,9 +31,13 @@
                   		{% for row in market_straight_detail.odds %}
                           <tr>
                             <td class="text-center">{{ row.selection.0 }}</td>
-                            <td class="text-center"><a data-toggle="modal" href="#contactModal" class="odds-home" data-odds={{ row.mod_home_odds }} data-selectiontype="{{ row.selection.0 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}">{{ row.mod_home_odds }}</a></td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-home" data-odds={{ row.mod_home_odds }} data-selectiontype="{{ row.selection.0 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_home_odds }}</a>
+                            </td>
                             <td class="text-center">{{ row.game_market_name }}</td>
-                            <td class="text-center"><a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}">{{ row.mod_away_odds }}</a></td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_away_odds }}</a>
+                            </td>
                             <td class="text-center">{{ row.selection.1 }}</td>
                           </tr>
                      {% endfor %}
@@ -66,11 +70,12 @@
 <form class="well" method="post" action="/contact/edit/{{ item.id }}">
   <div class="modal-header">
     <button type="button" class="close" data-dismiss="modal">×</button>
-    <h3>Editing Contact</h3>
+    <h3>Place Bet</h3>
   </div>
   <div class="modal-body">
     Enter your Bet: <input type="text" name="bet_amount" id="bet_amount" value="">
   </div>
+  <div class="modal-msg"></div>
   <div class="modal-footer">
        <input class="btn btn-primary" type="button" id="place-bet" value="Place Bet" />
   </div>
@@ -82,60 +87,90 @@
 <script>
 $( document ).ready(function() {
 
-  $(".odds-home").click(function(){
+  $(".odds-home").click(function(e){
+    status = $(this).data("status");
     url = $(this).data("url");
     odds_id = $(this).data("oddsid");
     selection_type = $(this).data("selectiontype");
     odds = $(this).data("odds");
+    
+    if(status != 'open'){
+      $(".modal-msg").html("Bet market is not yet open. You cannot place bet.");
+      $(".modal-msg").show();
+      $(".modal-body").hide();
+      $(".modal-footer").hide();
+      // e.stopPropagation();
+      // alert("Bet market is not yet open. You cannot place bet.")
+    }
+    else{
+      $(".modal-body").show();
+      $(".modal-footer").show();
+      $(".modal-msg").hide();
 
-    $("#place-bet").click(function(){
-      bet_amount = $("#bet_amount").val();
+      $("#place-bet").click(function(){
+        bet_amount = $("#bet_amount").val();
 
-      $.ajax({
-        url: url,
-        method: "POST",
-        headers: {'X-CSRFToken': '{{ csrf_token }}'},
-        data: {
-          odds_id: odds_id,
-          bet_amount: bet_amount,
-          bet_selection_type: selection_type, 
-          odds: odds 
-        },
-        success: function(res){
-          // console.log(res)
-          window.location.reload(true);
-        }
+        $.ajax({
+          url: url,
+          method: "POST",
+          headers: {'X-CSRFToken': '{{ csrf_token }}'},
+          data: {
+            odds_id: odds_id,
+            bet_amount: bet_amount,
+            bet_selection_type: selection_type, 
+            odds: odds 
+          },
+          success: function(res){
+            // console.log(res)
+            window.location.reload(true);
+          }
+        });
+
       });
-
-    });
+    }
   });
 
-  $(".odds-away").click(function(){
+  $(".odds-away").click(function(e){
+    status = $(this).data("status");
     url = $(this).data("url");
     odds_id = $(this).data("oddsid");
     selection_type = $(this).data("selectiontype");
     odds = $(this).data("odds");
+    
+    if(status != 'open'){
+      $(".modal-msg").html("Bet market is not yet open. You cannot place bet.");
+      $(".modal-msg").show();
+      $(".modal-body").hide();
+      $(".modal-footer").hide();
+      // e.stopPropagation();
+      // alert("Bet market is not yet open. You cannot place bet.")
+    }
+    else{
+      $(".modal-body").show();
+      $(".modal-footer").show();
+      $(".modal-msg").hide();
 
-    $("#place-bet").click(function(){
-      bet_amount = $("#bet_amount").val();
+      $("#place-bet").click(function(){
+        bet_amount = $("#bet_amount").val();
 
-      $.ajax({
-        url: url,
-        method: "POST",
-        headers: {'X-CSRFToken': '{{ csrf_token }}'},
-        data: {
-          odds_id: odds_id,
-          bet_amount: bet_amount,
-          bet_selection_type: selection_type, 
-          odds: odds 
-        },
-        success: function(res){
-          // console.log(res)
-          window.location.reload(true);
-        }
+        $.ajax({
+          url: url,
+          method: "POST",
+          headers: {'X-CSRFToken': '{{ csrf_token }}'},
+          data: {
+            odds_id: odds_id,
+            bet_amount: bet_amount,
+            bet_selection_type: selection_type, 
+            odds: odds 
+          },
+          success: function(res){
+            // console.log(res)
+            window.location.reload(true);
+          }
+        });
+
       });
-
-    });
+    }
   });
 });
 </script>
