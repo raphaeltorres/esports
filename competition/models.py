@@ -160,7 +160,6 @@ class Odds(ChangesMixin, models.Model):
 
 	def is_min_bet_amount(self, min_bet_amount, min_bet_multiplier, bet_amount):
 		res = min_bet_amount * min_bet_multiplier
-		print(min_bet_amount)
 		if bet_amount < res:
 			return True
 		return False
@@ -199,7 +198,7 @@ class Odds(ChangesMixin, models.Model):
 
 		if not bool(market_profile_setting):
 			return {"error_message": "Market Setting Profile not found. Please check your Market Profile settings."}
-			
+
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
 
 		# Check minimum bet amount
@@ -241,6 +240,7 @@ class Odds(ChangesMixin, models.Model):
 		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
 		participant_type = participant_type
 
+		base_spread = market_profile_setting.get('mtsp')['base_spread']
 		max_payout = market_profile_setting.get('mtsp')['max_payout']
 		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
 		auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
@@ -292,11 +292,47 @@ class Odds(ChangesMixin, models.Model):
 					point = round(single_bet_trigger_point / 100 * trigger_times,2)
 					new_odds = round(odds_id.odds[bet_selection_type] - point,2)
 
+					if odds_id.odds[bet_selection_type] < 0:
+						if new_odds <= -1.00:
+						# if new_odds < odds_id.odds[bet_selection_type]:
+							new_odds = new_odds * new_odds
+
+
+					home = ['home', 'over', 'odd', 'yes']
+					away = ['away', 'under', 'even', 'no']
+					b = float(base_spread) / 100
+
+					if bet_selection_type in home:
+						second_bst = away[home.index(bet_selection_type)]
+						h = new_odds
+						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+					if bet_selection_type in away:
+						second_bst = home[away.index(bet_selection_type)]
+						h = new_odds
+						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+
+					# print("===================================")
+					# print("point: {}".format(point))
+					# print("second_bst: {}".format(second_bst))
+					# print("base_spread: {}".format(b))
+					# print("new_odds: {}".format(new_odds))
+					# print("second_odds: {}".format(second_odds))
+					# print("===================================")
+
+
+					# b = float(base_spread) / 100
+					# h = float(odds['home'])
+					# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
 					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 					aotl = odds - (auto_odds_trigger_lock/100)
 					if aotl > new_odds:
 						new_odds = aotl
 
+					# Update opposite odds 
+					self.update_odds(odds_id, second_odds, second_bst)
 					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 
 					# check if accumulative is triggered
