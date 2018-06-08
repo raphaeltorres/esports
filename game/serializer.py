@@ -40,18 +40,6 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		model = GameProfile
 		fields = ('id','game_type','game_profile_name', 'description', 'status','num_maps','profilemarket')
 
-
-	def validate(self, data):
-		request = self.context['request']
-		game_profile_market = data.get('profilemarket', False)
-
-		if request.method == 'PUT':
-			if game_profile_market:
-				for row in game_profile_market:
-					if not 'id' in row:
-						raise serializers.ValidationError({"id": "Profile market id is required."})
-		return data
-
 	def create(self, validated_data):
 		game_profile_market = validated_data.pop('profilemarket', False)
 		game_profile = GameProfile.objects.create(**validated_data)
@@ -111,27 +99,30 @@ class GameProfileSerializer(serializers.ModelSerializer):
 		audit = AuditLogs.esport_audit_logs(instance.game_profile_name, 'Update', 'game-profile', 'game-profile', validated_data)
 		
 		if game_profile_market:
-			ids = [row['id'] for row in game_profile_market]
+			ids = [row['id'] for row in game_profile_market if 'id' in row]
 
 			GameProfileMarket.objects.filter(game_profile=instance.id).exclude(pk__in=ids).update(selected=False)
 
 			for row in game_profile_market:
-				game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
+				if 'id' in row:
+					game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
 
-				game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
-				game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
-				game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
-				game_market_prof.selected = row.get('selected', game_market_prof.selected)
-				
-				if game_market_prof.changes():
-					changes = game_market_prof.changes()
-					for row in changes:
-						field_name = row
-						old_value = changes[row][0]
-						new_value = changes[row][1]
-						AuditChanges.data_changes(audit, field_name, old_value, new_value)
+					game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
+					game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
+					game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
+					game_market_prof.selected = row.get('selected', game_market_prof.selected)
 
-				game_market_prof.save()
+					if game_market_prof.changes():
+						changes = game_market_prof.changes()
+						for row in changes:
+							field_name = row
+							old_value = changes[row][0]
+							new_value = changes[row][1]
+							AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+					game_market_prof.save()
+				else:
+					GameProfileMarket.objects.create(game_profile=instance, **row)
 
 		if instance.changes():
 			changes = instance.changes()
