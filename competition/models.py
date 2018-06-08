@@ -197,6 +197,9 @@ class Odds(ChangesMixin, models.Model):
 		setting_id = odds_id.event.competition.market_profile.id
 		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
 
+		if not bool(market_profile_setting):
+			return {"error_message": "Market Setting Profile not found. Please check your Market Profile settings."}
+			
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
 
 		# Check minimum bet amount
