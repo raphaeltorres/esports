@@ -100,7 +100,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
 		num_maps = obj.competition.game_profile.num_maps
 
-		odd_event = obj.odds_event.all()
+		odd_event = obj.odds_event.filter(market_option='match')
 
 		if odd_event.count() <= 0:
 			round_maps = game_profile.filter(market_option='round')
