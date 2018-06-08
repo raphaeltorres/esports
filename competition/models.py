@@ -92,14 +92,6 @@ class Participant(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
-	# def save(self, *args, **kwargs):
-	# 	audit = AuditLogs()
-	# 	audit.activity = 'test'
-	# 	audit.activity_type = 'test'
-	# 	audit.activity_data = json.dumps(self)
-	# 	audit.save()
-	# 	super(Participant, self).save(*args, **kwargs)
-
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
@@ -111,6 +103,7 @@ class Event(ChangesMixin, models.Model):
 	auto_pause = models.BooleanField(default=True)
 	event_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date of the event")
 	event_closed_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date closed of the event")
+	live_stream = models.TextField(null=True, blank=True, help_text="Live streaming of the event.")
 	ground_type = models.CharField(max_length=10, db_index=True, choices=GROUND_TYPE_OPTION, help_text="Team or Player")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
