@@ -11,3 +11,11 @@ class ResultProcessFilter(django_filters.FilterSet):
 	class Meta:
 		model = Event
 		fields = ['id', 'competition_id']
+
+class EventFilter(django_filters.FilterSet):
+	competition_name = django_filters.CharFilter(name='competition__name', lookup_expr='exact')
+	game_name = django_filters.CharFilter(name='competition__game_type__name', lookup_expr='exact')
+
+	class Meta:
+		model = Event
+		fields = ['id', 'competition_id']

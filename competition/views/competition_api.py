@@ -44,7 +44,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = EventSerializer
     queryset = Event.objects.all().order_by('id')
-
+    filter_class = EventFilter
+    
     def create(self, request):
         response = {}
         serializer = EventSerializer(data=request.data, context={'request': request})
