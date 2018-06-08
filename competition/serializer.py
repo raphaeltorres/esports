@@ -96,7 +96,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Event
-		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','in_play', 'auto_pause',
+		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','live_stream','in_play', 'auto_pause',
 				  'event_date','event_closed_date','ground_type','order_number', 'status')
 
 	def validate(self, data):
@@ -181,6 +181,7 @@ class EventSerializer(serializers.ModelSerializer):
 		instance.event_date = validated_data.get('event_date', instance.event_date)
 		instance.event_closed_date = validated_data.get('event_closed_date', instance.event_closed_date)
 		instance.ground_type = validated_data.get('ground_type', instance.ground_type)
+		instance.live_stream  = validated_data.get('live_stream', instance.live_stream)
 		instance.status = validated_data.get('status', instance.status)
 
 		validated_data['competition'] = instance.competition.id
@@ -215,6 +216,7 @@ class EventSerializer(serializers.ModelSerializer):
 			"away_participant_name": obj.away_participant.name,
 			"name": obj.name,
 			"description": obj.description,
+			"live_stream" : obj.live_stream,
 			"in_play": obj.in_play,
 			"auto_pause": obj.auto_pause,
 			"event_date": obj.event_date,
