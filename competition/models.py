@@ -274,7 +274,8 @@ class Odds(ChangesMixin, models.Model):
 		if bet_amount > max_bet_amount:
 			return {'error_message': 'Bet amount is more than the maximum allowed bet amount.'}
 		else:
-			if bet_amount > max_payout:
+			payout = bet_amount * odds
+			if payout > max_payout:
 				return {'error_message': 'Bet amount is more than the maximum allowed payout.'}
 
 			else:
@@ -323,17 +324,20 @@ class Odds(ChangesMixin, models.Model):
 		selection_auto_odds_change_percent_tier3 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier3']
 
 		# Raise error if bet_amount is more than the max_payout set
-		if bet_amount > max_payout:
-			return {'error_message': 'Bet amount is more than the maximum allowed bet amount.'}
+		# if bet_amount > max_payout:
+		# 	return {'error_message': 'Bet amount is more than the maximum allowed bet amount.'}
 
 		payout = bet_amount * odds
 
+		if payout > max_payout:
+			return {'error_message': 'Bet amount is more than the maximum payout.'}
+
 		# If payout is triggered, get the percentage drop depending on tier
-		if payout >= selection_trigger_payout_tier1:
+		if bet_amount >= selection_trigger_payout_tier1:
 			odds_drop_percentage = selection_auto_odds_change_percent_tier1
-		elif payout >= selection_trigger_payout_tier2:
+		elif bet_amount >= selection_trigger_payout_tier2:
 			odds_drop_percentage = selection_auto_odds_change_percent_tier2
-		elif payout >= selection_trigger_payout_tier3:
+		elif bet_amount >= selection_trigger_payout_tier3:
 			odds_drop_percentage = selection_auto_odds_change_percent_tier3
 		else:
 			odds_drop_percentage = 0
