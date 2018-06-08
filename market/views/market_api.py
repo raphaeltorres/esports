@@ -68,6 +68,15 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     queryset = Event.objects.all().order_by('id')
     filter_class = MarketStraightFilter
 
+    def retrieve(self, request, pk=None):
+        try:
+            print(pk)
+            event = Event.objects.get(pk=pk)
+            serializer = MarketStraightDetailSerializer(event)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            raise Http404 
+
 
 
 

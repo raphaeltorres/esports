@@ -9,6 +9,88 @@ from bet.models import BetSelectionType
 from game.models import GameType
 from role.models import *
 
+
+class MarketStraightDetailSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Event
+		fields = ('id', )
+
+	def frange(self, x, y, jump):
+		while x < y:
+			yield x
+			x += jump
+
+	def to_representation(self, obj):
+
+		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
+		num_maps = obj.competition.game_profile.num_maps
+
+		odd_event = obj.odds_event.all()
+
+		if odd_event.count() <= 0:
+			round_maps = game_profile.filter(market_option='round')
+
+			if round_maps.count() > 0 and num_maps > 0:
+				i = 1
+				for i in range(i, num_maps + 1):
+					for rm in round_maps:
+						rm_data = {}
+						rm_bet_sel = rm.market_type.bet_type.bet_selection_type.filter(selected=True)
+
+						for sel in rm_bet_sel:
+							rm_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
+
+							odds  = {
+								'event' : obj,
+								'game_market_profile' : rm, 
+								'market_type' : rm.market_type,
+								'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+								'market_option': rm.market_option,
+								'order_number': rm.order_number,
+								'lock_bets' : True,
+								'odds' : rm_data
+							}
+
+							odds_id = Odds.objects.create(**odds)
+
+			for row in game_profile.exclude(market_option='round'):
+				odd_data = {}
+				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
+			
+				for sel in bet_sel:
+					odd_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
+
+				odds  = {
+					'event' : obj,
+					'game_market_profile' : row, 
+					'market_type' : row.market_type,
+					'game_market_name' : row.game_market_name,
+					'market_option': row.market_option,
+					'order_number': row.order_number,
+					'lock_bets' : True,
+					'odds' : odd_data
+				}
+
+				odds_id = Odds.objects.create(**odds)
+
+
+		serializers = MarketOddsSerializerSerializer(odd_event, many=True)
+
+		return {
+			'event_id' : obj.id,
+			'event_name' : obj.name,
+			'event_date' : obj.event_date,
+			'competition' : obj.competition.name,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_type_name' : obj.competition.game_type.name,
+			'market_profile' : obj.competition.market_profile.name,
+			'market_profile_id' : obj.competition.market_profile.id,
+			'participant_home' : obj.home_participant.name,
+			'participant_away' : obj.away_participant.name,
+			'odds' : serializers.data
+		}
+
 class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 	
 	class Meta:
