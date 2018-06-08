@@ -5,7 +5,7 @@ from .models import *
 from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
 from role.models import *
-from competition.models import ResultProcessing
+from competition.models import ResultProcessing, Odds
 
 class AccountCategorySerializer(serializers.ModelSerializer):
 
@@ -128,6 +128,39 @@ class CancelledBetsSerializer(serializers.ModelSerializer):
 		}
 
 
+class BetOddsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Odds
+		fields = ('id',)
+
+	def to_representation(self, obj):
+		odds_data = {
+			'handicap' : obj.market_type.bet_type.allow_handicap,
+			'market_option' : obj.market_option,
+			'odds_id' : obj.id,
+		}
+
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
+		
+		for rw in obj.odds:
+			if rw in h:
+				total_bets = obj.total_bets_home
+			if rw in a:
+				total_bets = obj.total_bets_away
+			if rw in d: 
+				total_bets = obj.total_bets_draw
+
+			odds_data.update({
+				rw : obj.odds[rw],
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): sum(total_bets)
+			})
+
+		return odds_data
+
 class BetSerializer(serializers.ModelSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.FloatField(required=True)
@@ -200,29 +233,8 @@ class BetSerializer(serializers.ModelSerializer):
 			account_category = None
 			account_color = None
 		
-		odds_data = {
-			'handicap' : obj.odds_id.market_type.bet_type.allow_handicap,
-			'market_option' : obj.odds_id.market_option,
-			'odds_id' : obj.odds_id.id,
-		}
-
-		h = ['home', 'odd', 'over', 'yes']
-		a = ['away', 'even', 'under', 'no']
-		d = ['draw']
-		
-		for rw in obj.odds_id.odds:
-			if rw in h:
-				total_bets = obj.odds_id.total_bets_home
-			if rw in a:
-				total_bets = obj.odds_id.total_bets_away
-			if rw in d: 
-				total_bets = obj.odds_id.total_bets_draw
-
-			odds_data.update({
-				rw : obj.odds_id.odds[rw],
-				'number_bets_{}'.format(rw): len(total_bets),
-				'total_bets_{}'.format(rw): sum(total_bets)
-			})
+		odds = Odds.objects.get(pk=obj.odds_id.id)
+		serializer = BetOddsSerializer(odds)
 
 		return {
 			'bet_id' : obj.bet_id.hashid,
@@ -241,7 +253,7 @@ class BetSerializer(serializers.ModelSerializer):
 			'account_category' : account_category,
 			'account_color' : account_color,
 			'account_remarks' : obj.partner_account.remarks,
-			'odds' : odds_data
+			'odds' : serializer.data
 		}
 
 class PartnerSerializer(serializers.ModelSerializer):
