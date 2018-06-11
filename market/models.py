@@ -74,6 +74,15 @@ class MarketProfileSetting(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
+	def get_market_profile_setting(self, spread, bet_short_name, mtsp):
+		mtsp_spread = mtsp.get(spread)
+		mtsp_settings = {}
+
+		for i in mtsp_spread:
+			mtsp_settings.update({k:v for (k,v) in i.items() if bet_short_name in i['market_type']})
+			
+		return mtsp_settings
+
 class MarketType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the bet.")

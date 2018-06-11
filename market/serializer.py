@@ -109,14 +109,15 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 		
 		handicap = False
 
-		if obj.market_type.bet_type.allow_handicap:
-			handicap_from = obj.market_type.handicap_from
-			handicap_to = obj.market_type.handicap_to
+		# if obj.market_type.bet_type.allow_handicap: # Effect of market expansion in competition_odds
+		if obj.bet_type.allow_handicap:
+			handicap_from = obj.handicap_from
+			handicap_to = obj.handicap_to
 
 			try:
 				hf = float(handicap_from)
 				ht = float(handicap_to)
-				interval = float(obj.market_type.interval)
+				interval = float(obj.interval)
 
 				handicap = list(self.frange(hf, ht, interval))
 				if handicap[-1] < ht:
@@ -128,15 +129,15 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 			'odds_id' : obj.id,
 			'market_option' : obj.market_option,
 			'game_market_name' : obj.game_market_name,
-			'market_type_id' : obj.market_type.id,
-			'market_name' : obj.market_type.name,
+			# 'market_type_id' : obj.market_type.id,
+			# 'market_name' : obj.market_type.name,
 			'lock_bets': obj.lock_bets,
 			'handicap' : handicap,
 			'status' : obj.status,
-			'selection': [row.bet_selection_type_details.name.lower() for row in obj.market_type.bet_type.bet_selection_type.all() if row.selected]
+			'selection': [row.bet_selection_type_details.name.lower() for row in obj.bet_type.bet_selection_type.all() if row.selected]
 		}
 
-		bet_selection_type = obj.market_type.bet_type.bet_selection_type.filter(selected=True)
+		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
 
 		for st in bet_selection_type:
 			selection_type_name = st.bet_selection_type_details.name.lower()
@@ -149,8 +150,6 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 			
 			if selection_type_name in d:
 				total_bets_draw = obj.total_bets_draw
-
-				
 
 			market_data.update({
 				selection_type_name: obj.odds[selection_type_name],
@@ -220,7 +219,8 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 				odds  = {
 					'event' : obj,
 					'game_market_profile' : row, 
-					'market_type' : row.market_type,
+					# 'market_type' : row.market_type, # Effect of market expansion in competition_odds
+					'bet_type': row.market_type.bet_type,
 					'game_market_name' : row.game_market_name,
 					'market_option': row.market_option,
 					'order_number': row.order_number,

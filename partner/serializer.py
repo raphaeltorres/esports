@@ -136,7 +136,8 @@ class BetOddsSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		odds_data = {
-			'handicap' : obj.market_type.bet_type.allow_handicap,
+			'handicap' : obj.bet_type.allow_handicap,
+			# 'handicap' : obj.market_type.bet_type.allow_handicap,
 			'market_option' : obj.market_option,
 			'odds_id' : obj.id,
 		}
@@ -244,7 +245,8 @@ class BetSerializer(serializers.ModelSerializer):
 			'game_type_name' : obj.odds_id.event.competition.game_type.name,
 			'event_name' : obj.odds_id.event.name,
 			'competition_name' : obj.odds_id.event.competition.name,
-			'market_name' : obj.odds_id.market_type.name,
+			'market_name' : obj.odds_id.market_type_name,
+			# 'market_name' : obj.odds_id.market_type.name,
 			'selection' : obj.bet_selection_type,
 			'ip_address' : obj.ip_address,
 			'odds_value' : obj.odds,

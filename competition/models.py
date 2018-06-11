@@ -41,6 +41,14 @@ MARKET_OPTIONS = (
     ('round', 'round ')
 )
 
+INTERVAL_OPTION = (
+    ('NA', 'NA'),
+    ('0.25', 0.25),
+    ('0.50', 0.50),
+    ('0.75', 0.75),
+    ('1.00', 1.00)
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
@@ -122,7 +130,16 @@ class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
-	market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
+	# market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
+	
+	# These fields are added to handle the custom market type for Isaac.
+	market_type_name = models.CharField(max_length=50, null=True, blank=True, help_text="Market type name.")
+	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
+	bet_type = models.ForeignKey('bet.BetType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
+	handicap_from = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap from.")
+	handicap_to = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap to")
+	interval = models.CharField(max_length=10, db_index=True, default='NA', choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
+
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	market_option = models.CharField(max_length=10, db_index=True, null=True, blank=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
@@ -186,8 +203,15 @@ class Odds(ChangesMixin, models.Model):
 		if not bet_selection_type in [k for k in odds_id.odds]:
 			return {"error_message": "Invalid bet_selection_type."}
 
-		setting_id = odds_id.event.competition.market_profile.id
-		market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
+		# setting_id = odds_id.event.competition.market_profile.id
+		# market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
+
+
+		market_profile = odds_id.event.competition.market_profile
+		spread = odds_id.bet_type.bet_category
+		mtsp_g = odds_id.event.competition.market_profile.mtsp
+	
+		market_profile_setting = market_profile.get_market_profile_setting(spread, odds_id.bet_type.short_name, mtsp_g)
 
 		if not bool(market_profile_setting):
 			return {"error_message": "Market Setting Profile not found. Please check your Market Profile settings."}
@@ -218,10 +242,11 @@ class Odds(ChangesMixin, models.Model):
 				participant_type = 'draw'
 				odds_id.total_bets_draw.append(bet_amount)
 
-			if odds_id.market_type.get_spread_type == 'with_spread':
+			# if odds_id.market_type.get_spread_type == 'with_spread':
+			if odds_id.bet_type.category == 'WS':
 				market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
-			if odds_id.market_type.get_spread_type == 'without_spread':
+			if odds_id.bet_type.category == 'WO':
 				market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
 
 			return market_rules

@@ -560,7 +560,15 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'odds', 
 				   'event', 
 				   'game_market_profile', 
-				   'market_type', 
+				   # 'market_type', #market expansion
+
+				   'bet_type', 
+				   'market_type_name', 
+				   'market_type_short_name', 
+				   'handicap_from', 
+				   'handicap_to', 
+				   'interval', 
+				   
 				   'lock_bets', 
 				   'total_bets_home',
 				   'total_bets_away',
@@ -583,37 +591,36 @@ class OddsSerializer(serializers.ModelSerializer):
 		return data
 
 
-	def validate(self, data):
-		if 'event' in data and 'game_market_profile' in data:
-			event = data['event']
-			game_market_profile = data['game_market_profile']
-			bet_type_selection = [row.bet_selection_type_details.short_name.lower() for row in game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]
-			bet_category = game_market_profile.market_type.bet_type.bet_category
-			setting_id = event.competition.market_profile.id
-			market_profile_setting = game_market_profile.market_type.get_market_profile_setting(setting_id)
+	# def validate(self, data):
+	# 	if 'event' in data and 'game_market_profile' in data:
+	# 		event = data['event']
+	# 		game_market_profile = data['game_market_profile']
+	# 		bet_type_selection = [row.bet_selection_type_details.short_name.lower() for row in game_market_profile.market_type.bet_type.bet_selection_type.filter(selected=True)]
+	# 		bet_category = game_market_profile.market_type.bet_type.bet_category
+	# 		setting_id = event.competition.market_profile.id
+	# 		market_profile_setting = game_market_profile.market_type.get_market_profile_setting(setting_id)
 
-			event_odds = Odds.objects.filter(event=event, game_market_profile=game_market_profile)
+	# 		event_odds = Odds.objects.filter(event=event, game_market_profile=game_market_profile)
 
-			validation_error = {}
+	# 		validation_error = {}
 			
-			if(event_odds.count() != 0):
-				validation_error.update({"market_type": "Event already has this market_type."})
+	# 		if(event_odds.count() != 0):
+	# 			validation_error.update({"market_type": "Event already has this market_type."})
 
-			if not market_profile_setting:
-				validation_error.update({"market_type" : "Invalid market setting profile."})
+	# 		if not market_profile_setting:
+	# 			validation_error.update({"market_type" : "Invalid market setting profile."})
 
-			print(bet_type_selection)
 
-			if bet_category == 'without_spread' and 'away' not in data.get('odds'):
+	# 		if bet_category == 'without_spread' and 'away' not in data.get('odds'):
 
-				for selection in bet_type_selection:
-					if selection not in data.get('odds'):
-						validation_error.update({"odds" : "Without spread requires '{}' parameter.".format(selection)})
+	# 			for selection in bet_type_selection:
+	# 				if selection not in data.get('odds'):
+	# 					validation_error.update({"odds" : "Without spread requires '{}' parameter.".format(selection)})
 
-			if validation_error:
-				raise serializers.ValidationError(validation_error)
+	# 		if validation_error:
+	# 			raise serializers.ValidationError(validation_error)
 
-		return data
+	# 	return data
 
 	def create(self, validated_data):
 		setting_id = validated_data['event'].competition.market_profile.id
@@ -639,14 +646,11 @@ class OddsSerializer(serializers.ModelSerializer):
 		return Odds.objects.create(**validated_data)
 
 	def update(self, instance, validated_data):
-		setting_id = instance.event.competition.market_profile.id
-		market_type = instance.market_type
-		mtsp = market_type.get_market_profile_setting(setting_id)
-		spread = market_type.bet_type.bet_category
-
-		# game_market_profile = instance.game_market_profile.market_type
-		# mtsp = game_market_profile.get_market_profile_setting(setting_id)
-		# spread = game_market_profile.bet_type.bet_category
+		market_profile = instance.event.competition.market_profile
+		spread = instance.bet_type.bet_category
+		mtsp_g = instance.event.competition.market_profile.mtsp
+	
+		mtsp = market_profile.get_market_profile_setting(spread, instance.bet_type.short_name, mtsp_g)
 
 		odds = validated_data.get('odds', False)
 
@@ -680,7 +684,7 @@ class OddsSerializer(serializers.ModelSerializer):
 					instance.odds[row] = odds.get(row)
 
 		instance.event = validated_data.get('event', instance.event)
-		instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)
+		# instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
 		instance.total_bets_home = validated_data.get('total_bets_home', instance.total_bets_home)
 		instance.total_bets_away = validated_data.get('total_bets_away', instance.total_bets_away)
@@ -692,7 +696,7 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		audit_data = {
 			'event' : instance.event.id,
-			'game_market_profile' : instance.game_market_profile.id,
+			# 'game_market_profile' : instance.game_market_profile.id,
 			'lock_bets' : instance.lock_bets,
 			'status' : instance.status,
 			'handicap' : instance.handicap
@@ -719,8 +723,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
 			# "game_market_profile_id": obj.game_market_profile.id,
-			"market_type_id": obj.market_type.id,
-			"market_type_name": obj.market_type.name,
+			# "market_type_id": obj.market_type.id,
+			# "market_type_name": obj.market_type.name,
 			"lock_bets": obj.lock_bets,
 			"total_bets_home": obj.total_bets_home,
 			"total_bets_away": obj.total_bets_away,
