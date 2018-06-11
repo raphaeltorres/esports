@@ -118,6 +118,8 @@ class EventSerializer(serializers.ModelSerializer):
 		num_maps = event.competition.game_profile.num_maps
 		round_maps = game_profile.filter(market_option='round')
 
+		# for g in game_profile:
+		# 	print(g.market_type.bet_type.category)
 		if round_maps.count() > 0 and num_maps > 0:
 			i = 1
 			for i in range(i, num_maps + 1):
@@ -131,7 +133,8 @@ class EventSerializer(serializers.ModelSerializer):
 					odds  = {
 						'event' : event,
 						'game_market_profile' : rm, 
-						'market_type' : rm.market_type,
+						# 'market_type' : rm.market_type,
+						'bet_type': rm.market_type.bet_type,
 						'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 						'market_option': rm.market_option,
 						'order_number': rm.order_number,
@@ -151,7 +154,8 @@ class EventSerializer(serializers.ModelSerializer):
 				'event' : event, 
 				'game_market_profile' : row,
 				'odds' : odd_data,
-				'market_type' : row.market_type,
+				'bet_type' : row.market_type.bet_type,
+				# 'market_type' : row.market_type,
 				'game_market_name' : row.game_market_name,
 				'market_option': row.market_option,
 				'order_number': row.order_number
