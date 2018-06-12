@@ -45,6 +45,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 								'game_market_profile' : rm, 
 								'market_type' : rm.market_type,
 								'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+								'market_type_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 								'market_option': rm.market_option,
 								'order_number': rm.order_number,
 								'lock_bets' : True,
@@ -65,6 +66,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 					'game_market_profile' : row, 
 					'market_type' : row.market_type,
 					'game_market_name' : row.game_market_name,
+					'market_type_name' : row.game_market_name,
 					'market_option': row.market_option,
 					'order_number': row.order_number,
 					'lock_bets' : True,
@@ -72,7 +74,6 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 				}
 
 				odds_id = Odds.objects.create(**odds)
-
 
 		serializers = MarketOddsSerializerSerializer(odd_event, many=True)
 
