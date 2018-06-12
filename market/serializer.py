@@ -137,7 +137,12 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 			'lock_bets': obj.lock_bets,
 			'handicap' : handicap,
 			'status' : obj.status,
-			'selection': [row.bet_selection_type_details.name.lower() for row in obj.bet_type.bet_selection_type.all() if row.selected]
+			'selection': [row.bet_selection_type_details.name.lower() for row in obj.bet_type.bet_selection_type.all() if row.selected],
+			'market_type_name' : obj.market_type_name,
+			'market_type_short_name' : obj.market_type_short_name,
+			'handicap_from' : obj.handicap_from,
+			'handicap_to' : obj.handicap_to,
+			'interval' : obj.interval
 		}
 
 		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
