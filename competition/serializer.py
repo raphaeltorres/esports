@@ -627,8 +627,9 @@ class OddsSerializer(serializers.ModelSerializer):
 					raise serializers.ValidationError(validation_error)
 
 		if request.method == 'PUT' or 'PATCH':
+			validation_error = {}
 			data_odd = data.get('odds', False)
-
+			
 			if data_odd:
 				path_info = request.META['PATH_INFO']
 				odd_id = path_info.split('/',)[-1]
@@ -636,7 +637,7 @@ class OddsSerializer(serializers.ModelSerializer):
 
 				bet_type_selection = [row.bet_selection_type_details.name.lower() for row in odds.bet_type.bet_selection_type.filter(selected=True)]
 				bet_category = odds.bet_type.bet_category
-				validation_error = {}
+				
 
 				if bet_category == 'without_spread' and 'away' not in data.get('odds'):
 					for selection in bet_type_selection:
