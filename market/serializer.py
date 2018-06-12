@@ -5,10 +5,9 @@ from game.models import GameProfileMarket
 from django.core.exceptions import ObjectDoesNotExist
 import operator, collections
 from cerberus import Validator
-from bet.models import BetSelectionType
+from bet.models import BetType, BetSelectionType
 from game.models import GameType
 from role.models import *
-
 
 class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
@@ -128,9 +127,8 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 		market_data = {
 			'odds_id' : obj.id,
 			'market_option' : obj.market_option,
-			'game_market_name' : obj.game_market_name,
-			# 'market_type_id' : obj.market_type.id,
-			# 'market_name' : obj.market_type.name,
+			'game_market_name' : obj.game_market_name if obj.game_market_name else obj.market_type_name,
+			'market_name' : obj.market_type_name,
 			'lock_bets': obj.lock_bets,
 			'handicap' : handicap,
 			'status' : obj.status,
@@ -602,24 +600,31 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 
 class MarketOddsSerializer(serializers.ModelSerializer):
-	market_type = serializers.PrimaryKeyRelatedField(required=True, queryset=MarketType.objects.all())
+	bet_type = serializers.PrimaryKeyRelatedField(required=True, queryset=BetType.objects.all())
 
 	class Meta:
 		model = Odds
-		fields = ('id','event','market_type','market_option', 'game_market_name', 'order_number', 'status')
+		fields = ('id','event','bet_type','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds')
 
 	def create(self, validated_data):
 
 		odds_data = {}
 
-		market_type = validated_data.get('market_type')
+		bet_type = validated_data.get('bet_type')
 
-		for row in market_type.bet_type.bet_selection_type.filter(selected=True):
+		for row in bet_type.bet_selection_type.filter(selected=True):
 			odds_data[row.bet_selection_type_details.name.lower()] = float(0.00)
 
 		validated_data['odds'] = odds_data
+		
+		odds = Odds.objects.create(**validated_data)
 
-		return Odds.objects.create(**validated_data)
+		validated_data['event'] = odds.event.id
+		validated_data['bet_type'] = odds.bet_type.id
+
+		audit = AuditLogs.esport_audit_logs(odds.id, 'Create', 'odds', 'odds', validated_data)
+
+		return odds
 
 class CalculationSerializer(serializers.Serializer):
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)
