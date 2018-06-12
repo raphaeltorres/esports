@@ -38,7 +38,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 						rm_bet_sel = rm.market_type.bet_type.bet_selection_type.filter(selected=True)
 
 						for sel in rm_bet_sel:
-							rm_data.update({sel.bet_selection_type_details.name.lower() : float(0.00)})
+							rm_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 
 						odds  = {
 							'event' : obj,
@@ -59,8 +59,8 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 				odd_data = {}
 				bet_sel = row.market_type.bet_type.bet_selection_type.filter(selected=True)
 			
-				for selection in bet_sel:
-					odd_data.udpate({ sel.bet_selection_type_details.name.lower(): float(0.00)})
+				for selec in bet_sel:
+					odd_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 
 				odds  = {
 					'event' : obj,
