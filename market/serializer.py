@@ -43,7 +43,8 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 							odds  = {
 								'event' : obj,
 								'game_market_profile' : rm, 
-								'market_type' : rm.market_type,
+								'bet_type': rm.market_type.bet_type,
+								# 'market_type' : rm.market_type,
 								'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 								'market_type_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 								'market_option': rm.market_option,
@@ -63,8 +64,9 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
 				odds  = {
 					'event' : obj,
-					'game_market_profile' : row, 
-					'market_type' : row.market_type,
+					'game_market_profile' : row,
+					'bet_type': rm.market_type.bet_type,
+					# 'market_type' : row.market_type,
 					'game_market_name' : row.game_market_name,
 					'market_type_name' : row.game_market_name,
 					'market_option': row.market_option,
