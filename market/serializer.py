@@ -38,23 +38,22 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 						rm_bet_sel = rm.market_type.bet_type.bet_selection_type.filter(selected=True)
 
 						for sel in rm_bet_sel:
-							# rm_data[sel.bet_selection_type_details.name.lower()] = float(0.00)
 							rm_data.update({sel.bet_selection_type_details.name.lower() : float(0.00)})
 
-							odds  = {
-								'event' : obj,
-								'game_market_profile' : rm, 
-								'bet_type': rm.market_type.bet_type,
-								# 'market_type' : rm.market_type,
-								'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
-								'market_type_name' : 'MAP {} {}'.format(i, rm.game_market_name),
-								'market_option': rm.market_option,
-								'order_number': rm.order_number,
-								'lock_bets' : True,
-								'odds' : rm_data
-							}
+						odds  = {
+							'event' : obj,
+							'game_market_profile' : rm, 
+							'bet_type': rm.market_type.bet_type,
+							# 'market_type' : rm.market_type,
+							'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+							'market_type_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+							'market_option': rm.market_option,
+							'order_number': rm.order_number,
+							'lock_bets' : True,
+							'odds' : rm_data
+						}
 
-							odds_id = Odds.objects.create(**odds)
+						odds_id = Odds.objects.create(**odds)
 
 			for row in game_profile.exclude(market_option='round'):
 				odd_data = {}
