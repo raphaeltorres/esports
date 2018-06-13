@@ -642,12 +642,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				if bet_category == 'without_spread' and 'away' not in data.get('odds'):
 					for selection in bet_type_selection:
 						if selection not in data.get('odds'):
-							validation_error.update({"odds" : "Without spread requires {}  parameter.".format([selection for selection in bet_type_selection])})
-				
-				elif bet_category == 'with_spread':
-					for selection in bet_type_selection:
-						if selection not in data.get('odds'):
-							validation_error.update({"odds" : "With spread requires {} parameter.".format([selection for selection in bet_type_selection])})
+							validation_error.update({"odds" : "Without spread requires {}  parameter.".format(selection)})
 
 			if validation_error:
 					raise serializers.ValidationError(validation_error)
