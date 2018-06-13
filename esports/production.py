@@ -22,6 +22,7 @@ SECRETS = json.load(jf)
 
 API_URL = SECRETS['api_url']
 API_TOKEN = SECRETS['api_token']
+BASE_URL = 'http://13.251.112.122'
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
