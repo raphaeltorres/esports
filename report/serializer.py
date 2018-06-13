@@ -116,6 +116,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					'game_market_name' : bets.odds_id.game_market_name,
 					'competition_short_name' : bets.odds_id.event.competition.short_name,
 					'bet_selection': bets.bet_selection_type,
+					'ip_address' : bets.ip_address,
 					'odds' : bets.odds
 				})
 

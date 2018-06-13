@@ -445,7 +445,7 @@ class Odds(ChangesMixin, models.Model):
 
 
 
-class ResultProcessing(models.Model):
+class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	# odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
 	event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")

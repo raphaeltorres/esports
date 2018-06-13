@@ -53,7 +53,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				odd = Odds.objects.get(pk=row.get('odds_id'))
 				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'), status='confirmed')
 
-				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.market_type.bet_type.bet_selection_type.filter(selected=True)]
+				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
 				
 				for bt in bet_odds:
 					settlement = BetSettlement()
