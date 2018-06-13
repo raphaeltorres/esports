@@ -723,7 +723,6 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		audit_data = {
 			'event' : instance.event.id,
-			# 'game_market_profile' : instance.game_market_profile.id,
 			'lock_bets' : instance.lock_bets,
 			'status' : instance.status,
 			'handicap' : instance.handicap
@@ -749,9 +748,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			"odds": obj.odds,
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
-			# "game_market_profile_id": obj.game_market_profile.id,
-			# "market_type_id": obj.market_type.id,
-			# "market_type_name": obj.market_type.name,
+			"market_option" : obj.market_option,
 			"lock_bets": obj.lock_bets,
 			"total_bets_home": obj.total_bets_home,
 			"total_bets_away": obj.total_bets_away,

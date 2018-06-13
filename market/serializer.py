@@ -1,13 +1,12 @@
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
-from .models import *
 from competition.models import Competition, Event, Odds
 from game.models import GameProfileMarket
-from django.core.exceptions import ObjectDoesNotExist
-import operator, collections
 from cerberus import Validator
 from bet.models import BetType, BetSelectionType
 from game.models import GameType
 from role.models import *
+from .models import *
 
 class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
@@ -44,7 +43,6 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 							'event' : obj,
 							'game_market_profile' : rm, 
 							'bet_type': rm.market_type.bet_type,
-							# 'market_type' : rm.market_type,
 							'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 							'market_type_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 							'market_option': rm.market_option,
@@ -66,7 +64,6 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 					'event' : obj,
 					'game_market_profile' : row,
 					'bet_type': rm.market_type.bet_type,
-					# 'market_type' : row.market_type,
 					'game_market_name' : row.game_market_name,
 					'market_type_name' : row.game_market_name,
 					'market_option': row.market_option,
@@ -78,7 +75,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 				odds_id = Odds.objects.create(**odds)
 
 
-		serializers = MarketOddsSerializerSerializer(odd_event, many=True)
+		serializers = MarketOddsSerializer(odd_event, many=True)
 
 		return {
 			'event_id' : obj.id,
@@ -95,7 +92,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 			'odds' : serializers.data
 		}
 
-class MarketOddsSerializerSerializer(serializers.ModelSerializer):
+class MarketOddsSerializer(serializers.ModelSerializer):
 	
 	class Meta:
 		model = Odds
@@ -113,7 +110,6 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 		
 		handicap = False
 
-		# if obj.market_type.bet_type.allow_handicap: # Effect of market expansion in competition_odds
 		if obj.bet_type.allow_handicap:
 			handicap_from = obj.handicap_from
 			handicap_to = obj.handicap_to
@@ -142,6 +138,7 @@ class MarketOddsSerializerSerializer(serializers.ModelSerializer):
 			'market_type_short_name' : obj.market_type_short_name,
 			'handicap_from' : obj.handicap_from,
 			'handicap_to' : obj.handicap_to,
+			'handicap_value' : obj.handicap,
 			'interval' : obj.interval
 		}
 

@@ -16,6 +16,8 @@ from market.filters import MarketTypeFilter, MarketProfileSettingFilter, MarketS
 from market.models import *
 from competition.models import *
 from ..serializer import *
+from ..serializer_live import *
+from ..serializer_keep import *
 
 class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -53,7 +55,6 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
     """
     model = MarketProfileSetting
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET','POST', 'PUT']
     serializer_class = MarketProfileSerializer
     filter_class = MarketProfileSettingFilter
     filter_fields = ('game_type_id')
@@ -63,20 +64,48 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET',]
     serializer_class = MarketStraightSerializer
     queryset = Event.objects.all().order_by('id')
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
         try:
-            print(pk)
             event = Event.objects.get(pk=pk)
             serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404 
 
+class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MarketLiveSerializer
+    queryset = Event.objects.all().order_by('id')
+    filter_class = MarketStraightFilter
+
+    def retrieve(self, request, pk=None):
+        try:
+            event = Event.objects.get(pk=pk)
+            serializer = MarketLiveDetailSerializer(event)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            raise Http404 
+
+class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MarketKeepSerializer
+    queryset = Event.objects.all().order_by('id')
+    filter_class = MarketStraightFilter
+
+    def retrieve(self, request, pk=None):
+        try:
+            event = Event.objects.get(pk=pk)
+            serializer = MarketKeepDetailSerializer(event)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            raise Http404 
 
 
