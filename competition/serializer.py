@@ -6,6 +6,7 @@ from game.models import GameType, GameProfile
 from bet.models import BetSelectionTypeDetail
 from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
+from django.conf import settings
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -22,10 +23,10 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		if request.method == 'POST':
 			if 'game_profile' in data and 'game_type' in data:
 				game_type = data['game_type']
-				game_profile = data['game_profile']
+				game_profile = data['game_profile'].id
 				
 				try:
-					gprofile = GameProfile.objects.filter(game_profile_name=game_profile, game_type=game_type).get()
+					gprofile = GameProfile.objects.get(pk=game_profile, game_type=game_type)
 				except ObjectDoesNotExist:
 					raise serializers.ValidationError({'game_profile': 'Game profile is invalid.'})
 		return data
@@ -234,13 +235,14 @@ class ParticipantSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Participant
-		fields = ('id','game_type','name', 'short_name', 'participant_type','status')
+		fields = ('id','game_type','name', 'short_name', 'participant_type','participant_logo','status')
 
 	def create(self, validated_data):
 		participant = Participant.objects.create(**validated_data)
 
 		validated_data['game_type'] = participant.game_type.id
-
+		validated_data.pop('participant_logo')
+		
 		audit = AuditLogs.esport_audit_logs(participant.name, 'Create', 'Participant', 'Participant', validated_data)
 
 		return participant
@@ -250,9 +252,11 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.short_name = validated_data.get('short_name', instance.short_name)
 		instance.participant_type = validated_data.get('participant_type', instance.participant_type)
+		instance.participant_logo = validated_data.get('participant_logo', instance.participant_logo)
 		instance.status = validated_data.get('status', instance.status)
 
 		validated_data['game_type'] = instance.game_type.id
+		validated_data.pop('participant_logo')
 
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Participant', 'Participant', validated_data)
 		
@@ -265,6 +269,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 				AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 		instance.save()
+
 		return instance
 
 	def to_representation(self, obj):
@@ -275,6 +280,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'participant_type' : obj.participant_type,
+			'participant_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.participant_logo),
 			'status' : obj.status
 		}
 

@@ -88,6 +88,7 @@ class Participant(ChangesMixin, models.Model):
 	name = models.CharField(max_length=50, help_text="Name of participant. ex: Ground Zero")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the participant")
 	participant_type = models.CharField(max_length=10, db_index=True, choices=TEAM_PLAYER_OPTIONS, help_text="Team or Player")
+	participant_logo = models.ImageField(upload_to="images/logo/" ,null=True, blank=True, help_text="Logo of the participants.")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")

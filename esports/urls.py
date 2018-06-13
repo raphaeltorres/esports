@@ -14,6 +14,8 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import path, include
 from game.views import game, game_api
 from competition.views import participant, competition, event, competition_api
@@ -97,4 +99,4 @@ urlpatterns = [
     # url(r'^event/$', event.index, name='event'),
     # url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
     # url(r'^event/create/$', event.create, name='event-create'),
-]
+]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
