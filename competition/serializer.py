@@ -280,7 +280,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'participant_type' : obj.participant_type,
-			'participant_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.participant_logo),
+			'participant_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.participant_logo) if obj.participant_logo else None,
 			'status' : obj.status
 		}
 
