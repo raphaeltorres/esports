@@ -626,26 +626,25 @@ class OddsSerializer(serializers.ModelSerializer):
 				if validation_error:
 					raise serializers.ValidationError(validation_error)
 
-		if request.method == 'PUT' or 'PATCH':
-			validation_error = {}
-			data_odd = data.get('odds', False)
+		# if request.method == 'PUT' or 'PATCH':
+		# 	validation_error = {}
+		# 	data_odd = data.get('odds', False)
 			
-			if data_odd:
-				path_info = request.META['PATH_INFO']
-				odd_id = path_info.split('/',)[-1]
-				odds = Odds.objects.get(pk=odd_id)
+		# 	if data_odd:
+		# 		path_info = request.META['PATH_INFO']
+		# 		odd_id = path_info.split('/',)[-1]
+		# 		odds = Odds.objects.get(pk=odd_id)
 
-				bet_type_selection = [row.bet_selection_type_details.name.lower() for row in odds.bet_type.bet_selection_type.filter(selected=True)]
-				bet_category = odds.bet_type.bet_category
+		# 		bet_type_selection = [row.bet_selection_type_details.name.lower() for row in odds.bet_type.bet_selection_type.filter(selected=True)]
+		# 		bet_category = odds.bet_type.bet_category
 				
+		# 		if bet_category == 'without_spread' and 'away' not in data.get('odds'):
+		# 			for selection in bet_type_selection:
+		# 				if selection not in data.get('odds'):
+		# 					validation_error.update({"odds" : "Without spread requires {}  parameter.".format(selection)})
 
-				if bet_category == 'without_spread' and 'away' not in data.get('odds'):
-					for selection in bet_type_selection:
-						if selection not in data.get('odds'):
-							validation_error.update({"odds" : "Without spread requires {}  parameter.".format(selection)})
-
-			if validation_error:
-					raise serializers.ValidationError(validation_error)
+		# 	if validation_error:
+		# 			raise serializers.ValidationError(validation_error)
 
 		return data
 
