@@ -237,7 +237,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 				odds_id = Odds.objects.create(**odds)
 
-		serializers = MarketOddsSerializerSerializer(odd_event.filter(market_option='match'), many=True)
+		serializers = MarketOddsSerializer(odd_event.filter(market_option='match'), many=True)
 
 		return {
 			'event_id' : obj.id,
