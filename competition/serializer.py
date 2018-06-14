@@ -137,6 +137,8 @@ class EventSerializer(serializers.ModelSerializer):
 						# 'market_type' : rm.market_type,
 						'bet_type': rm.market_type.bet_type,
 						'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
+						'market_type_name' : rm.market_type.name,
+						'market_type_short_name' : rm.market_type.short_name,
 						'market_option': rm.market_option,
 						'order_number': rm.order_number,
 						'lock_bets' : True,
