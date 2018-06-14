@@ -18,6 +18,7 @@ from competition.models import *
 from ..serializer import *
 from ..serializer_live import *
 from ..serializer_keep import *
+import datetime
 
 class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -80,14 +81,14 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = MarketLiveSerializer
-    queryset = Event.objects.all().order_by('id')
+    serializer_class = MarketStraightSerializer
+    queryset = Event.objects.filter(event_date__gte=datetime.datetime.now()).order_by('id')
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
         try:
-            event = Event.objects.get(pk=pk)
-            serializer = MarketLiveDetailSerializer(event)
+            event = Event.objects.filter(event_date__gte=datetime.datetime.now()).get(pk=pk)
+            serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404 
@@ -97,13 +98,13 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketKeepSerializer
-    queryset = Event.objects.all().order_by('id')
+    queryset = Event.objects.filter(event_date__lte=datetime.datetime.now()).order_by('id')
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
         try:
-            event = Event.objects.get(pk=pk)
-            serializer = MarketKeepDetailSerializer(event)
+            event = Event.objects.filter(event_date__lte=datetime.datetime.now()).get(pk=pk)
+            serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404 
