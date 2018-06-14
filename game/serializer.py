@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import *
 from bet.models import *
 from market.models import MarketType, MarketProfileSetting
+from django.core.exceptions import ObjectDoesNotExist
 from role.models import *
 import json
 
