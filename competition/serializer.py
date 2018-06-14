@@ -822,12 +822,10 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				odds_id = row.get('odds_id')
 				market_type_name = row.get('market_type_name')
 				game_market_name = row.get('game_market_name')
-				print(game_market_name)
 				result_type = row.get('result_type')
 				value = row.get('value')
 
 				if not any(d.get('odds_id', None) == odds_id for d in rp.result):
-					print("trace1")
 					rp.result.append({
 						"odds_id": odds_id,
 						# "market_type_name": market_type_name,
@@ -836,10 +834,10 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						"value": value
 					})
 				else:
-					print("trace2")
 					for i, j in enumerate(rp.result):
 						if j.get('odds_id') == odds_id:
 							rp.result[i]['result_type'] = result_type
+							rp.result[i]['game_market_name'] = game_market_name
 							rp.result[i]['value'] = value
 
 				# if not any(d.get('market_type_name', None) == market_type_name for d in rp.result):
@@ -867,12 +865,12 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				market_type_name = row.market_type_name
 				# market_type_name = row.market_type.name
 				game_market_name = row.game_market_name
-				print("game_market_name: {}".format(game_market_name))
+				# print("game_market_name: {}".format(game_market_name))
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
 				if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
-					print("CREATEIF: {}".format(odds_id))
+					# print("CREATEIF: {}".format(odds_id))
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 					# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 					data.get('result').append({
@@ -883,8 +881,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						"value": ""
 					})
 				else:
-					print("CREATEELSE: {}".format(odds_id))
-					print(data_result)
+					# print("CREATEELSE: {}".format(odds_id))
+					# print(data_result)
 					for i, j in enumerate(data_result):
 						if j.get('odds_id') == odds_id:
 						# 	rp.result[i]['result_type'] = result_type
