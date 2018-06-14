@@ -700,21 +700,34 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if spread == 'with_spread':
+				b = float(mtsp.get('mtsp')['base_spread']) / 100
 
-				for row in instance.odds:
+				# for row in instance.odds:
+				for row in odds:
 					if row in home:
-						odds_home_name = row
-						odds_home_value = odds.get(row)
+						second_bst = away[home.index(row)]
+						h = odds.get(row)
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2) #opposite odds
+						instance.odds[second_bst] = a
+						instance.odds[row] = h
+						# odds_home_name = row
+						# odds_home_value = odds.get(row)
 
 					if row in away:
-						odds_away_name = row
-						odds_away_value = odds.get(row, 0)
-						
-				b = float(mtsp.get('mtsp')['base_spread']) / 100
-				h = float(odds_home_value)
-				a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-				instance.odds[odds_away_name] = a
-				instance.odds[odds_home_name] = odds_home_value
+						print("trace")
+						second_bst = home[away.index(row)]
+						h = odds.get(row)
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+						instance.odds[second_bst] = a
+						instance.odds[row] = h
+						# odds_away_name = row
+						# odds_away_value = odds.get(row, 0)
+
+				# b = float(mtsp.get('mtsp')['base_spread']) / 100
+				# h = float(odds_home_value)
+				# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+				# instance.odds[odds_away_name] = a
+				# instance.odds[odds_home_name] = odds_home_value
 			else:
 				for row in odds:
 					instance.odds[row] = odds.get(row)
