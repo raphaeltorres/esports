@@ -728,6 +728,9 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.accumulative_away_amount = validated_data.get('accumulative_away_amount', instance.accumulative_away_amount)
 		instance.status = validated_data.get('status', instance.status)
 		instance.handicap = validated_data.get('handicap', instance.handicap)
+		instance.interval = validated_data.get('interval', instance.interval)
+		instance.handicap_from = validated_data.get('handicap_from', instance.handicap_from)
+		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
 
 		audit_data = {
 			'event' : instance.event.id,
@@ -755,6 +758,9 @@ class OddsSerializer(serializers.ModelSerializer):
 			"id": obj.id,
 			"odds": obj.odds,
 			"event_id": obj.event.id,
+			"bet_type_id": obj.bet_type.id,
+			"handicap_from": obj.handicap_from,
+			"handicap_to": obj.handicap_to,
 			"event_name": obj.event.name,
 			"market_option" : obj.market_option,
 			"lock_bets": obj.lock_bets,
