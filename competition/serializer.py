@@ -800,6 +800,13 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				   'result_status',
 				   'settlement_status'
 				 )
+
+	def validate(self, data):
+		if not data.get('event'):
+			raise serializers.ValidationError({'event': 'This field is required. Please provide event ID.'})
+
+		return data
+
 		
 
 	def create(self, data):
@@ -809,113 +816,111 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		data_settlement_status = data.get('settlement_status')
 		data["event_id"] = data_event_id
 
+		rp = None
 		try:
-			print("UPDATELANG")
-			# update
 			rp = ResultProcessing.objects.get(event=data_event_id)
+		except:
+			pass
+
+		if rp:
+			print("UPDATELANG")
 			rp_event_id = rp.event.id
 			rp_result = rp.result
 			rp_result_status = rp.result_status
 			rp_settlement_status = rp.settlement_status
 
-			for row in data_result:
-				odds_id = row.get('odds_id')
-				market_type_name = row.get('market_type_name')
-				game_market_name = row.get('game_market_name')
-				result_type = row.get('result_type')
-				value = row.get('value')
 
-				if not any(d.get('odds_id', None) == odds_id for d in rp.result):
-					rp.result.append({
-						"odds_id": odds_id,
-						# "market_type_name": market_type_name,
-						"game_market_name": game_market_name,
-						"result_type": result_type,
-						"value": value
-					})
-				else:
-					for i, j in enumerate(rp.result):
-						if j.get('odds_id') == odds_id:
-							rp.result[i]['result_type'] = result_type
-							rp.result[i]['game_market_name'] = game_market_name
-							rp.result[i]['value'] = value
+			if data_result:
+				for row in data_result:
+					odds_id = row.get('odds_id')
+					market_type_name = row.get('market_type_name')
+					game_market_name = row.get('game_market_name')
+					result_type = row.get('result_type')
+					value = row.get('value')
 
-				# if not any(d.get('market_type_name', None) == market_type_name for d in rp.result):
-				# 	rp.result.append({
-				# 		"odds_id": odds_id,
-				# 		"market_type_name": market_type_name,
-				# 		"result_type": result_type,
-				# 		"value": value
-				# 	})
-				# else:
-				# 	for i, j in enumerate(rp.result):
-				# 		if j.get('market_type_name') == market_type_name:
-				# 			rp.result[i]['result_type'] = result_type
-				# 			rp.result[i]['value'] = value
+					if not any(d.get('odds_id', None) == odds_id for d in rp.result):
+						rp.result.append({
+							"odds_id": odds_id,
+							# "market_type_name": market_type_name,
+							"game_market_name": game_market_name,
+							"result_type": result_type,
+							"value": value
+						})
+					else:
+						for i, j in enumerate(rp.result):
+							if j.get('odds_id') == odds_id:
+								rp.result[i]['result_type'] = result_type
+								rp.result[i]['game_market_name'] = game_market_name
+								rp.result[i]['value'] = value
 
+			# Check if all market has values. If all markets has result, then settlement_status can be changed to process
+			can_settle = True
+			for row in rp_result:
+				if not row.get('value'):
+					can_settle = False
+					break
+
+			if data_settlement_status == 'Processed' and can_settle == False:
+				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
+			
 			rp.result_status = data.get('result_status', rp.result_status)
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
-		except:
+		else:
 			print("CREATELANG")
-			odds = Odds.objects.filter(event=data.get('event').id)
-			for row in odds:
-				odds_id = row.id
-				status = row.status
-				market_type_name = row.market_type_name
-				# market_type_name = row.market_type.name
-				game_market_name = row.game_market_name
-				# print("game_market_name: {}".format(game_market_name))
-				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
-
-				if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
-					# print("CREATEIF: {}".format(odds_id))
+			try:
+				odds = Odds.objects.filter(event=data.get('event').id)
+				can_settle = True
+				
+				for row in odds:
+					odds_id = row.id
+					status = row.status
+					market_type_name = row.market_type_name
+					# market_type_name = row.market_type.name
+					game_market_name = row.game_market_name
+					# print("game_market_name: {}".format(game_market_name))
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 					# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
-					data.get('result').append({
-						"odds_id": odds_id,
-						# "market_type_name": row.market_type.name,
-						"game_market_name": game_market_name,
-						"result_type": result_type,
-						"value": ""
-					})
-				else:
-					# print("CREATEELSE: {}".format(odds_id))
-					# print(data_result)
-					for i, j in enumerate(data_result):
-						if j.get('odds_id') == odds_id:
-						# 	rp.result[i]['result_type'] = result_type
-						# 	rp.result[i]['value'] = value
-							result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
-							data_result[i]['game_market_name'] = game_market_name
-							data_result[i]['value'] = j.get('value')
-							# data.get('result').append({
-							# 	"odds_id": odds_id,
-							# 	# "market_type_name": row.market_type.name,
-							# 	"game_market_name": game_market_name,
-							# 	"result_type": result_type,
-							# 	"value": j.get("value")
-							# })
 
-				# if not any(d.get('market_type_name', None) == market_type_name for d in data.get('result')):
-				# 	result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
-				# 	data.get('result').append({
-				# 		"odds_id": row.id,
-				# 		"market_type_name": row.market_type.name,
-				# 		"result_type": result_type,
-				# 		"value": ""
-				# 	})
+					if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
+						# print("CREATEIF: {}".format(odds_id))
+						result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
+						# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
+						data.get('result').append({
+							"odds_id": odds_id,
+							# "market_type_name": row.market_type.name,
+							"game_market_name": game_market_name,
+							"result_type": result_type,
+							"value": ""
+						})
+						can_settle = False
+					else:
+						# print("CREATEELSE: {}".format(odds_id))
+						# print(data_result)
+						for i, j in enumerate(data_result):
+							if j.get('odds_id') == odds_id:
+								result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
+								data_result[i]['game_market_name'] = game_market_name
+								data_result[i]['value'] = j.get('value')
+				
+				for i, j in enumerate(data.get('result')):
+					if j.get('result_type') == 'Proposition':
+						data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+						# data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 
-				# else:
-			
-			for i, j in enumerate(data.get('result')):
-				if j.get('result_type') == 'Proposition':
-					data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
-					# data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.filter(selected=True)]})
+				
+				for row in data.get('result'):
+					if not row.get('value'):
+						can_settle = False
+						break
 
-			rp = ResultProcessing.objects.create(**data)
-		
+				if data_settlement_status == 'Processed' and can_settle == False:
+					raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
+
+				rp = ResultProcessing.objects.create(**data)
+			except:
+				raise serializers.ValidationError({'error_message': 'No event found.'})
+
 		return rp
 
 
