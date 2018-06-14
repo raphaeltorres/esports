@@ -930,6 +930,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			"event_id": obj.event.id,
 			"event_name": obj.event.name,
 			"event_date": obj.event.event_date,
+			"game_type_name": obj.event.competition.game_type.name,
+			"competition_name": obj.event.competition.name,
 			"result": obj.result,
 			"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
 			"settlement_status": obj.settlement_status
@@ -981,6 +983,8 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			"event_id": obj.id,
 			"event_name": obj.name,
 			"event_date": obj.event_date,
+			"game_type_name": obj.competition.game_type.name,
+			"competition_name": obj.competition.name,
 			"result_status": result_status,
 			"settlement_status": settlement_status,
 			"result": result_json

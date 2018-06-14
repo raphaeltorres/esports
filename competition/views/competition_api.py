@@ -112,6 +112,26 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     queryset = Event.objects.all().order_by('id')
     filter_class = ResultProcessFilter
 
+    def list(self, request):
+        game_type_id = request.query_params.get('game_type_id')
+        competition_id = request.query_params.get('competition_id')
+        event_id = request.query_params.get('event_id')
+
+        queryset = Event.objects.all().order_by('id')
+
+        if event_id:
+            queryset = queryset.filter(id=event_id)
+
+        if game_type_id:
+            queryset = queryset.filter(competition__game_type__id=game_type_id)
+
+        if competition_id:
+            queryset = queryset.filter(competition__id=competition_id)
+        
+
+        serializer = ListResultProcessingSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     def create(self, request):
         response = {}
         serializer = ResultProcessingSerializer(data=request.data, context={'request': request})
