@@ -43,7 +43,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		partner_id = request.query_params.get('partner_id')
 		member_code = request.query_params.get('member_code')
 		bet_id = request.query_params.get('bet_id')
-		# game_type_id = request.query_params.get('game_type_id')
+		game_type_id = request.query_params.get('game_type_id')
 
 		queryset = Bets.objects.all()
 
@@ -60,6 +60,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
 		if bet_id:
 			queryset = queryset.filter(bet_id=bet_id)
+
+		if game_type_id:
+			queryset = queryset.filter(odds_id__event__competition__game_type__id=game_type_id)
 		
 
 		serializer = WagerEnquirySerializer(queryset, many=True)
