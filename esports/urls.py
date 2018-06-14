@@ -25,6 +25,7 @@ from market.views import market, market_api
 from role import views as role
 from partner import views as partner
 from report import views as report
+from transaction import views as transaction
 from django.conf.urls import url
 from rest_framework import routers
 
@@ -67,6 +68,8 @@ router.register(r'result-processing', competition_api.ResultProcessingViewSet,'r
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
 router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
+router.register(r'transaction', transaction.TransactionViewSet,'transaction')
+router.register(r'balance', transaction.BalanceViewSet,'balance')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

@@ -11,6 +11,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
+from partner.filters import PartnerAccountFilter
 from .serializer import *
 from report.serializer import WagerEnquirySerializer
 from .models import *
@@ -32,6 +33,7 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     """
     model = PartnerAccount
     permission_classes = [IsAuthenticated, IsAdminUser,]
+    filter_class = PartnerAccountFilter
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 

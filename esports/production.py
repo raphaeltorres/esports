@@ -58,7 +58,8 @@ INSTALLED_APPS = [
     'market',
     'partner',
     'report',
-    'role'
+    'role',
+    'transaction'
 ]
 
 MIDDLEWARE = [
