@@ -572,6 +572,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'odds', 
 				   'event', 
 				   'game_market_profile', 
+				   'game_market_name', 
 				   # 'market_type', #market expansion
 
 				   'bet_type', 
@@ -745,6 +746,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.interval = validated_data.get('interval', instance.interval)
 		instance.handicap_from = validated_data.get('handicap_from', instance.handicap_from)
 		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
+		instance.game_market_name = validated_data.get('game_market_name', instance.game_market_name)
 
 		audit_data = {
 			'event' : instance.event.id,
@@ -776,6 +778,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
 			"event_name": obj.event.name,
+			"game_market_name": obj.game_market_name,
 			"market_option" : obj.market_option,
 			"lock_bets": obj.lock_bets,
 			"total_bets_home": obj.total_bets_home,
@@ -819,10 +822,12 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				odds_id = row.get('odds_id')
 				market_type_name = row.get('market_type_name')
 				game_market_name = row.get('game_market_name')
+				print(game_market_name)
 				result_type = row.get('result_type')
 				value = row.get('value')
 
 				if not any(d.get('odds_id', None) == odds_id for d in rp.result):
+					print("trace1")
 					rp.result.append({
 						"odds_id": odds_id,
 						# "market_type_name": market_type_name,
@@ -831,6 +836,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						"value": value
 					})
 				else:
+					print("trace2")
 					for i, j in enumerate(rp.result):
 						if j.get('odds_id') == odds_id:
 							rp.result[i]['result_type'] = result_type
@@ -861,19 +867,38 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				market_type_name = row.market_type_name
 				# market_type_name = row.market_type.name
 				game_market_name = row.game_market_name
+				print("game_market_name: {}".format(game_market_name))
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
 				if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
+					print("CREATEIF: {}".format(odds_id))
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 					# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 					data.get('result').append({
-						"odds_id": row.id,
+						"odds_id": odds_id,
 						# "market_type_name": row.market_type.name,
-						"game_market_name": row.game_market_name,
+						"game_market_name": game_market_name,
 						"result_type": result_type,
 						"value": ""
 					})
+				else:
+					print("CREATEELSE: {}".format(odds_id))
+					print(data_result)
+					for i, j in enumerate(data_result):
+						if j.get('odds_id') == odds_id:
+						# 	rp.result[i]['result_type'] = result_type
+						# 	rp.result[i]['value'] = value
+							result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
+							data_result[i]['game_market_name'] = game_market_name
+							data_result[i]['value'] = j.get('value')
+							# data.get('result').append({
+							# 	"odds_id": odds_id,
+							# 	# "market_type_name": row.market_type.name,
+							# 	"game_market_name": game_market_name,
+							# 	"result_type": result_type,
+							# 	"value": j.get("value")
+							# })
 
 				# if not any(d.get('market_type_name', None) == market_type_name for d in data.get('result')):
 				# 	result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
