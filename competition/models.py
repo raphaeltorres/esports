@@ -32,7 +32,8 @@ ODDS_STATUS_OPTION = (
     ('open','open'),
     ('pause','pause'),
     ('closed','closed'),
-    ('keep','keep')
+    ('keep','keep'),
+    ('resulting','resulting')
 )
 
 MARKET_OPTIONS = (
