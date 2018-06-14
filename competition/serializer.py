@@ -699,16 +699,17 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_home_name = ''
 			odds_away_name = ''
 
-			for row in instance.odds:
-				if row in home:
-					odds_home_name = row
-					odds_home_value = odds.get(row)
-
-				if row in away:
-					odds_away_name = row
-					odds_away_value = odds.get(row, 0)
-
 			if spread == 'with_spread':
+
+				for row in instance.odds:
+					if row in home:
+						odds_home_name = row
+						odds_home_value = odds.get(row)
+
+					if row in away:
+						odds_away_name = row
+						odds_away_value = odds.get(row, 0)
+						
 				b = float(mtsp.get('mtsp')['base_spread']) / 100
 				h = float(odds_home_value)
 				a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
