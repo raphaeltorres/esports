@@ -167,8 +167,8 @@ class BetSerializer(serializers.ModelSerializer):
 	odds = serializers.FloatField(required=True)
 	bet_amount = serializers.FloatField(required=True)
 	status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
-	# bet_selection_type = serializers.ChoiceField(required=True, 
-	# 	choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+	bet_selection_type = serializers.ChoiceField(required=True, 
+		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
 	class Meta:
 		model = Bets
