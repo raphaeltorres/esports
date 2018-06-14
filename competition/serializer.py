@@ -311,8 +311,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	odds_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)
 	bet_amount = serializers.IntegerField(required=True)
-	# participant_type = serializers.ChoiceField(required=True, 
-	# 	choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+	participant_type = serializers.ChoiceField(required=True, 
+		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
 	def to_internal_value(self, data):
 		odds_id = data.get('odds_id')
