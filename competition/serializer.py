@@ -932,7 +932,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
-				if row.status == "closed":
+				if row.status == "resulting":
 					x = {
 						"odds_id": odds_id,
 						# "market_type_name": market_type_name,
