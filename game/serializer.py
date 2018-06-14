@@ -105,22 +105,25 @@ class GameProfileSerializer(serializers.ModelSerializer):
 
 			for row in game_profile_market:
 				if 'id' in row:
-					game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
+					
+					try:
+						game_market_prof = GameProfileMarket.objects.get(pk=row['id'])
+						game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
+						game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
+						game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
+						game_market_prof.selected = row.get('selected', game_market_prof.selected)
 
-					game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
-					game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
-					game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
-					game_market_prof.selected = row.get('selected', game_market_prof.selected)
+						if game_market_prof.changes():
+							changes = game_market_prof.changes()
+							for row in changes:
+								field_name = row
+								old_value = changes[row][0]
+								new_value = changes[row][1]
+								AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
-					if game_market_prof.changes():
-						changes = game_market_prof.changes()
-						for row in changes:
-							field_name = row
-							old_value = changes[row][0]
-							new_value = changes[row][1]
-							AuditChanges.data_changes(audit, field_name, old_value, new_value)
-
-					game_market_prof.save()
+						game_market_prof.save()
+					except ObjectDoesNotExist:
+						pass
 				else:
 					GameProfileMarket.objects.create(game_profile=instance, **row)
 
