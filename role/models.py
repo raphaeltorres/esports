@@ -7,7 +7,7 @@ from django_currentuser.db.models import CurrentUserField
 
 class AuditLogs(models.Model):
 	id = models.AutoField(primary_key=True)
-	activity = models.CharField(blank=True, help_text='Action of the logs.', max_length=50, null=True)
+	activity = models.CharField(blank=True, help_text='Action of the logs.', max_length=200, null=True)
 	activity_type = models.CharField(blank=True, help_text='Action of the logs.', max_length=50, null=True)
 	activity_data = JSONField(default=dict, blank=True, null=True, help_text="Data")
 	user = CurrentUserField()
