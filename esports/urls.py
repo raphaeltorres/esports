@@ -74,7 +74,7 @@ router.register(r'balance', transaction.BalanceViewSet,'balance')
 
 router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features')
 router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')
-router.register(r'game-client/live-event', gcapi.LiveEventViewSet,'gc-live-event')
+router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
 
