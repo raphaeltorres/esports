@@ -39,7 +39,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     queryset = Event.objects.filter(
     	status=True,
     	odds_event__status="open",
-    	odds_event__market_option="match").order_by('event_date')
+    	odds_event__market_option="match").order_by('event_date').distinct()
 
 class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
