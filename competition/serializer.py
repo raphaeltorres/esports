@@ -119,8 +119,6 @@ class EventSerializer(serializers.ModelSerializer):
 		num_maps = event.competition.game_profile.num_maps
 		round_maps = game_profile.filter(market_option='round')
 
-		# for g in game_profile:
-		# 	print(g.market_type.bet_type.category)
 		if round_maps.count() > 0 and num_maps > 0:
 			i = 1
 			for i in range(i, num_maps + 1):
@@ -133,14 +131,16 @@ class EventSerializer(serializers.ModelSerializer):
 
 					odds  = {
 						'event' : event,
-						'game_market_profile' : rm, 
-						# 'market_type' : rm.market_type,
+						'game_market_profile' : rm,
 						'bet_type': rm.market_type.bet_type,
 						'game_market_name' : 'MAP {} {}'.format(i, rm.game_market_name),
 						'market_type_name' : rm.market_type.name,
 						'market_type_short_name' : rm.market_type.short_name,
 						'market_option': rm.market_option,
 						'order_number': rm.order_number,
+						'interval' : rm.market_type.interval,
+						'handicap_from' : rm.market_type.handicap_from,
+						'handicap_to' : rm.market_type.handicap_to,
 						'lock_bets' : True,
 						'odds' : rm_data
 					}
@@ -158,9 +158,11 @@ class EventSerializer(serializers.ModelSerializer):
 				'game_market_profile' : row,
 				'odds' : odd_data,
 				'bet_type' : row.market_type.bet_type,
-				# 'market_type' : row.market_type,
 				'game_market_name' : row.game_market_name,
 				'market_option': row.market_option,
+				'interval' : row.market_type.interval,
+				'handicap_from' : row.market_type.handicap_from,
+				'handicap_to' : row.market_type.handicap_to,
 				'order_number': row.order_number
 			}
 
@@ -807,8 +809,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 		return data
 
-		
-
 	def create(self, data):
 		data_event_id = data.get('event').id
 		data_result = data.get('result')
@@ -828,7 +828,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			rp_result = rp.result
 			rp_result_status = rp.result_status
 			rp_settlement_status = rp.settlement_status
-
 
 			if data_result:
 				for row in data_result:

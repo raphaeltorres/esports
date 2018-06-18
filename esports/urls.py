@@ -13,10 +13,12 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf.urls import url
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import path, include
+from rest_framework import routers
 from game.views import game, game_api
 from competition.views import participant, competition, event, competition_api
 from bet.views import bet, bet_api
@@ -26,8 +28,7 @@ from role import views as role
 from partner import views as partner
 from report import views as report
 from transaction import views as transaction
-from django.conf.urls import url
-from rest_framework import routers
+from gcapi import views as gcapi
 
 class OptionalSlashRouter(routers.DefaultRouter):
 
@@ -70,6 +71,12 @@ router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
 router.register(r'transaction', transaction.TransactionViewSet,'transaction')
 router.register(r'balance', transaction.BalanceViewSet,'balance')
+
+router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features')
+router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')
+router.register(r'game-client/live-event', gcapi.LiveEventViewSet,'gc-live-event')
+router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
+router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

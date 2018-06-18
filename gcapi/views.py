@@ -1,0 +1,56 @@
+from django.shortcuts import render
+from django.contrib.auth import authenticate
+from rest_framework import filters
+from rest_framework import viewsets, mixins, filters, status
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from rest_framework.decorators import detail_route, list_route
+from rest_framework.exceptions import ParseError
+from rest_framework.parsers import JSONParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.http import Http404
+from game.models import GameType
+from competition.models import Event, Odds
+from .serializer import *
+
+class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = FeautedEventSerializer
+    queryset = Event.objects.filter(
+    	status=True,
+    	odds_event__status__in=["new", "open"],
+    	odds_event__market_option="match").order_by('event_date').distinct()
+
+class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = UpcomingEventSerializer
+    queryset = Event.objects.filter(status=True).order_by('event_date')
+
+class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = UpcomingEventSerializer
+    queryset = Event.objects.filter(
+    	status=True,
+    	odds_event__status="open",
+    	odds_event__market_option="match").order_by('event_date')
+
+class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = EventSerializer
+    queryset = Event.objects.all().order_by('event_date')
+
+class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = GameType
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = ListGameSerializer
+    queryset = GameType.objects.all().order_by('id')

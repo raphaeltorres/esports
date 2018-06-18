@@ -111,6 +111,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 		handicap = False
 
 		if obj.bet_type.allow_handicap:
+			# print(obj.bet_type)
 			handicap_from = obj.handicap_from
 			handicap_to = obj.handicap_to
 
@@ -120,9 +121,6 @@ class MarketOddSerializer(serializers.ModelSerializer):
 				interval = float(obj.interval)
 
 				handicap = list(self.frange(hf, ht, interval))
-				print(hf)
-				print(ht)
-				print(handicap)
 				if handicap[-1] < ht:
 					handicap.append(ht)
 			except:
