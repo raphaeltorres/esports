@@ -77,6 +77,7 @@ router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-up
 router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
+router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-member-current')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

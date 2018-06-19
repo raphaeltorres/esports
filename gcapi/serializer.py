@@ -1,7 +1,9 @@
 from rest_framework import serializers
 from game.models import GameType
 from competition.models import Event
+from partner.models import *
 from django.conf import settings
+from django.db.models import Sum
 
 class FeautedEventSerializer(serializers.ModelSerializer):
 
@@ -127,7 +129,7 @@ class ListGameSerializer(serializers.ModelSerializer):
 		num_event = 0
 
 		for row in competitions:
-			events = row.event_set.all().order_by('event_date')
+			events = row.event_set.allGameType().order_by('event_date')
 
 			for event in events:
 				serializer = EventSerializer(event)
@@ -184,4 +186,36 @@ class GameSerializer(serializers.ModelSerializer):
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'competition' : competition_data
+		}
+
+class MemberSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerAccount
+		fields = ('id','member_code',)
+
+	def to_representation(self, obj):
+		balance = obj.balance_partner_account.all().values(
+			'member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+
+		bets = []
+
+		member_bets = obj.account_bets.filter(status="confirmed").order_by('date_created')
+
+		for bet in member_bets:
+			bets.append({
+				'bet_id' : bet.bet_id.hashid,
+				'event_name' : bet.odds_id.event.name,
+				'competition_name' : bet.odds_id.event.competition.name,
+				'game_market_name' : bet.odds_id.game_market_name,
+				'bet_selection' : bet.bet_selection_type,
+				'odds' : bet.odds,
+				'stake' : bet.bet_amount,
+				'status' : bet.status
+
+			})
+		
+		return {
+			'member_balance' : balance[0]['balances'] if balance else float(0.0),
+			'member_bets' : bets
 		}

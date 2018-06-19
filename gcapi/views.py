@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from game.models import GameType
 from competition.models import Event, Odds
+from partner.models import *
 from .serializer import *
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -54,3 +55,10 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ListGameSerializer
     queryset = GameType.objects.all().order_by('id')
+
+class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = PartnerAccount
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MemberSerializer
+    queryset = PartnerAccount.objects.all().order_by('id')
