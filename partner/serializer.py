@@ -62,10 +62,12 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						home, away = result.split(':', 1)
 						winner = ''
 						
-						if home < away:
+						if home > away:
 							winner = selection[0]
-						elif away < home:
+						elif home < away:
 							winner = selection[1]
+						else:
+							winner = "draw"
 
 						if bt.bet_selection_type == winner:
 							settlement.result = 'win'

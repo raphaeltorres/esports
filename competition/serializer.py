@@ -789,7 +789,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			"accumulative_home_amount": obj.accumulative_home_amount,
 			"accumulative_away_amount": obj.accumulative_away_amount,
 			'status' : obj.status,
-			'handicap' : obj.handicap
+			'handicap' : obj.handicap,
+			'bet_selection_won' : obj.bet_selection_won
 		}
 
 
@@ -836,6 +837,11 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					game_market_name = row.get('game_market_name')
 					result_type = row.get('result_type')
 					value = row.get('value')
+					# selection = row.get('selection')
+					winner = ''
+								
+					odds = Odds.objects.get(pk=odds_id)
+					selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
 
 					if not any(d.get('odds_id', None) == odds_id for d in rp.result):
 						rp.result.append({
@@ -851,6 +857,25 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								rp.result[i]['result_type'] = result_type
 								rp.result[i]['game_market_name'] = game_market_name
 								rp.result[i]['value'] = value
+
+					if result_type == 'Scoreline':
+						home, away = value.split(':', 1)
+			
+						if home > away:
+							winner = selection[0]
+						elif home < away:
+							winner = selection[1]
+						else:
+							winner = "draw"
+
+
+					elif result_type == 'Proposition':
+						winner = value
+
+					
+					odds.bet_selection_won = winner
+					odds.save()
+
 
 			# Check if all market has values. If all markets has result, then settlement_status can be changed to process
 			can_settle = True
@@ -877,14 +902,10 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					market_type_name = row.market_type_name
 					# market_type_name = row.market_type.name
 					game_market_name = row.game_market_name
-					# print("game_market_name: {}".format(game_market_name))
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-					# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
 					if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
-						# print("CREATEIF: {}".format(odds_id))
 						result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-						# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 						data.get('result').append({
 							"odds_id": odds_id,
 							# "market_type_name": row.market_type.name,
@@ -894,18 +915,36 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						})
 						can_settle = False
 					else:
-						# print("CREATEELSE: {}".format(odds_id))
-						# print(data_result)
 						for i, j in enumerate(data_result):
 							if j.get('odds_id') == odds_id:
-								result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
+								value = j.get('value')
+								selection = j.get('selection')
+								winner = ''
+								# result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
+								if j.get('result_type') == 'S':
+									result_type = 'Scoreline'
+									home, away = value.split(':', 1)
+						
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
+
+								elif j.get('result_type') == 'P':
+									result_type = 'Proposition'
+									winner = value
+
+								row.bet_selection_won = winner
+								row.save()
+
 								data_result[i]['game_market_name'] = game_market_name
-								data_result[i]['value'] = j.get('value')
+								data_result[i]['value'] = value
 				
 				for i, j in enumerate(data.get('result')):
 					if j.get('result_type') == 'Proposition':
 						data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
-						# data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.market_type.bet_type.bet_selection_type.filter(selected=True)]})
 
 				
 				for row in data.get('result'):
