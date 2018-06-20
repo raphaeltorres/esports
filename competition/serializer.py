@@ -855,7 +855,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 							if j.get('odds_id') == odds_id:
 								rp.result[i]['result_type'] = result_type
 								# rp.result[i]['game_market_name'] = game_market_name
-								rp.result[i]['game_market_name'] = odds.game_market_name
+								rp.result[i]['game_market_name'] = odds.game_market_name if odds.game_market_name else odds.market_type_name
 								rp.result[i]['value'] = value
 
 					if result_type == 'Scoreline':
