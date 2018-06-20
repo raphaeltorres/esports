@@ -846,7 +846,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					if not any(d.get('odds_id', None) == odds_id for d in rp.result):
 						rp.result.append({
 							"odds_id": odds_id,
-							# "market_type_name": market_type_name,
 							"game_market_name": game_market_name,
 							"result_type": result_type,
 							"value": value
@@ -855,7 +854,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						for i, j in enumerate(rp.result):
 							if j.get('odds_id') == odds_id:
 								rp.result[i]['result_type'] = result_type
-								rp.result[i]['game_market_name'] = game_market_name
+								# rp.result[i]['game_market_name'] = game_market_name
+								rp.result[i]['game_market_name'] = odds.game_market_name
 								rp.result[i]['value'] = value
 
 					if result_type == 'Scoreline':
