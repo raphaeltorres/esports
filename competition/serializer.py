@@ -996,7 +996,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				odds_id = row.id
 				market_type_name = row.market_type_name
 				# market_type_name = row.market_type.name
-				game_market_name = row.game_market_name if row.game_market_name else row.market_type_name
+				game_market_name = row.market_type_name
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
