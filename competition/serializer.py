@@ -842,6 +842,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								
 					odds = Odds.objects.get(pk=odds_id)
 					selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
+					allow_handicap = odds.bet_type.allow_handicap
+					handicap_value = float(odds.handicap) if odds.handicap is not 'NA' and odds.handicap is not None else False
 
 					if not any(d.get('odds_id', None) == odds_id for d in rp.result):
 						rp.result.append({
@@ -860,13 +862,38 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 					if result_type == 'Scoreline':
 						home, away = value.split(':', 1)
-			
-						if home > away:
-							winner = selection[0]
-						elif home < away:
-							winner = selection[1]
+						home = float(home)
+						away = float(away)
+
+						if allow_handicap and handicap_value:
+							if 'over' in selection:
+								print("over under flow")
+								if (home+away) > handicap_value:
+									winner = selection[0]
+								elif (home+away) < handicap_value:
+									winner = selection[1]
+
+							elif 'home' in selection:
+								print("Asian Handicap Flow")
+								if handicap_value < 0:
+									home = home + (handicap_value)
+								elif handicap_value > 0:
+									away = away + (handicap_value)
+
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
 						else:
-							winner = "draw"
+			
+							if home > away:
+								winner = selection[0]
+							elif home < away:
+								winner = selection[1]
+							else:
+								winner = "draw"
 
 
 					elif result_type == 'Proposition':
@@ -902,6 +929,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					market_type_name = row.market_type_name
 					# market_type_name = row.market_type.name
 					game_market_name = row.game_market_name
+					allow_handicap = row.bet_type.allow_handicap
+					handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
+
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 
 					if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
@@ -924,13 +954,38 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								if j.get('result_type') == 'S':
 									result_type = 'Scoreline'
 									home, away = value.split(':', 1)
-						
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
+									home = float(home)
+									away = float(away)
+
+									if allow_handicap and handicap_value:
+										if 'over' in selection:
+											print("over under flow")
+											if (home+away) > handicap_value:
+												winner = selection[0]
+											elif (home+away) < handicap_value:
+												winner = selection[1]
+
+										elif 'home' in selection:
+											print("Asian Handicap Flow")
+											if handicap_value < 0:
+												home = home + (handicap_value)
+											elif handicap_value > 0:
+												away = away + (handicap_value)
+
+											if home > away:
+												winner = selection[0]
+											elif home < away:
+												winner = selection[1]
+											else:
+												winner = "draw"
 									else:
-										winner = "draw"
+						
+										if home > away:
+											winner = selection[0]
+										elif home < away:
+											winner = selection[1]
+										else:
+											winner = "draw"
 
 								elif j.get('result_type') == 'P':
 									result_type = 'Proposition'

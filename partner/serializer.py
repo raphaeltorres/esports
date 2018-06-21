@@ -47,6 +47,11 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 
 		if instance.settlement_status == 'Opened':
+			result_empty = [ True for x in instance.result if x.get("value") == ""]
+
+			if True in result_empty:
+				raise serializers.ValidationError({'error_message': 'Cannot process settlement. Some values does not have a result.'})
+
 			for row in instance.result:
 				result = row.get('value')
 						
@@ -54,20 +59,46 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'), status='confirmed')
 
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
+				allow_handicap = odd.bet_type.allow_handicap
+				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
 				for bt in bet_odds:
 					settlement = BetSettlement()
 
 					if row.get('result_type') == 'Scoreline':
 						home, away = result.split(':', 1)
+						home = float(home)
+						away = float(away)
 						winner = ''
-						
-						if home > away:
-							winner = selection[0]
-						elif home < away:
-							winner = selection[1]
+
+						if allow_handicap and handicap_value:
+							if 'over' in selection:
+								print("over under flow")
+								if (home+away) > handicap_value:
+									winner = selection[0]
+								elif (home+away) < handicap_value:
+									winner = selection[1]
+
+							elif 'home' in selection:
+								print("Asian Handicap Flow")
+								if handicap_value < 0:
+									home = home + (handicap_value)
+								elif handicap_value > 0:
+									away = away + (handicap_value)
+
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
 						else:
-							winner = "draw"
+							if home > away:
+								winner = selection[0]
+							elif home < away:
+								winner = selection[1]
+							else:
+								winner = "draw"
 
 						if bt.bet_selection_type == winner:
 							settlement.result = 'win'
