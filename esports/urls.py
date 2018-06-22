@@ -76,6 +76,7 @@ router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features
 router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')
 router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
+router.register(r'game-client/result', gcapi.ResultEventViewSet,'gc-result')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
 router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-member-current')
 

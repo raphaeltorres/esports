@@ -49,6 +49,13 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     serializer_class = EventSerializer
     queryset = Event.objects.all().order_by('event_date')
 
+class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = ResultEventSerializer
+    queryset = Event.objects.all().order_by('event_date')
+
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType

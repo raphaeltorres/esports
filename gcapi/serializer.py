@@ -109,6 +109,96 @@ class EventSerializer(serializers.ModelSerializer):
 
 		return event_data
 
+class ResultEventSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Event
+		fields = ('id','name',)
+
+	def to_representation(self, obj):
+		event_odds = obj.odds_event.all()
+		results = obj.resultprocessing_event.all().values().first()
+		
+		event_data = {
+			'event_id' : obj.id,
+			'event_name' : obj.name,
+			'event_date' : obj.event_date,
+			'competition_id' : obj.competition.id,
+			'competition_name' : obj.competition.name,
+			'participant_home' : obj.home_participant.name,
+			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_away' : obj.away_participant.name,
+			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'odds' : []
+		}
+
+		for odds in event_odds:
+			selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
+
+			odds_data = {
+				'odds_id' : odds.id,
+				'market_option' : odds.market_option,
+				'game_market_name' : odds.game_market_name,
+				'market_name' : odds.bet_type.name if odds.bet_type else odds.market_type_name,
+				'lock_bets' : odds.lock_bets,
+				'handicap' : odds.handicap,
+				'status' : odds.status,
+				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
+				'selection_option' : odds.odds,
+				'result' : {}
+			}
+
+			if results:
+				odds_id = [row["odds_id"]for row in results['result']]
+				if odds.id in odds_id:
+					odds_result = next(item for item in results['result'] if item["odds_id"] == odds.id)
+
+					if odds_result['value'] != "":
+						allow_handicap = odds.bet_type.allow_handicap
+						handicap_value = float(odds.handicap) if odds.handicap is not 'NA' and odds.handicap is not None else False
+
+						if odds_result['result_type'] == 'Proposition':
+							odds_data['result'].update({'winner' : odds_result['value']})
+						
+						elif odds_result['result_type'] == 'Scoreline':
+							home, away = odds_result['value'].split(':', 1)
+							home = float(home)
+							away = float(away)
+							winner = ''
+
+							if allow_handicap and handicap_value:
+								if 'over' in selection:
+									if (home+away) > handicap_value:
+										winner = selection[0]
+									elif (home+away) < handicap_value:
+										winner = selection[1]
+								elif 'home' in selection:
+									if handicap_value < 0:
+										home = home + (handicap_value)
+									elif handicap_value > 0:
+										away = away + (handicap_value)
+
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
+							else:
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
+							
+							scoreline = odds_result['value'].split(':', 1)
+							odds_data['result'].update({ selection[i]: int(scoreline[i]) for i in range(0, len(selection))})
+							odds_data['result'].update({'winner' : winner})
+
+			event_data['odds'].append(odds_data)		
+
+		return event_data
 
 class ListGameSerializer(serializers.ModelSerializer):
 
