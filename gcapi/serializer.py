@@ -281,6 +281,7 @@ class GameSerializer(serializers.ModelSerializer):
 
 		for row in competitions:
 			events = row.event_set.all().order_by('event_date')
+			events_data = []
 			
 			for event in events:
 				winner_odds = event.odds_event.filter(market_option="match").first()
