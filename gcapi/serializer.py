@@ -282,12 +282,14 @@ class GameSerializer(serializers.ModelSerializer):
 		for row in competitions:
 			events = row.event_set.all().order_by('event_date')
 			events_data = []
-			
+
 			for event in events:
 				winner_odds = event.odds_event.filter(market_option="match").first()
 				odds = {
 					'event_id' : event.id,
 					'event_name' : event.name,
+					'event_date' : event.event_date,
+					'event_closed_date' : event.event_closed_date,
 					'game_market_name' : winner_odds.bet_type.name,
 					'home' : event.home_participant.name,
 					'home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
