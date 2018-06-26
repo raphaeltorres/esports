@@ -250,21 +250,21 @@ class ListGameSerializer(serializers.ModelSerializer):
 			'game_type_name' : obj.name
 		}
 
-		# events_data = []
+		events_data = []
 
-		# competitions = obj.competition_game_type.all().order_by('start_date')
-		# num_event = 0
+		competitions = obj.competition_game_type.all().order_by('start_date')
+		num_event = 0
 
-		# for row in competitions:
-		# 	events = row.event_set.all().order_by('event_date')
+		for row in competitions:
+			events = row.event_set.all().order_by('event_date')
 
-		# 	for event in events:
-		# 		serializer = EventSerializer(event)
-		# 		events_data.append(serializer.data)
-		# 		num_event = num_event + 1
+			for event in events:
+				serializer = EventSerializer(event)
+				events_data.append(serializer.data)
+				num_event = num_event + 1
 
-		# game['events'] = events_data
-		# game['num_event'] = num_event
+		game['events'] = events_data
+		game['num_event'] = num_event
 
 		return game
 
