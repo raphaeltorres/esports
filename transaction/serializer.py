@@ -32,6 +32,9 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 		}
 
 class TransferStatusSerializer(serializers.ModelSerializer):
+	description = serializers.CharField(required=False)
+	currency = serializers.CharField(required=False)
+	amount = serializers.FloatField(required=False)
 
 	class Meta:
 		model = Transaction
