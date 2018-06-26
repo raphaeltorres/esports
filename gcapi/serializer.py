@@ -180,11 +180,8 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				'market_option' : odds.market_option,
 				'game_market_name' : odds.game_market_name,
 				'market_name' : odds.bet_type.name if odds.bet_type else odds.market_type_name,
-				'lock_bets' : odds.lock_bets,
 				'handicap' : odds.handicap,
-				'status' : odds.status,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
-				'selection_option' : odds.odds,
 				'result' : {}
 			}
 
