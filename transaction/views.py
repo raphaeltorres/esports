@@ -17,7 +17,7 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     queryset = Transaction.objects.all()
 
 
-class BalanceViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all of balance
     """
@@ -33,7 +33,7 @@ class BalanceViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     		'member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
 
     	if member_id:
-    		queryset = queryset.filter(member__member_code=member_id)
+            queryset = queryset.filter(member__member_code=member_id)
     
     	serializer = BalanceSerializer(queryset, many=True)
     	return Response(serializer.data, status=status.HTTP_200_OK)
