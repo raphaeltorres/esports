@@ -3,9 +3,62 @@ from rest_framework import viewsets, mixins, filters, status
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.exceptions import ParseError
 from partner.models import PartnerAccount
 from .serializer import *
+from datetime import datetime
 
+class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all of transactions
+    """
+    model = Transaction
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = TransferSearchSerializer
+    queryset = Transaction.objects.all().order_by('-date_created')
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        partner = request.query_params.get('partner', False)
+        tstatus = request.query_params.get('status', False)
+        transaction_type = request.query_params.get('transaction_type', False)
+        start_date = request.query_params.get('date_from', False)
+        end_date = request.query_params.get('date_to', False)
+
+        queryset = Transaction.objects.all().order_by('-date_created')
+
+        if  start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(date_created__range=[start_date, end_date])
+
+        if transaction_type:
+            if transaction_type.lower() == 'in':
+                transaction_type = 'deposit'
+            elif transaction_type.lower() == 'out':
+                transaction_type = 'withdraw'
+
+            queryset = queryset.filter(transaction_type=transaction_type)
+
+        if partner:
+            queryset = queryset.filter(member__partner_account__id=partner)
+
+        serializer = TransferSearchSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -29,8 +82,7 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
     def list(self, request):
     	member_id = request.query_params.get('member', False)
     	# queryset = Balance.objects.filter(member=member_id).aggregate(Sum('balance'))
-    	queryset = Balance.objects.values(
-    		'member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+    	queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
 
     	if member_id:
             queryset = queryset.filter(member__member_code=member_id)

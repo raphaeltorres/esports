@@ -3,6 +3,34 @@ from django.db.models import Sum
 from .models import *
 
 
+class TransferSearchSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Transaction
+		fields = ('transaction_id',)
+
+	def to_representation(self, obj):
+		balance = sum([bal.balance for bal in Balance.objects.filter(member=obj.member, date_created__lte=obj.date_created).order_by('-date_created')])
+
+		if balance > 0:
+			final_balance = (balance + obj.amount) if obj.transaction_type == 'deposit' else (balance - obj.amount)
+		elif balance == 0:
+			final_balance = float(balance)
+
+		return {
+			'id' : obj.transaction_id,
+			'reference_no' : obj.internal_ref_no,
+			'partner_reference_no' : obj.reference_no,
+			'operator' : obj.member.partner_account.name,
+			'member_code' : obj.member.member_code,
+			'currency' : obj.currency,
+			'transaction_type' : 'IN' if obj.transaction_type == 'deposit' else 'OUT',
+			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
+			'amount' : obj.amount,
+			'status' : obj.status,
+			'balance' : final_balance
+		}
+
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
 	currency = serializers.CharField(required=False)
@@ -11,7 +39,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Transaction
 		fields = ('transaction_id', 'transaction_type', 'operator_id', 'member',
-					'description', 'currency', 'amount', 'reference_no', 'reference_no', 
+					'description', 'currency', 'amount', 'reference_no', 
 					'date_created', 'date_last_edited')
 
 	def validate(self, data):
@@ -65,17 +93,3 @@ class BalanceSerializer(serializers.Serializer):
 	operator = serializers.CharField(source="operator_id")
 	currency_id = serializers.CharField(source="currency")
 	balance = serializers.FloatField(source="balances")
-
-
-# class BalanceSerializer(serializers.ModelSerializer):
-# 	description = serializers.CharField(required=False)
-# 	currency = serializers.CharField(required=False)
-# 	balance = serializers.FloatField(required=True)
-
-# 	class Meta:
-# 		model = Balance
-# 		fields = ('id', 'member', 'operator_id', 'description', 'currency',
-# 					'balance', 'date_created', 'date_last_edited')
-
-	# def to_representation(self, obj):
-	# 	print(obj.member)

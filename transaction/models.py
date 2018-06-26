@@ -1,5 +1,6 @@
 from django.db import models
 from partner.models import PartnerAccount
+import uuid
 
 STATUS_OPTIONS = (
     ('success', 'success'),
@@ -16,7 +17,7 @@ TRANSACTION_TYPE_OPTION = (
 
 class Transaction(models.Model):
 	transaction_id = models.AutoField(primary_key=True)
-	# status = models.CharField(max_length=50, choices=STATUS_OPTIONS, help_text="Transaction status")
+	internal_ref_no = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 	transaction_type = models.CharField(max_length=50, choices=TRANSACTION_TYPE_OPTION, help_text="Transaction type")
 	operator_id = models.CharField(max_length=50, help_text="Operator ID")
 	member = models.ForeignKey(PartnerAccount, on_delete=models.CASCADE, related_name="transaction_partner_account", help_text="")
@@ -24,6 +25,7 @@ class Transaction(models.Model):
 	currency = models.CharField(max_length=10, help_text="")
 	amount = models.FloatField(default=0.0, help_text="")
 	reference_no = models.CharField(max_length=10, help_text="")
+	status = models.CharField(max_length=50, choices=STATUS_OPTIONS, help_text="Transaction status", default="success")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, help_text="Date the record was last edited.")
 
