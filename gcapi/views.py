@@ -66,7 +66,7 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
 
     model = GameType
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = ListGameSerializer
+    serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
 
 class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
