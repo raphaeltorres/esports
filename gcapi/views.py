@@ -56,6 +56,12 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     serializer_class = ResultEventSerializer
     queryset = Event.objects.all().order_by('event_date')
 
+    def list(self, request):
+        events = Event.objects.all().order_by('event_date')
+        serializer = ResEventSerializer(events, many=True)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType
