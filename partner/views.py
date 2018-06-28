@@ -64,10 +64,8 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
 
             odds_data = {"room" : "odds", "event": "update", "data" : serializer.data.pop('odds') }
             bet_data = {"room": "bets", "event": "order", "data": serializer.data }
-            bet_push = requests.post(url, json=bet_data)
-            odds_push = requests.post(url, json=odds_data)
-
-            print(bet_push.status_code, odds_push.status_code)
+            # bet_push = requests.post(url, json=bet_data)
+            # odds_push = requests.post(url, json=odds_data)
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors

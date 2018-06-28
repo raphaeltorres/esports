@@ -47,7 +47,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 
 		if instance.settlement_status == 'Opened':
-			result_empty = [ True for x in instance.result if x.get("value") == ""]
+			result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
 
 			if True in result_empty:
 				raise serializers.ValidationError({'error_message': 'Cannot process settlement. Some values does not have a result.'})
@@ -65,26 +65,13 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				for bt in bet_odds:
 					settlement = BetSettlement()
 
-					if row.get('result_type') == 'Scoreline':
-						home, away = result.split(':', 1)
-						home = float(home)
-						away = float(away)
-						winner = ''
-
-						if allow_handicap and handicap_value:
-							if 'over' in selection:
-								print("over under flow")
-								if (home+away) > handicap_value:
-									winner = selection[0]
-								elif (home+away) < handicap_value:
-									winner = selection[1]
-
-							elif 'home' in selection:
-								print("Asian Handicap Flow")
-								if handicap_value < 0:
-									home = home + (handicap_value)
-								elif handicap_value > 0:
-									away = away + (handicap_value)
+					if odd.market_option == 'map':
+						if odd.bet_type.name.lower() == 'winner':
+							if row.get('result_type') == 'Scoreline':
+								home, away = result.split(':', 1)
+								home = float(home)
+								away = float(away)
+								winner = ''
 
 								if home > away:
 									winner = selection[0]
@@ -92,24 +79,70 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									winner = selection[1]
 								else:
 									winner = "draw"
+
+								if bt.bet_selection_type == winner:
+									settlement.result = 'win'
+								else:
+									settlement.result = 'loss'
 						else:
-							if home > away:
-								winner = selection[0]
-							elif home < away:
-								winner = selection[1]
+							if bt.bet_selection_type == odd.bet_selection_won:
+								settlement.result = 'win'
 							else:
-								winner = "draw"
+								settlement.result = 'loss'
 
-						if bt.bet_selection_type == winner:
-							settlement.result = 'win'
-						else:
-							settlement.result = 'loss'
+					elif odd.market_option == 'match':	
+						if row.get('result_type') == 'Scoreline':
+							home, away = result.split(':', 1)
+							home = float(home)
+							away = float(away)
+							winner = ''
 
-					elif row.get('result_type') == 'Proposition':
-						if bt.bet_selection_type == result:
-							settlement.result = 'win'
-						else:
-							settlement.result = 'loss'
+							if allow_handicap and handicap_value:
+								if 'over' in selection:
+									print("over under flow")
+									if (home+away) > handicap_value:
+										winner = selection[0]
+									elif (home+away) < handicap_value:
+										winner = selection[1]
+
+								elif 'home' in selection:
+									print("Asian Handicap Flow")
+									if handicap_value < 0:
+										home = home + (handicap_value)
+									elif handicap_value > 0:
+										away = away + (handicap_value)
+
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
+							else:
+								if 'home' in selection:
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
+										
+								if ('even' or 'odd') in selection:
+									if (home+away) % 2 == 0:
+										winner = selection[1]
+									else:
+										winner = 'odd'
+
+							if bt.bet_selection_type == winner:
+								settlement.result = 'win'
+							else:
+								settlement.result = 'loss'
+
+						elif row.get('result_type') == 'Proposition':
+							if bt.bet_selection_type == result:
+								settlement.result = 'win'
+							else:
+								settlement.result = 'loss'
 
 					settlement.bet = bt
 					settlement.save()

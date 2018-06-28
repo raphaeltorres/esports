@@ -809,6 +809,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			raise serializers.ValidationError({'event': 'This field is required. Please provide event ID.'})
 
 		return data
+	
+	def get_result_dict(self, seq, key):
+		return dict((d[key], dict(d, index=index)) for (index, d) in enumerate(seq))
 
 	def create(self, data):
 		data_event_id = data.get('event').id
@@ -837,7 +840,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					game_market_name = row.get('game_market_name')
 					result_type = row.get('result_type')
 					value = row.get('value')
-					# selection = row.get('selection')
 					winner = ''
 								
 					odds = Odds.objects.get(pk=odds_id)
@@ -849,16 +851,85 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						rp.result.append({
 							"odds_id": odds_id,
 							"game_market_name": game_market_name,
+							"market_option" : odds.market_option,
 							"result_type": result_type,
 							"value": value
 						})
 					else:
+
 						for i, j in enumerate(rp.result):
 							if j.get('odds_id') == odds_id:
 								rp.result[i]['result_type'] = result_type
-								# rp.result[i]['game_market_name'] = game_market_name
 								rp.result[i]['game_market_name'] = odds.game_market_name if odds.game_market_name else odds.market_type_name
+								rp.result[i]['market_option'] = odds.market_option
 								rp.result[i]['value'] = value
+
+					if odds.market_option == 'map' and odds.bet_type.name.lower() == 'winner':
+						map_market_name = odds.game_market_name
+						maps, number, map_name = map_market_name.split(" ")
+
+						map_number = '{} {}'.format(maps, number)
+						map_markets = rp.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
+						map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
+						
+						if result_type == 'Scoreline':
+							home, away = value.split(':', 1)
+							home = float(home)
+							away = float(away)
+
+							if home > away:
+								winner = selection[0]
+							elif home < away:
+								winner = selection[1]
+							else:
+								winner = "draw"
+
+						odds.bet_selection_won = winner
+						odds.save()
+
+						for markets in map_markets:
+							map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
+							map_allow_handicap = markets.bet_type.allow_handicap
+							map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
+							map_winnner = ''
+							
+							map_res = self.get_result_dict(rp.result, key='odds_id')
+							map_result_data = map_res.get(markets.id)
+							map_idx = map_result_data.pop('index')
+
+							rp.result[map_idx]['game_market_name'] = markets.game_market_name if markets.game_market_name else markets.market_type_name
+							rp.result[map_idx]['market_option'] = markets.market_option
+
+							if ('even' or 'odd') in map_selection:
+								if (home+away) % 2 == 0:
+									map_winnner = 'even'
+								else:
+									map_winnner = 'odd'
+								markets.bet_selection_won = map_winnner
+								markets.save()
+
+							if map_allow_handicap and map_handicap_value:
+								if 'over' in map_selection:
+									if (home+away) > map_handicap_value:
+										map_winnner = map_selection[0]
+									elif (home+away) < map_handicap_value:
+										map_winnner = map_selection[1]
+									markets.bet_selection_won = map_winnner
+									markets.save()
+								elif 'home' in map_selection:
+									if map_handicap_value < 0:
+										home = home + (map_handicap_value)
+									elif map_handicap_value > 0:
+										away = away + (map_handicap_value)
+
+									if home > away:
+										map_winnner = map_selection[0]
+									elif home < away:
+										map_winnner = map_selection[1]
+									else:
+										map_winnner = "draw"
+									markets.bet_selection_won = map_winnner
+									markets.save()
 
 					if result_type == 'Scoreline':
 						home, away = value.split(':', 1)
@@ -920,7 +991,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		else:
 			print("CREATELANG")
 			try:
-				odds = Odds.objects.filter(event=data.get('event').id)
+				event = data.get('event')
+				odds = Odds.objects.filter(event=event.id)
 				can_settle = True
 				
 				for row in odds:
@@ -938,8 +1010,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 						data.get('result').append({
 							"odds_id": odds_id,
-							# "market_type_name": row.market_type.name,
 							"game_market_name": game_market_name,
+							"market_option" : row.market_option,
 							"result_type": result_type,
 							"value": ""
 						})
@@ -950,8 +1022,70 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								value = j.get('value')
 								selection = j.get('selection')
 								winner = ''
-								# result_type = 'Scoreline' if j.get('result_type') == 'S' else 'Proposition'
-								if j.get('result_type') == 'S':
+
+								if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
+									selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
+									map_market_name = row.game_market_name
+									maps, number, map_name = map_market_name.split(" ")
+
+									map_number = '{} {}'.format(maps, number)
+									map_markets = event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
+									map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
+
+									if j.get('result_type') == 'Scoreline':
+										home, away = value.split(':', 1)
+										home = float(home)
+										away = float(away)
+
+										if home > away:
+											winner = selection[0]
+										elif home < away:
+											winner = selection[1]
+										else:
+											winner = "draw"
+
+										row.bet_selection_won = winner
+										row.save()
+										
+
+										for markets in map_markets:
+											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
+											map_allow_handicap = markets.bet_type.allow_handicap
+											map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
+											map_winnner = ''
+
+											if ('even' or 'odd') in map_selection:
+												if (home+away) % 2 == 0:
+													map_winnner = 'even'
+												else:
+													map_winnner = 'odd'
+												markets.bet_selection_won = map_winnner
+												markets.save()
+
+											if map_allow_handicap and map_handicap_value:
+												if 'over' in map_selection:
+													if (home+away) > map_handicap_value:
+														map_winnner = map_selection[0]
+													elif (home+away) < map_handicap_value:
+														map_winnner = map_selection[1]
+													markets.bet_selection_won = map_winnner
+													markets.save()
+											elif 'home' in map_selection:
+												if map_handicap_value < 0:
+													home = home + (map_handicap_value)
+												elif map_handicap_value > 0:
+													away = away + (map_handicap_value)
+
+												if home > away:
+													map_winnner = map_selection[0]
+												elif home < away:
+													map_winnner = map_selection[1]
+												else:
+													map_winnner = "draw"
+												markets.bet_selection_won = map_winnner
+												markets.save()
+											
+								if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
 									result_type = 'Scoreline'
 									home, away = value.split(':', 1)
 									home = float(home)
@@ -995,6 +1129,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								row.save()
 
 								data_result[i]['game_market_name'] = game_market_name
+								data_result[i]['market_option'] = row.market_option
 								data_result[i]['value'] = value
 				
 				for i, j in enumerate(data.get('result')):
@@ -1047,25 +1182,23 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			settlement_status = result_processing.settlement_status
 		except:
 			result_json = []
-			for row in obj.odds_event.all():
+			for row in obj.odds_event.filter(market_option__in=['match','map'], status='resulting'):
 				odds_id = row.id
 				market_type_name = row.market_type_name
-				# market_type_name = row.market_type.name
-				game_market_name = row.market_type_name
+				game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-				# result_type = 'Scoreline' if row.market_type.bet_type.result_type == 'S' else 'Proposition'
 
-				if row.status == "resulting":
+				if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner'):
 					x = {
 						"odds_id": odds_id,
-						# "market_type_name": market_type_name,
 						"game_market_name": game_market_name,
 						"result_type": result_type,
-						"value": ""
+						"value": None
 					}
+				
 					if result_type == 'Proposition':
 						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
-					
+				
 					result_json.append(x)
 
 			result_json = result_json
