@@ -72,6 +72,7 @@ router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
 router.register(r'transaction', transaction.TransactionViewSet,'transaction')
 router.register(r'balance', transaction.BalanceViewSet,'balance')
 router.register(r'transfer-search', transaction.TransferSearchViewSet,'transfer-search')
+router.register(r'transfer-status', transaction.TransferStatusViewSet,'transfer-status')
 
 router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features')
 router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')

@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import ParseError
 from partner.models import PartnerAccount
 from .serializer import *
+from .filters import *
 from datetime import datetime
 
 class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -59,6 +60,17 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         serializer = TransferSearchSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all of transactions
+    """
+    model = Transaction
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = TransferStatusSerializer
+    queryset = Transaction.objects.all()
+    filter_class = TransferStatusFilter
+
 
 class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """

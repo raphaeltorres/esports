@@ -31,6 +31,17 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 			'balance' : final_balance
 		}
 
+class TransferStatusSerializer(serializers.ModelSerializer):
+	description = serializers.CharField(required=False)
+	currency = serializers.CharField(required=False)
+	amount = serializers.FloatField(required=False)
+
+	class Meta:
+		model = Transaction
+		fields = ('transaction_id', 'transaction_type', 'operator_id', 'member',
+					'description', 'currency', 'amount', 'reference_no', 'status',
+					'date_created', 'date_last_edited')
+
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
 	currency = serializers.CharField(required=False)
