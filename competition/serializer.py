@@ -245,7 +245,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		participant = Participant.objects.create(**validated_data)
 
 		validated_data['game_type'] = participant.game_type.id
-		validated_data.pop('participant_logo')
+		validated_data.pop('participant_logo',False)
 		
 		audit = AuditLogs.esport_audit_logs(participant.name, 'Create', 'Participant', 'Participant', validated_data)
 
