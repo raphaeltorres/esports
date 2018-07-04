@@ -19,8 +19,8 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 
 		return {
 			'id' : obj.transaction_id,
-			'transfer_reference_no' : obj.internal_ref_no,
-			# 'partner_reference_no' : obj.reference_no,
+			'reference_no' : obj.internal_ref_no,
+			'partner_reference_no' : obj.reference_no,
 			'operator' : obj.member.partner_account.name,
 			'member_code' : obj.member.member_code,
 			'currency' : obj.currency,
