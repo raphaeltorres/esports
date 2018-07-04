@@ -1209,7 +1209,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"game_market_name": game_market_name,
 						"market_option" : row.market_option,
 						"result_type": result_type,
-						"selection_won" : row.bet_selection_won,
+						"selection_won" : row.bet_selection_won if row.bet_selection_won else None,
 						"value": None
 					}
 				
