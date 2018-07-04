@@ -829,6 +829,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			pass
 
 		if rp:
+			game_profile = rp.event.competition.game_profile
+
 			print("UPDATELANG")
 			rp_event_id = rp.event.id
 			rp_result = rp.result
@@ -1164,7 +1166,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			"competition_name": obj.event.competition.name,
 			"result": obj.result,
 			"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
-			"settlement_status": obj.settlement_status
+			"settlement_status": obj.settlement_status,
+			"num_maps" : game_profile.num_maps
 		}
 
 
@@ -1176,6 +1179,8 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 		fields = ('id', 'event_date', 'name', 'status')
 
 	def to_representation(self, obj):
+
+		game_profile = obj.competition.game_profile
 
 		try:
 			result_processing = ResultProcessing.objects.get(event=obj.id)
@@ -1194,7 +1199,9 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 					x = {
 						"odds_id": odds_id,
 						"game_market_name": game_market_name,
+						"market_option" : row.market_option,
 						"result_type": result_type,
+						"num_maps" : game_profile.num_maps,
 						"value": None
 					}
 				
@@ -1215,5 +1222,6 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			"competition_name": obj.competition.name,
 			"result_status": result_status,
 			"settlement_status": settlement_status,
+			"num_maps" : game_profile.num_maps,
 			"result": result_json,
 		}
