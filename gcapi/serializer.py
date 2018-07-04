@@ -43,6 +43,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 		winner_odds = obj.odds_event.filter(market_option="match").first()
 
 		odds = {
+			'game_logo' :  settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'competition_logo' : None,
