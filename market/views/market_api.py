@@ -97,7 +97,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = MarketKeepSerializer
+    serializer_class = MarketStraightSerializer
     queryset = Event.objects.filter(event_date__lte=datetime.datetime.now()).order_by('id')
     filter_class = MarketStraightFilter
 
