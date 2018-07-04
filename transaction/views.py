@@ -37,6 +37,8 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         transaction_type = request.query_params.get('transaction_type', False)
         start_date = request.query_params.get('date_from', False)
         end_date = request.query_params.get('date_to', False)
+        member = request.query_params.get('member_code', False)
+        reference_no = request.query_params.get('transfer_ref', False)
 
         queryset = Transaction.objects.all().order_by('-date_created')
 
@@ -57,6 +59,12 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         if partner:
             queryset = queryset.filter(member__partner_account__id=partner)
+
+        if member:
+            queryset = queryset.filter(member__member_code=member)
+
+        if reference_no:
+            queryset = queryset.filter(internal_ref_no=reference_no)
 
         serializer = TransferSearchSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -1184,9 +1184,17 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 		try:
 			result_processing = ResultProcessing.objects.get(event=obj.id)
-			result_json = result_processing.result
+			results = result_processing.result
 			result_status = 'Not Resulted' if result_processing.result_status == 'NR' else 'Resulted'
 			settlement_status = result_processing.settlement_status
+
+			result_json = []
+
+			for row in results:
+				odds = obj.odds_event.filter(id=row['odds_id']).first()
+				result_json.update(row)
+				result_json.update({'selection_won' : odds.bet_selection_won})
+
 		except:
 			result_json = []
 			for row in obj.odds_event.filter(market_option__in=['match','map'], status='resulting'):
@@ -1201,7 +1209,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"game_market_name": game_market_name,
 						"market_option" : row.market_option,
 						"result_type": result_type,
-						"num_maps" : game_profile.num_maps,
+						"selection_won" : row.bet_selection_won,
 						"value": None
 					}
 				
