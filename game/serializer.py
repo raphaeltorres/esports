@@ -161,12 +161,25 @@ class GameProfileSerial(serializers.ModelSerializer):
 		fields = ('id','game_profile_name', 'description', 'status')
 
 class GameSerializer(serializers.ModelSerializer):
-	game_type_profile = GameProfileSerial(required=False, many=True)
-	market_type_profile = serializers.SerializerMethodField()
+	# game_type_profile = GameProfileSerial(required=False, many=True)
+	# market_type_profile = serializers.SerializerMethodField()
 
 	class Meta:
 		model = GameType
-		fields = ('id','name','short_name','game_type_profile', 'market_type_profile')
+		fields = ('id','name','short_name','game_logo')
+
+	def create(self, validated_data):
+		game_type = GameType.objects.create(**validated_data)
+
+		return game_type
+
+	def update(self, instance, validated_data):
+		instance.name = validated_data.get('name', instance.name)
+		instance.short_name = validated_data.get('short_name', instance.short_name)
+		instance.game_logo = validated_data.get('game_logo', instance.game_logo)
+		instance.save()
+
+		return instance
 
 	def get_market_type_profile(self, obj):
 		queryset = MarketType.objects.filter(game_type=obj.id)

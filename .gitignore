@@ -9,3 +9,4 @@ staticfiles
 __pycache__
 local.py
 logo/
+*media/

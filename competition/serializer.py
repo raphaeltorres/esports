@@ -15,7 +15,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Competition
 		fields = ('id','name','short_name', 'game_type','game_profile','market_profile','status','combo_bet',
-				  'order_number','start_date','end_date')
+				  'order_number','start_date','end_date','live_stream')
 
 	def validate(self, data):
 		request = self.context['request']
@@ -55,6 +55,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		instance.order_number = validated_data.get('order_number', instance.order_number)
 		instance.start_date = validated_data.get('start_date', instance.start_date)
 		instance.end_date = validated_data.get('end_date', instance.end_date)
+		instance.live_stream = validated_data.get('live_stream', instance.live_stream)
 
 		validated_data['game_type'] = instance.game_type.id
 		validated_data['game_profile'] = instance.game_profile.id
@@ -90,7 +91,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
 			'status' : obj.status,
 			'combo_bet': obj.combo_bet,
 			'start_date': obj.start_date,
-			'end_date' : obj.end_date
+			'end_date' : obj.end_date,
+			'live_stream' : obj.live_stream
 		}
 
 class EventSerializer(serializers.ModelSerializer):
@@ -260,7 +262,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 
 		validated_data['game_type'] = instance.game_type.id
-		validated_data.pop('participant_logo')
+		validated_data.pop('participant_logo', False)
 
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Participant', 'Participant', validated_data)
 		

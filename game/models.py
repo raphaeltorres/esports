@@ -24,6 +24,7 @@ class GameType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=50, help_text="Name of the game.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
+	game_logo = models.ImageField(upload_to="images/game/" ,null=True, blank=True, help_text="Logo of the participants.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, null=True, blank=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 

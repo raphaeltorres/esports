@@ -46,6 +46,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'competition_logo' : None,
+			'stream_url' : obj.competition.live_stream,
 			'event_id' : obj.id,
 			'event_date' : obj.event_date,
 			'game_type_id' : obj.competition.game_type.id,
@@ -87,7 +88,7 @@ class EventSerializer(serializers.ModelSerializer):
 			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
-			'stream_url' : obj.live_stream,
+			'stream_url' : obj.competition.live_stream,
 			'num_markets' : obj.odds_event.all().count(),
 			'odds' : []
 		}
@@ -310,11 +311,12 @@ class GameSerializer(serializers.ModelSerializer):
 				'event_count' : events.count(),
 				'competition_date' : row.start_date
 			})
-
+		
 		return {
 			'id' : obj.id,
 			'name' : obj.name,
 			'short_name' : obj.short_name,
+			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.game_logo) if obj.game_logo else None,
 			'competition' : competition_data
 		}
 
