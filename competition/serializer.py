@@ -7,6 +7,7 @@ from bet.models import BetSelectionTypeDetail
 from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
+import re
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -809,6 +810,18 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 	def validate(self, data):
 		if not data.get('event'):
 			raise serializers.ValidationError({'event': 'This field is required. Please provide event ID.'})
+
+		result = data.get('result')
+
+		result_type_options = ['Scoreline', 'Proposition']
+
+		for row in result:
+			if row.get('result_type') not in result_type_options:
+				raise serializers.ValidationError({'result_type': 'Invalid result type. (options: Scoreline or Proposition)'})
+			if row.get('result_type') == 'Scoreline':
+				# Check Scoreline value pattern (ex: 5:1)
+				if not re.match(r"[1-9][0-9]{0,2}[:][1-9][0-9]{0,2}$", row.get('value')):
+					raise serializers.ValidationError({'value': 'Invalid Scoreline pattern. (ex: 5:1)'})
 
 		return data
 	
