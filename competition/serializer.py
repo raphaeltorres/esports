@@ -1167,7 +1167,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			"result": obj.result,
 			"result_status": 'Not Resulted' if obj.result_status == 'NR' else 'Resulted',
 			"settlement_status": obj.settlement_status,
-			"num_maps" : game_profile.num_maps
+			"num_maps" : obj.event.competition.game_profile.num_maps
 		}
 
 
