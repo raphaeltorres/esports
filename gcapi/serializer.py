@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from game.models import GameType
+from game.models import GameType, GameAds
 from competition.models import Event
 from partner.models import *
 from django.conf import settings
@@ -319,6 +319,19 @@ class GameSerializer(serializers.ModelSerializer):
 			'short_name' : obj.short_name,
 			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.game_logo) if obj.game_logo else None,
 			'competition' : competition_data
+		}
+
+class GameAdsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameAds
+		fields = ('id','ads_image','ads_url')
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id,
+			'image_url' : settings.BASE_URL + settings.MEDIA_URL + str(obj.ads_image) if obj.ads_image else None,
+			'link_url' : obj.ads_url
 		}
 
 class MemberSerializer(serializers.ModelSerializer):

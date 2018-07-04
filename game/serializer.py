@@ -188,6 +188,12 @@ class GameSerializer(serializers.ModelSerializer):
 		          'name' : row.name , 
 		          'short_name' : row.short_name } for row in queryset]
 
+class GameAdsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameAds
+		fields = ('id','ads_image','ads_url')
+
 class UpdateSettingSerializer(serializers.ModelSerializer):
 	id = serializers.IntegerField(required=True)
 

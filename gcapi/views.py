@@ -69,6 +69,14 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
 
+class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = GameType
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = GameAdsSerializer
+    queryset = GameAds.objects.all().order_by('id')
+
 class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = PartnerAccount

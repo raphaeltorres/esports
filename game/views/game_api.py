@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
-from ..serializer import GameSerializer, GameProfileSerializer, GameSettingSerializer, UpdateSettingSerializer
+from ..serializer import *
 from esports.authentication import EsportsAuthentication
 from django.core.exceptions import ObjectDoesNotExist
 
@@ -25,6 +25,17 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
+
+
+class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a new game.
+    """
+    model = GameType
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = GameAdsSerializer
+    queryset = GameAds.objects.all().order_by('id')
 
 class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """

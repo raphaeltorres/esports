@@ -1194,10 +1194,11 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
 				result_json.update(row)
 				result_json.update({'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None})
+				result_json.update({'bet_short_name' : odds.bet_type.short_name.upper()})
 
 		except:
 			result_json = []
-			for row in obj.odds_event.filter(market_option__in=['match','map'], status='resulting'):
+			for row in obj.odds_event.filter(market_option__in=['match','map','round'], status='resulting'):
 				odds_id = row.id
 				market_type_name = row.market_type_name
 				game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
@@ -1210,6 +1211,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"market_option" : row.market_option,
 						"result_type": result_type,
 						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
+						"bet_short_name" : row.bet_type.short_name.upper(),
 						"value": None
 					}
 				

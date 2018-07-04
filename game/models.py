@@ -70,3 +70,16 @@ class GameProfileMarket(ChangesMixin, models.Model):
 
 	def __str__(self):
 		return '{}:{}'.format(self.game_profile.game_profile_name,self.market_type.short_name)
+
+
+class GameAds(ChangesMixin, models.Model):
+	id = models.AutoField(primary_key=True)
+	ads_image = models.ImageField(upload_to="images/ads/" ,null=True, blank=True, help_text="")
+	ads_url = models.TextField(null=True, blank=True, help_text="link url of the ads.")
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, null=True, blank=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "game_ads"
+		get_latest_by = 'id'
+		ordering = ['id']
