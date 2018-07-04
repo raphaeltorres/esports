@@ -1027,8 +1027,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 							selection = j.get('selection')
 							winner = ''
 
+							selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
+							
 							if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
-								selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
 								map_market_name = row.game_market_name
 								maps, number, map_name = map_market_name.split(" ")
 
