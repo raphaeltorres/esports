@@ -1117,7 +1117,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 										else:
 											winner = "draw"
 								else:
-					
+									raise serializers.ValidationError({'error_message': selection})
 									if home > away:
 										winner = selection[0]
 									elif home < away:
