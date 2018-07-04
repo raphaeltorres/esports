@@ -1184,42 +1184,46 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 		game_profile = obj.competition.game_profile
 
-		result_processing = ResultProcessing.objects.get(event=obj.id)
-		results = result_processing.result
-		result_status = 'Not Resulted' if result_processing.result_status == 'NR' else 'Resulted'
-		settlement_status = result_processing.settlement_status
+		try:
+			result_processing = ResultProcessing.objects.get(event=obj.id)
+			results = result_processing.result
+			result_status = 'Not Resulted' if result_processing.result_status == 'NR' else 'Resulted'
+			settlement_status = result_processing.settlement_status
 
-		result_json = []
+			result_json = []
 
-		for row in results:
-			# odds = obj.odds_event.filter(id=row['odds_id']).first()
-			result_json.update(row)
-			# result_json.update({'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None})
-			# result_json.update({'bet_short_name' : odds.bet_type.short_name.upper()})
-
-		# except:
-		# 	result_json = []
-		# 	for row in obj.odds_event.filter(market_option__in=['match','map','round'], status='resulting'):
-		# 		odds_id = row.id
-		# 		market_type_name = row.market_type_name
-		# 		game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
-		# 		result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-
-		# 		if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner'):
-		# 			x = {
-		# 				"odds_id": odds_id,
-		# 				"game_market_name": game_market_name,
-		# 				"market_option" : row.market_option,
-		# 				"result_type": result_type,
-		# 				"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
-		# 				"bet_short_name" : row.bet_type.short_name.upper(),
-		# 				"value": None
-		# 			}
+			for row in results:
+				odds = obj.odds_event.filter(id=row['odds_id']).first()
+				row.update({
+					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
+					'bet_short_name' : odds.bet_type.short_name.upper()
+				})
 				
-		# 			if result_type == 'Proposition':
-		# 				x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+				result_json.append(row)
+
+		except:
+			result_json = []
+			for row in obj.odds_event.filter(market_option__in=['match','map','round'], status='resulting'):
+				odds_id = row.id
+				market_type_name = row.market_type_name
+				game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
+				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
+
+				if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner'):
+					x = {
+						"odds_id": odds_id,
+						"game_market_name": game_market_name,
+						"market_option" : row.market_option,
+						"result_type": result_type,
+						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
+						"bet_short_name" : row.bet_type.short_name.upper(),
+						"value": None
+					}
 				
-		# 			result_json.append(x)
+					if result_type == 'Proposition':
+						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+				
+					result_json.append(x)
 
 			result_json = result_json
 			result_status = "Not Resulted"
