@@ -1194,7 +1194,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 			for row in results:
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
-				result_json.update(row)
+				result_json.update({'value' : row['value']})
 				result_json.update({'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None})
 				result_json.update({'bet_short_name' : odds.bet_type.short_name.upper()})
 
