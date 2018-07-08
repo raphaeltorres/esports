@@ -459,7 +459,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 			"game_type_id":  game_type_id,
 			"game_type_name": game_type_name,
 			"status": "Active" if obj.status else "Inactive",
-			"game_bet_type" : obj.game_bet_type.id,
+			"game_bet_type" : obj.game_bet_type.id if obj.game_bet_type else None,
 			"mtsp": obj.mtsp
 		}
 
