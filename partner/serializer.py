@@ -320,6 +320,8 @@ class BetSerializer(serializers.ModelSerializer):
 			'account_category' : account_category,
 			'account_color' : account_color,
 			'account_remarks' : obj.partner_account.remarks,
+			'partner_code' : obj.partner_account.partner_account.partner_code,
+			'potential_winning' : obj.potential_winning,
 			'odds' : serializer.data
 		}
 

@@ -1,5 +1,6 @@
 from django.db import models
 from django_model_changes import ChangesMixin
+from game.models import GameType
 
 CATEGORY_OPTIONS = (
     ('WS', 'With Spread'),
@@ -29,14 +30,14 @@ class BetType(ChangesMixin, models.Model):
 	auto_pause = models.BooleanField(default=False, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
-
+	
 	class Meta:
 		db_table = "bet_type"
 		get_latest_by = 'date_created'
 		ordering = ['date_created']
 
 	def __str__(self):
-		return '{}'.format(self.name)
+		return '{}'.format(self.short_name)
 
 	@property
 	def bet_category(self):
@@ -46,6 +47,37 @@ class BetType(ChangesMixin, models.Model):
 			spread = 'with_spread'
 
 		return spread
+
+class GameBetType(ChangesMixin, models.Model):
+	id = models.AutoField(primary_key=True)
+	game_type = models.ForeignKey(GameType, related_name="game_bet_type", on_delete=models.DO_NOTHING, help_text="Gametype and Bet Type.")
+	game_bet = models.ManyToManyField(BetType)
+	name = models.CharField(unique=True, max_length=50, help_text="Game Bet name")
+	status = models.BooleanField(default=True)
+	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+
+	class Meta:
+		db_table = "game_bet_type"
+		get_latest_by = 'date_created'
+		ordering = ['date_created']
+
+	def __str__(self):
+		return '{}'.format(self.name)
+
+	@property
+	def bet_short_name(self, find=None):
+		bet_short_name = []
+
+		for row in self.game_bet.all():
+			bet_short_name.append({
+				'bet_type_id' : row.id,
+				'game_bet_type_name' : '{} {}'.format(self.game_type.short_name, row.short_name),
+				'bet_shortname' : row.short_name,
+				'bet_category' : row.category
+		})
+
+		return bet_short_name
 
 class BetSelectionTypeDetail(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)

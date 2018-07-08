@@ -199,3 +199,17 @@ class BetTypeSerializer(serializers.ModelSerializer):
 
 		instance.save()
 		return instance
+
+class GameBetTypeSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameBetType
+		fields = ('id','game_type','name','game_bet')
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id,
+			'game_type' : obj.game_type.id,
+			'name' : obj.name,
+			'selection' : obj.bet_short_name
+		}

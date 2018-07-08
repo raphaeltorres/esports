@@ -337,7 +337,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = MarketProfileSetting
-		fields = ('id','name','short_name', 'game_type', 'status', 'mtsp')
+		fields = ('id','name','short_name', 'game_type', 'game_bet_type','status', 'mtsp')
 
 	def validate(self, data):
 		'''
@@ -378,7 +378,10 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		market_profile_setting = MarketProfileSetting.objects.create(**validated_data)
 
 		validated_data['game_type'] = market_profile_setting.game_type.id
-		
+
+		if validated_data.get('game_bet_type', False):
+			validated_data['game_bet_type'] = market_profile_setting.game_bet_type.id
+
 		audit = AuditLogs.esport_audit_logs(market_profile_setting.name, 'Create', 'market-profile-setting', 'market-profile-setting', validated_data)
 
 		return market_profile_setting
@@ -418,10 +421,14 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		instance.name = validated_data.get('name', instance.name)
 		instance.short_name = validated_data.get('short_name', instance.short_name)
 		instance.game_type = validated_data.get('game_type', instance.game_type)
+		instance.game_bet_type = validated_data.get('game_bet_type', instance.game_bet_type)
 		instance.status = validated_data.get('status', instance.status)
 		
 		validated_data['game_type'] = instance.game_type.id
 		
+		if validated_data.get('game_bet_type', False):
+			validated_data['game_bet_type'] = instance.game_bet_type.id
+
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'market-profile-setting', 'market-profile-setting', validated_data)
 
 		if instance.changes():
@@ -452,6 +459,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 			"game_type_id":  game_type_id,
 			"game_type_name": game_type_name,
 			"status": "Active" if obj.status else "Inactive",
+			"game_bet_type" : obj.game_bet_type.id,
 			"mtsp": obj.mtsp
 		}
 

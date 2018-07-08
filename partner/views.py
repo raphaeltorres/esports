@@ -11,12 +11,13 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
-from partner.filters import PartnerAccountFilter
+from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from .serializer import *
 from report.serializer import WagerEnquirySerializer
 from .models import *
 from competition.models import ResultProcessing
 import requests , json
+from datetime import datetime
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -72,13 +73,56 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-class CancelledBetsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Bets
     permission_classes = [IsAuthenticated, IsAdminUser,]
+    filter_class = CancelBetsFilter
     serializer_class = WagerEnquirySerializer
     queryset = Bets.objects.filter(status="confirmed")
 
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        partner_id = request.query_params.get('partner_id', False)
+        game_type_id = request.query_params.get('game_type_id', False)
+        member_code = request.query_params.get('member_code', False)
+        start_date = request.query_params.get('date_from', False)
+        end_date = request.query_params.get('date_to', False)
+
+        queryset = Bets.objects.filter(status="confirmed")
+
+        if partner_id:
+            queryset = queryset.filter(partner_account__partner_account__id=partner_id)
+
+        if game_type_id:
+            queryset = queryset.filter(odds_id__event__competition__game_type__id=game_type_id)
+
+        if member_code:
+            queryset = queryset.filter(partner_account__member_code=member_code)
+
+        if  start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(date_created__range=[start_date, end_date])
+        
+        serializer = WagerEnquirySerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    
 class BetSettlement(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = ResultProcessing

@@ -83,6 +83,18 @@ class Bets(ChangesMixin, models.Model):
     def __str__(self):
         return '{}'.format(self.bet_id)
 
+    @property
+    def potential_winning(self):
+        potential_winning = 0
+
+        if self.odds > 0:
+            potential_winning = float(self.bet_amount) + (float(self.bet_amount) * float(self.odds))
+
+        if self.odds < 0:
+            potential_winning = round(float(self.bet_amount) + abs(float(self.bet_amount) / float(self.odds)),2)
+
+        return potential_winning
+
 class BetSettlement(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     bet = models.OneToOneField(Bets,on_delete=models.CASCADE, related_name='bet_settlement')

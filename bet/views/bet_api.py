@@ -24,6 +24,16 @@ class BetTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     serializer_class = BetTypeSerializer
     queryset = BetType.objects.all().order_by('id')
 
+class GameBetTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a new bet type.
+    """
+    model = GameBetType
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = GameBetTypeSerializer
+    queryset = GameBetType.objects.all().order_by('id')
+
 class BetSelectionViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     model = BetSelectionTypeDetail
     permission_classes = [IsAuthenticated, IsAdminUser,]
