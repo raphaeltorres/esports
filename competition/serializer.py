@@ -1197,12 +1197,15 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 
 		game_profile = obj.competition.game_profile
+		result_process_id = None
 
 		try:
 			result_processing = ResultProcessing.objects.get(event=obj.id)
 			results = result_processing.result
 			result_status = 'Not Resulted' if result_processing.result_status == 'NR' else 'Resulted'
 			settlement_status = result_processing.settlement_status
+			
+			result_process_id = result_processing.id
 
 			result_json = []
 
@@ -1269,6 +1272,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 		
 		return {
 			"event_id": obj.id,
+			"result_process_id" : result_process_id,
 			"event_name": obj.name,
 			"event_date": obj.event_date,
 			"game_type_name": obj.competition.game_type.name,
