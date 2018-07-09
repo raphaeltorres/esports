@@ -1233,7 +1233,23 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"value": None
 					}
 				
-					if result_type == 'Proposition':
+					if result_type.lower() == 'psroposition':
+						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+				
+					result_json.append(x)
+
+				if row.market_option =='round' and result_type.lower() == 'proposition':
+					x = {
+						"odds_id": odds_id,
+						"game_market_name": game_market_name,
+						"market_option" : row.market_option,
+						"result_type": result_type,
+						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
+						"bet_short_name" : row.bet_type.short_name.upper(),
+						"value": None
+					}
+
+					if result_type.lower() == 'psroposition':
 						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
 				
 					result_json.append(x)

@@ -203,7 +203,7 @@ class BetOddsSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		odds_data = {
 			'handicap' : obj.bet_type.allow_handicap,
-			# 'handicap' : obj.market_type.bet_type.allow_handicap,
+			'status' : obj.status,
 			'market_option' : obj.market_option,
 			'odds_id' : obj.id,
 		}

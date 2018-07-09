@@ -210,6 +210,7 @@ class GameBetTypeSerializer(serializers.ModelSerializer):
 		return {
 			'id' : obj.id,
 			'game_type' : obj.game_type.id,
+			'game_name' : obj.game_type.name,
 			'name' : obj.name,
 			'selection' : obj.bet_short_name
 		}

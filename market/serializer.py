@@ -159,7 +159,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 
 			if selection_type_name in obj.odds:
 				market_data.update({
-					selection_type_name: obj.odds[selection_type_name],
+					selection_type_name : round(obj.odds[selection_type_name], 3),
 					'total_bets_{}'.format(selection_type_name): sum(total_bets),
 					'number_bets_{}'.format(selection_type_name): len(total_bets)
 				})
@@ -469,7 +469,7 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Odds
-		fields = ('id','event','bet_type','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds')
+		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds')
 
 	def create(self, validated_data):
 

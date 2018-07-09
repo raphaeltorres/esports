@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from bet.models import *
 from ..serializer import *
+from ..filters import *
 
 class BetTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -31,6 +32,7 @@ class GameBetTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     model = GameBetType
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
+    filter_class = GameBetTypeFilter
     serializer_class = GameBetTypeSerializer
     queryset = GameBetType.objects.all().order_by('id')
 

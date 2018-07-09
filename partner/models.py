@@ -26,8 +26,8 @@ RESULT_OPTION = (
 
 class Partner(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    name = models.CharField(max_length=50, unique=True, help_text="Name of the partner")
-    partner_code = models.CharField(max_length=50, unique=True, help_text="Partner code")
+    name = models.CharField(max_length=255, unique=True, help_text="Name of the partner")
+    partner_code = models.CharField(max_length=255, unique=True, help_text="Partner code")
     url = models.CharField(max_length=100, null=True, blank=True, help_text="URL / Website of the partner.")
     currency = models.CharField(max_length=5, db_index=True, choices=CURRENCY_OPTIONS, help_text="Currency of the partner.")
     royalty_settings = models.CharField(max_length=20, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
@@ -41,7 +41,7 @@ class Partner(ChangesMixin, models.Model):
 
 class AccountCategory(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    category_name = models.CharField(max_length=50, help_text="Category name")
+    category_name = models.CharField(max_length=255, help_text="Category name")
     color_code = models.CharField(max_length=50, null=True, blank=True, help_text="Category color code.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
@@ -54,9 +54,9 @@ class AccountCategory(ChangesMixin, models.Model):
 class PartnerAccount(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
-    member_code = models.CharField(max_length=50, help_text="Partners user member code.")
+    member_code = models.CharField(max_length=255, help_text="Partners user member code.")
     category = models.ForeignKey(AccountCategory, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
-    remarks = models.CharField(max_length=50, null=True, blank=True, help_text="Partners user member code.")
+    remarks = models.CharField(max_length=255, null=True, blank=True, help_text="Partners user member code.")
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
