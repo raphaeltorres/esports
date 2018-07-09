@@ -886,7 +886,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						# maps, number, map_name = map_market_name.split(" ")
 
 						# map_number = '{} {}'.format(maps, number)
-						map_number = re.findall(r"^MAP [1-9][0-9]", map_market_name.lstrip())
+						map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
 						map_markets = rp.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
 						map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
 						
@@ -1049,7 +1049,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 									# maps, number, map_name = map_market_name.split(" ")
 
 									# map_number = '{} {}'.format(maps, number)
-									map_number = re.findall(r"^MAP [1-9][0-9]", map_market_name.lstrip())
+									map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
 									map_markets = event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
 									map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
 
@@ -1246,7 +1246,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 					game_market_name = row.market_type_name if game_market_name is None else game_market_name
 					if game_market_name is None:
 						game_market_name = ""
-						
+
 					x = {
 						"odds_id": odds_id,
 						"game_market_name": game_market_name,
