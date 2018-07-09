@@ -888,7 +888,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 						# map_number = '{} {}'.format(maps, number)
 						map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
 						map_markets = rp.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
-						map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
+						map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)})
 						
 						if result_type == 'Scoreline':
 							home, away = value.split(':', 1)
@@ -1049,9 +1049,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 									# maps, number, map_name = map_market_name.split(" ")
 
 									# map_number = '{} {}'.format(maps, number)
-									map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+									map_number = re.findall(r"^MAP [1-9][0-9]", map_market_name.lstrip())
 									map_markets = event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
-									map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
+									map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)})
 
 									if j.get('result_type') == 'Scoreline':
 										home, away = value.split(':', 1)
