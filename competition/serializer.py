@@ -1244,7 +1244,9 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				if row.market_option =='round' and result_type.lower() == 'proposition':
 					game_market_name = row.game_market_name  if row.game_market_name is not None else None
 					game_market_name = row.market_type_name if game_market_name is None else game_market_name
-
+					if game_market_name is None:
+						game_market_name = ""
+						
 					x = {
 						"odds_id": odds_id,
 						"game_market_name": game_market_name,
