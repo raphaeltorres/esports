@@ -1017,11 +1017,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					odds_id = row.id
 					status = row.status
 					market_type_name = row.market_type_name
-					# market_type_name = row.market_type.name
 					game_market_name = row.game_market_name
 					allow_handicap = row.bet_type.allow_handicap
 					handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
-					result_selection = row.bet_type.bet_selection_type.filter(selected=True)
 
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 
@@ -1156,7 +1154,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				
 				for i, j in enumerate(data.get('result')):
 					if j.get('result_type') == 'Proposition':
-						data.get('result')[i].update({"selection" : [sl.bet_selection_type_details.name.lower() for sl in result_selection]})
+						data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
 
 				
 				for row in data.get('result'):
@@ -1210,7 +1208,9 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 			for row in results:
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
+				row.pop('selection')
 				row.update({
+					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)]
 					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
 					'bet_short_name' : odds.bet_type.short_name.upper()
 				})
