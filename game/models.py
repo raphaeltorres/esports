@@ -42,7 +42,8 @@ class GameProfile(ChangesMixin, models.Model):
 	game_profile_name = models.CharField(max_length=50, help_text="Game profile name")
 	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
-	num_maps = models.IntegerField(default=0 , null=True, blank=True, help_text="")
+	num_maps = models.IntegerField(default=0 , null=True, blank=True, help_text="Number of maps")
+	num_rounds = models.IntegerField(default=0 , null=True, blank=True, help_text="Number of rounds")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, null=True, blank=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 
