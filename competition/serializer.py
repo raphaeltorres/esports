@@ -883,9 +883,10 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 					if odds.market_option == 'map' and odds.bet_type.name.lower() == 'winner':
 						map_market_name = odds.game_market_name
-						maps, number, map_name = map_market_name.split(" ")
+						# maps, number, map_name = map_market_name.split(" ")
 
-						map_number = '{} {}'.format(maps, number)
+						# map_number = '{} {}'.format(maps, number)
+						map_number = re.findall(r"^MAP [1-9][0-9]", map_market_name.lstrip())
 						map_markets = rp.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
 						map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
 						
@@ -1045,9 +1046,10 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
 									selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
 									map_market_name = row.game_market_name
-									maps, number, map_name = map_market_name.split(" ")
+									# maps, number, map_name = map_market_name.split(" ")
 
-									map_number = '{} {}'.format(maps, number)
+									# map_number = '{} {}'.format(maps, number)
+									map_number = re.findall(r"^MAP [1-9][0-9]", map_market_name.lstrip())
 									map_markets = event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
 									map_markets = map_markets.filter(**{'game_market_name__contains' : map_number})
 
