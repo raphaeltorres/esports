@@ -1249,7 +1249,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"value": None
 					}
 
-					if result_type.lower() == 'psroposition':
+					if result_type.lower() == 'proposition':
 						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
 				
 					result_json.append(x)
