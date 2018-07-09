@@ -86,12 +86,12 @@ def place_bet(request):
 		"bet_selection_type": request.POST.get('bet_selection_type'),
 		"odds": request.POST.get('odds'),
   		"partner_account": 1,
-		"ip_address": get_client_ip(request),
+		"ip_address": "192.168.1.1",
 		"status": "confirmed"
 	}
+
 	api_endpoint = '{}bets/'.format(settings.API_URL)
 	api_token = 'Token {}'.format(settings.API_TOKEN)
 	r = requests.post(api_endpoint, headers={'Authorization': api_token}, data=data)
-	print(data)
 
 	return HttpResponse(r.json())
