@@ -1021,6 +1021,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					game_market_name = row.game_market_name
 					allow_handicap = row.bet_type.allow_handicap
 					handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
+					result_selection = row.bet_type.bet_selection_type.filter(selected=True)
 
 					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 
@@ -1155,7 +1156,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				
 				for i, j in enumerate(data.get('result')):
 					if j.get('result_type') == 'Proposition':
-						data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+						data.get('result')[i].update({"selection" : [sl.bet_selection_type_details.name.lower() for sl in result_selection]})
 
 				
 				for row in data.get('result'):
