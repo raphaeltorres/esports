@@ -1241,13 +1241,13 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				
 					result_json.append(x)
 
-				if row.market_option =='round' and result_type.lower() == 'proposition':
+				elif row.market_option =='round' and result_type.lower() == 'proposition':
 					game_market_name = row.game_market_name  if row.game_market_name is not None else None
 					game_market_name = row.market_type_name if game_market_name is None else game_market_name
 					if game_market_name is None:
 						game_market_name = ""
 
-					x = {
+					y = {
 						"odds_id": odds_id,
 						"game_market_name": game_market_name,
 						"market_option" : row.market_option,
@@ -1258,9 +1258,9 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 					}
 
 					if result_type.lower() == 'proposition':
-						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
+						y.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
 				
-					result_json.append(x)
+					result_json.append(y)
 
 			result_json = result_json
 			result_status = "Not Resulted"
