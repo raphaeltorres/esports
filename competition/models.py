@@ -62,7 +62,7 @@ ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max':
 
 class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
+	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the competition")
 	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="competition_game_type", help_text="Competition Game type")
 	game_profile = models.ForeignKey('game.GameProfile', on_delete=models.CASCADE, related_name="competition_game_profile", help_text="Competition Game profile")
@@ -87,7 +87,7 @@ class Competition(ChangesMixin, models.Model):
 class Participant(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
-	name = models.CharField(max_length=50, help_text="Name of participant. ex: Ground Zero")
+	name = models.CharField(max_length=255, help_text="Name of participant. ex: Ground Zero")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the participant")
 	participant_type = models.CharField(max_length=10, db_index=True, choices=TEAM_PLAYER_OPTIONS, help_text="Team or Player")
 	participant_logo = models.ImageField(upload_to="images/logo/" ,null=True, blank=True, help_text="Logo of the participants.")
@@ -105,7 +105,7 @@ class Participant(ChangesMixin, models.Model):
 
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
+	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	competition = models.ForeignKey(Competition, on_delete=models.CASCADE, help_text="Event competition")
 	home_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_home", help_text="Participant who will be playing as home.")
 	away_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_away", help_text="Participant who will be playing as away.")
@@ -136,7 +136,7 @@ class Odds(ChangesMixin, models.Model):
 	# market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
 	
 	# These fields are added to handle the custom market type for Isaac.
-	market_type_name = models.CharField(max_length=50, null=True, blank=True, help_text="Market type name.")
+	market_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market type name.")
 	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
 	bet_type = models.ForeignKey('bet.BetType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap from.")

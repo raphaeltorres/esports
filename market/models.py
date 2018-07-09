@@ -58,7 +58,7 @@ MTSP_WO_SCHEMA = {
 
 class MarketProfileSetting(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of the market profile settings.")
+	name = models.CharField(max_length=255, help_text="Name of the market profile settings.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market profile settings")
 	game_type = models.ForeignKey('game.GameType', null=True, blank=True, on_delete=models.CASCADE, related_name="market_profile_game_type", help_text="Game type of the market profile settings")
 	game_bet_type = models.ForeignKey('bet.GameBetType', null=True, blank=True, on_delete=models.CASCADE, related_name="mp_game_bet_type", help_text="")
@@ -86,7 +86,7 @@ class MarketProfileSetting(ChangesMixin, models.Model):
 
 class MarketType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of the bet.")
+	name = models.CharField(max_length=255, help_text="Name of the bet.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
 	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="market_game_type", help_text="Game type of the market.")
 	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")

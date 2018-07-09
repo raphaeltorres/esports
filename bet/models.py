@@ -19,7 +19,7 @@ HANDICAP_OPTIONS = (
 
 class BetType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	name = models.CharField(max_length=50, help_text="Name of the bet.")
+	name = models.CharField(max_length=255, help_text="Name of the bet.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
 	category = models.CharField(max_length=2, db_index=True, choices=CATEGORY_OPTIONS, help_text="W=with spread, WO= without spread")
 	result_type = models.CharField(max_length=1, db_index=True, choices=RESULT_TYPE_OPTIONS, help_text="Bet result type.")
@@ -52,7 +52,7 @@ class GameBetType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	game_type = models.ForeignKey(GameType, related_name="game_bet_type", on_delete=models.DO_NOTHING, help_text="Gametype and Bet Type.")
 	game_bet = models.ManyToManyField(BetType)
-	name = models.CharField(unique=True, max_length=50, help_text="Game Bet name")
+	name = models.CharField(unique=True, max_length=255, help_text="Game Bet name")
 	status = models.BooleanField(default=True)
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
