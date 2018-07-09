@@ -821,7 +821,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			if row.get('result_type') == 'Scoreline':
 				# Check Scoreline value pattern (ex: 5:1)
 				if not re.match(r"[1-9][0-9]{0,2}[:][1-9][0-9]{0,2}$", row.get('value')):
-					raise serializers.ValidationError({'value': 'Invalid Scoreline pattern. (ex: 5:1)'})
+					raise serializers.ValidationError({'value': 'Invalid Scoreline pattern. (ex: 5:1)', 'result' : row})
 
 		return data
 	
