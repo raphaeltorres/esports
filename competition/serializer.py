@@ -1220,7 +1220,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				odds_id = row.id
 				market_type_name = row.market_type_name
 				game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
-				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
+				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'proposition'
 
 				if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner'):
 					x = {
@@ -1233,7 +1233,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 						"value": None
 					}
 				
-					if result_type.lower() == 'psroposition':
+					if result_type.lower() == 'proposition':
 						x.update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
 				
 					result_json.append(x)
