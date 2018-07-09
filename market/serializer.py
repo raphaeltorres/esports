@@ -111,7 +111,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 		
 		handicap = False
 
-		if obj.bet_type.allow_handicap and (obj.handicap_from == 0 and obj.handicap_to == 0):
+		if obj.bet_type.allow_handicap and (obj.handicap_from != 0 and obj.handicap_to != 0):
 			handicap_from = obj.handicap_from
 			handicap_to = obj.handicap_to
 

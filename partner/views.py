@@ -100,6 +100,7 @@ class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         member_code = request.query_params.get('member_code', False)
         start_date = request.query_params.get('date_from', False)
         end_date = request.query_params.get('date_to', False)
+        wager_no = request.query_params.get('wager_no', False)
 
         queryset = Bets.objects.filter(status="confirmed")
 
@@ -111,6 +112,9 @@ class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         if member_code:
             queryset = queryset.filter(partner_account__member_code=member_code)
+
+        if wager_no:
+            queryset = queryset.filter(bet_id=wager_no)
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)

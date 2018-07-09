@@ -68,6 +68,13 @@ def event_detail(request, id):
 
 	return render(request, 'event/detail.html', context)
 
+def get_client_ip(request):
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0]
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
 
 def place_bet(request):
 	'''
@@ -79,7 +86,7 @@ def place_bet(request):
 		"bet_selection_type": request.POST.get('bet_selection_type'),
 		"odds": request.POST.get('odds'),
   		"partner_account": 1,
-		"ip_address": "192.168.0.0",
+		"ip_address": get_client_ip(request),
 		"status": "confirmed"
 	}
 	api_endpoint = '{}bets/'.format(settings.API_URL)
