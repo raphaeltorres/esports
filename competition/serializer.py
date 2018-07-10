@@ -1212,6 +1212,8 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			for row in results:
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
 
+				game_market_name = row.pop('game_market_name')
+				
 				row.update({
 					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
 					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
@@ -1246,7 +1248,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 					result_json.append(x)
 
 				elif row.market_option =='round' and result_type.lower() == 'proposition':
-					
+
 					y = {
 						"odds_id": odds_id,
 						"game_market_name": market_type_name,
