@@ -1003,7 +1003,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			if data_settlement_status == 'Processed' and can_settle == False:
 				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 			
-			rp.result_status = 'R'
+			rp.result_status = 'Resulted'
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
 		else:
@@ -1165,7 +1165,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				if data_settlement_status == 'Processed' and can_settle == False:
 					raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 
-				data['status'] = 'R'
+				data['result_status'] = 'Resulted'
 				rp = ResultProcessing.objects.create(**data)
 			except ValueError:
 				raise serializers.ValidationError({'error_message': 'No event found.', 'result' : row})
