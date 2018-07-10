@@ -147,7 +147,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					settlement.bet = bt
 					settlement.save()
 
-			instance.settlement_status = validated_data.get('settlement_status', instance.settlement_status)
+			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 			
 			audit = AuditLogs.esport_audit_logs(instance.event.name, 'Update', 'BetSettlement', 'BetSettlement', validated_data)
 
