@@ -1003,7 +1003,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			if data_settlement_status == 'Processed' and can_settle == False:
 				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 			
-			rp.result_status = data.get('result_status', rp.result_status)
+			rp.result_status = 'R'
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
 		else:
@@ -1165,6 +1165,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				if data_settlement_status == 'Processed' and can_settle == False:
 					raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 
+				data['status'] = 'R'
 				rp = ResultProcessing.objects.create(**data)
 			except ValueError:
 				raise serializers.ValidationError({'error_message': 'No event found.', 'result' : row})
@@ -1211,7 +1212,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 			for row in results:
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
-				
+
 				result = {
 					"odds_id": odds.id,
 					"game_market_name": odds.game_market_name if odds.game_market_name is not None else odds.market_type_name,
