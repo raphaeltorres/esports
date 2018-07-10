@@ -1225,7 +1225,10 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			for row in obj.odds_event.filter(market_option__in=['match','map','round'], status='resulting'):
 				odds_id = row.id
 				market_type_name = row.market_type_name
-				game_market_name = row.market_type_name if row.market_type_name is not None else row.game_market_name
+				game_market_name = row.game_market_name  if row.game_market_name is not None else None
+				game_market_name = row.market_type_name if game_market_name is None else game_market_name
+				if game_market_name is None:
+					game_market_name = ""
 				
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'proposition'
 
