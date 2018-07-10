@@ -1067,7 +1067,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 										row.bet_selection_won = winner
 										row.save()
 										
-
 										for markets in map_markets:
 											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 											map_allow_handicap = markets.bet_type.allow_handicap
@@ -1148,9 +1147,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								row.bet_selection_won = winner
 								row.save()
 
-								data_result[i]['game_market_name'] = game_market_name
-								data_result[i]['market_option'] = row.market_option
-								data_result[i]['value'] = value
+							data_result[i]['game_market_name'] = game_market_name
+							data_result[i]['market_option'] = row.market_option
+							data_result[i]['value'] = value
 				
 				for i, j in enumerate(data.get('result')):
 					if j.get('result_type') == 'Proposition':
