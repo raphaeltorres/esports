@@ -815,16 +815,13 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 		result_type_options = ['Scoreline', 'Proposition']
 
-		# for row in result:
-		# 	if row.get('value') is None:
-		# 		raise serializers.ValidationError({'value': 'value should not be null.'})
-				
-		# 	if row.get('result_type') not in result_type_options:
-		# 		raise serializers.ValidationError({'result_type': 'Invalid result type. (options: Scoreline or Proposition)'})
-		# 	if row.get('result_type') == 'Scoreline':
-		# 		# Check Scoreline value pattern (ex: 5:1)
-		# 		if not re.match(r"[1-9][0-9]{0,2}[:][1-9][0-9]{0,2}$", row.get('value')):
-		# 			raise serializers.ValidationError({'value': 'Invalid Scoreline pattern. (ex: 5:1)'})
+		for row in result:
+			if row.get('result_type') not in result_type_options:
+				raise serializers.ValidationError({'result_type': 'Invalid result type. (options: Scoreline or Proposition)'})
+			if row.get('result_type') == 'Scoreline':
+				# Check Scoreline value pattern (ex: 5:1)
+				if not re.match(r"[0-9][0-9]{0,2}[:][0-9][0-9]{0,2}$", row.get('value')):
+					raise serializers.ValidationError({'value': 'Invalid Scoreline pattern. (ex: 5:1)'})
 
 		return data
 	
@@ -884,8 +881,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								rp.result[i]['market_option'] = odds.market_option
 								rp.result[i]['value'] = value
 
-					if odds.market_option == 'map' and odds.bet_type.short_name.lower() == 'win':
-						print(odds.id)
+					if odds.market_option == 'map' and odds.bet_type.name.lower() == 'winner':
 						map_market_name = odds.game_market_name
 						# maps, number, map_name = map_market_name.split(" ")
 
@@ -921,7 +917,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 							rp.result[map_idx]['game_market_name'] = markets.game_market_name if markets.game_market_name else markets.market_type_name
 							rp.result[map_idx]['market_option'] = markets.market_option
-							rp.result[map_idx]['value'] = '2:0'
 
 							if ('even' or 'odd') in map_selection:
 								if (home+away) % 2 == 0:
@@ -993,6 +988,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					elif result_type == 'Proposition':
 						winner = value
 
+					
 					odds.bet_selection_won = winner
 					odds.save()
 
@@ -1007,7 +1003,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			if data_settlement_status == 'Processed' and can_settle == False:
 				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 			
-			rp.result_status = 'Resulted'
+			rp.result_status = data.get('result_status', rp.result_status)
 			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
 			rp.save()
 		else:
@@ -1071,6 +1067,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 										row.bet_selection_won = winner
 										row.save()
 										
+
 										for markets in map_markets:
 											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 											map_allow_handicap = markets.bet_type.allow_handicap
@@ -1168,7 +1165,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				if data_settlement_status == 'Processed' and can_settle == False:
 					raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 
-				data['result_status'] = 'Resulted'
 				rp = ResultProcessing.objects.create(**data)
 			except ValueError:
 				raise serializers.ValidationError({'error_message': 'No event found.', 'result' : row})
@@ -1216,18 +1212,15 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			for row in results:
 				odds = obj.odds_event.filter(id=row['odds_id']).first()
 
-				result = {
-					"odds_id": odds.id,
-					"game_market_name": odds.game_market_name if odds.game_market_name is not None else odds.market_type_name,
-					"market_option" : odds.market_option,
-					"result_type": row['result_type'],
-					"selection" : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
-					"selection_won" : odds.bet_selection_won if odds.bet_selection_won else None,
-					"bet_short_name" : odds.bet_type.short_name.upper(),
-					"value" : row['value']
-				}
-
-				result_json.append(result)
+				row.update({
+					'game_market_name' : odds.market_type_name if odds.market_type_name is not None else odds.game_market_name,
+					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
+					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
+					'bet_short_name' : odds.bet_type.short_name.upper(),
+					'value' : row['value']
+				})
+				
+				result_json.append(row)
 
 		except:
 			result_json = []
