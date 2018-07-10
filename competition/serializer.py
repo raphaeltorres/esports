@@ -816,6 +816,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		result_type_options = ['Scoreline', 'Proposition']
 
 		for row in result:
+			if row.get('value') is None:
+				raise serializers.ValidationError({'value': 'value should not be null.'})
+				
 			if row.get('result_type') not in result_type_options:
 				raise serializers.ValidationError({'result_type': 'Invalid result type. (options: Scoreline or Proposition)'})
 			if row.get('result_type') == 'Scoreline':
