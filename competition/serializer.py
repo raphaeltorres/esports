@@ -1215,7 +1215,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				game_market_name = row.pop('game_market_name')
 
 				row.update({
-					'game_market_name' : odds.market_type_name if odds.market_type_name is not None else odds.game_market_name
+					'game_market_name' : odds.market_type_name if odds.market_type_name is not None else odds.game_market_name,
 					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
 					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
 					'bet_short_name' : odds.bet_type.short_name.upper()
