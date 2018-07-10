@@ -1228,14 +1228,17 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			for row in obj.odds_event.filter(market_option__in=['match','map','round'], status='resulting'):
 				odds_id = row.id
 				market_type_name = row.market_type_name
-				# game_market_name = row.game_market_name  if row.game_market_name is not None else market_type_name
-			
+				game_market_name = row.game_market_name  if row.game_market_name is not None else market_type_name
+				game_market_name = row.market_type_name if game_market_name is None else game_market_name
+				if game_market_name is None:
+					game_market_name = ""
+				
 				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'proposition'
 
 				if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner'):
 					x = {
 						"odds_id": odds_id,
-						"game_market_name": market_type_name,
+						"game_market_name": game_market_name,
 						"market_option" : row.market_option,
 						"result_type": result_type,
 						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
@@ -1249,10 +1252,14 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 					result_json.append(x)
 
 				elif row.market_option =='round' and result_type.lower() == 'proposition':
+					game_market_name = row.game_market_name  if row.game_market_name is not None else None
+					game_market_name = row.market_type_name if game_market_name is None else game_market_name
+					if game_market_name is None:
+						game_market_name = ""
 
 					y = {
 						"odds_id": odds_id,
-						"game_market_name": market_type_name,
+						"game_market_name": game_market_name,
 						"market_option" : row.market_option,
 						"result_type": result_type,
 						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
