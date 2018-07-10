@@ -881,7 +881,8 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								rp.result[i]['market_option'] = odds.market_option
 								rp.result[i]['value'] = value
 
-					if odds.market_option == 'map' and odds.bet_type.name.lower() == 'winner':
+					if odds.market_option == 'map' and odds.bet_type.short_name.lower() == 'win':
+						print(odds.id)
 						map_market_name = odds.game_market_name
 						# maps, number, map_name = map_market_name.split(" ")
 
@@ -988,7 +989,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 					elif result_type == 'Proposition':
 						winner = value
 
-					
 					odds.bet_selection_won = winner
 					odds.save()
 
@@ -1147,9 +1147,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								row.bet_selection_won = winner
 								row.save()
 
-							data_result[i]['game_market_name'] = game_market_name
-							data_result[i]['market_option'] = row.market_option
-							data_result[i]['value'] = value
+								data_result[i]['game_market_name'] = game_market_name
+								data_result[i]['market_option'] = row.market_option
+								data_result[i]['value'] = value
 				
 				for i, j in enumerate(data.get('result')):
 					if j.get('result_type') == 'Proposition':
