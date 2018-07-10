@@ -1042,6 +1042,45 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								
 								selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
 
+								if row.market_option == 'match' or (row.market_option == 'round' and j.get('result_type') == 'Proposition'):
+									if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
+										result_type = 'Scoreline'
+										home, away = value.split(':', 1)
+										home = float(home)
+										away = float(away)
+
+										if allow_handicap and handicap_value:
+											if 'over' in selection:
+												print("over under flow")
+												if (home+away) > handicap_value:
+													winner = selection[0]
+												elif (home+away) < handicap_value:
+													winner = selection[1]
+
+											elif 'home' in selection:
+												print("Asian Handicap Flow")
+												if handicap_value < 0:
+													home = home + (handicap_value)
+												elif handicap_value > 0:
+													away = away + (handicap_value)
+
+												if home > away:
+													winner = selection[0]
+												elif home < away:
+													winner = selection[1]
+												else:
+													winner = "draw"
+										else:
+											if home > away:
+												winner = selection[0]
+											elif home < away:
+												winner = selection[1]
+											else:
+												winner = "draw"
+									elif j.get('result_type') == 'P' or j.get('result_type') == 'Proposition':
+										result_type = 'Proposition'
+										winner = value
+
 								if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
 									selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
 									map_market_name = row.game_market_name
@@ -1067,7 +1106,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 										row.bet_selection_won = winner
 										row.save()
 										
-
 										for markets in map_markets:
 											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 											map_allow_handicap = markets.bet_type.allow_handicap
@@ -1105,45 +1143,45 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 												markets.bet_selection_won = map_winnner
 												markets.save()
 											
-								if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
-									result_type = 'Scoreline'
-									home, away = value.split(':', 1)
-									home = float(home)
-									away = float(away)
+								# if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
+								# 	result_type = 'Scoreline'
+								# 	home, away = value.split(':', 1)
+								# 	home = float(home)
+								# 	away = float(away)
 
-									if allow_handicap and handicap_value:
-										if 'over' in selection:
-											print("over under flow")
-											if (home+away) > handicap_value:
-												winner = selection[0]
-											elif (home+away) < handicap_value:
-												winner = selection[1]
+								# 	if allow_handicap and handicap_value:
+								# 		if 'over' in selection:
+								# 			print("over under flow")
+								# 			if (home+away) > handicap_value:
+								# 				winner = selection[0]
+								# 			elif (home+away) < handicap_value:
+								# 				winner = selection[1]
 
-										elif 'home' in selection:
-											print("Asian Handicap Flow")
-											if handicap_value < 0:
-												home = home + (handicap_value)
-											elif handicap_value > 0:
-												away = away + (handicap_value)
+								# 		elif 'home' in selection:
+								# 			print("Asian Handicap Flow")
+								# 			if handicap_value < 0:
+								# 				home = home + (handicap_value)
+								# 			elif handicap_value > 0:
+								# 				away = away + (handicap_value)
 
-											if home > away:
-												winner = selection[0]
-											elif home < away:
-												winner = selection[1]
-											else:
-												winner = "draw"
-									else:
+								# 			if home > away:
+								# 				winner = selection[0]
+								# 			elif home < away:
+								# 				winner = selection[1]
+								# 			else:
+								# 				winner = "draw"
+								# 	else:
 						
-										if home > away:
-											winner = selection[0]
-										elif home < away:
-											winner = selection[1]
-										else:
-											winner = "draw"
+								# 		if home > away:
+								# 			winner = selection[0]
+								# 		elif home < away:
+								# 			winner = selection[1]
+								# 		else:
+								# 			winner = "draw"
 
-								elif j.get('result_type') == 'P':
-									result_type = 'Proposition'
-									winner = value
+								# elif j.get('result_type') == 'P':
+								# 	result_type = 'Proposition'
+								# 	winner = value
 
 								row.bet_selection_won = winner
 								row.save()
