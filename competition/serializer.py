@@ -1121,6 +1121,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 												markets.save()
 
 											if map_allow_handicap and map_handicap_value:
+												print("over under flow")
 												if 'over' in map_selection:
 													if (home+away) > map_handicap_value:
 														map_winnner = map_selection[0]
@@ -1128,18 +1129,19 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 														map_winnner = map_selection[1]
 													markets.bet_selection_won = map_winnner
 													markets.save()
-											elif 'home' in map_selection:
-												if map_handicap_value < 0:
-													home = home + (map_handicap_value)
-												elif map_handicap_value > 0:
-													away = away + (map_handicap_value)
+												elif 'home' in map_selection:
+													print("Asian Handicap Flow")
+													if map_handicap_value < 0:
+														home = home + (map_handicap_value)
+													elif map_handicap_value > 0:
+														away = away + (map_handicap_value)
 
-												if home > away:
-													map_winnner = map_selection[0]
-												elif home < away:
-													map_winnner = map_selection[1]
-												else:
-													map_winnner = "draw"
+													if home > away:
+														map_winnner = map_selection[0]
+													elif home < away:
+														map_winnner = map_selection[1]
+													else:
+														map_winnner = "draw"
 												markets.bet_selection_won = map_winnner
 												markets.save()
 											
