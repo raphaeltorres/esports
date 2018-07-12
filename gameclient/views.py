@@ -65,9 +65,9 @@ def event_detail(request, id):
 
 		if row['market_option'].lower() == 'match':
 			match.append(row)
-		elif row['market_option'].lower() == 'maps':
+		elif row['market_option'].lower() == 'map':
 			maps.append(row)
-		elif row['market_option'].lower() == 'rounds':
+		elif row['market_option'].lower() == 'round':
 			rounds.append(row)
 
 	context = {
