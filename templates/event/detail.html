@@ -22,13 +22,13 @@
                   <thead>
                     <tr> 
                      <th class="text-center" colspan="2">{{ market_straight_detail.participant_home }}</th>
-                     <th class="text-center"><h6>MARKETS</h6></th>
+                     <th class="text-center"><h6>Match Market</h6></th>
                      <th class="text-center" colspan="2">{{ market_straight_detail.participant_away }}</th>
                      
                     </tr> 
                   </thead>
                   <tbody>
-                  		{% for row in market_straight_detail.odds %}
+                  		{% for row in match_markets %}
                           <tr>
                             <td class="text-center">{{ row.selection.0 }}</td>
                             <td class="text-center">
@@ -43,6 +43,59 @@
                      {% endfor %}
                  </tbody>
                 </table>
+
+                <table class="table table-striped table-bordered table-list">
+                  <thead>
+                    <tr> 
+                     <th class="text-center" colspan="2">{{ market_straight_detail.participant_home }}</th>
+                     <th class="text-center"><h6>Map Market</h6></th>
+                     <th class="text-center" colspan="2">{{ market_straight_detail.participant_away }}</th>
+                     
+                    </tr> 
+                  </thead>
+                  <tbody>
+                      {% for row in map_markets %}
+                          <tr>
+                            <td class="text-center">{{ row.selection.0 }}</td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-home" data-odds={{ row.mod_home_odds }} data-selectiontype="{{ row.selection.0 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_home_odds }}</a>
+                            </td>
+                            <td class="text-center">{{ row.game_market_name }}</td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_away_odds }}</a>
+                            </td>
+                            <td class="text-center">{{ row.selection.1 }}</td>
+                          </tr>
+                     {% endfor %}
+                 </tbody>
+                </table>
+
+                <table class="table table-striped table-bordered table-list">
+                  <thead>
+                    <tr> 
+                     <th class="text-center" colspan="2">{{ market_straight_detail.participant_home }}</th>
+                     <th class="text-center"><h6>Round Market</h6></th>
+                     <th class="text-center" colspan="2">{{ market_straight_detail.participant_away }}</th>
+                     
+                    </tr> 
+                  </thead>
+                  <tbody>
+                      {% for row in round_markets %}
+                          <tr>
+                            <td class="text-center">{{ row.selection.0 }}</td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-home" data-odds={{ row.mod_home_odds }} data-selectiontype="{{ row.selection.0 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_home_odds }}</a>
+                            </td>
+                            <td class="text-center">{{ row.game_market_name }}</td>
+                            <td class="text-center">
+                              <a data-toggle="modal" href="#contactModal" class="odds-away" data-odds={{ row.mod_away_odds }} data-selectiontype="{{ row.selection.1 }}" data-oddsid={{ row.odds_id }} data-url="{% url 'place-bet' %}" data-status={{ row.status }}>{{ row.mod_away_odds }}</a>
+                            </td>
+                            <td class="text-center">{{ row.selection.1 }}</td>
+                          </tr>
+                     {% endfor %}
+                 </tbody>
+                </table>
+
               </div>
               <!-- <div class="panel-footer">
                 <div class="row">

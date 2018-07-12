@@ -50,6 +50,10 @@ def event_detail(request, id):
 	a = ['away', 'even', 'under', 'no']
 	d = ['draw']
 
+	match = []
+	maps = []
+	rounds = []
+
 	for row in odds:
 		home = row.get('selection')[0]
 		away = row.get('selection')[1]
@@ -58,12 +62,19 @@ def event_detail(request, id):
 			row.update({"mod_home_odds": row.get(home)})
 		if away in a:
 			row.update({"mod_away_odds": row.get(away)})
-		# if row.get('selection') in d:
-		# 	odds.update({"mod_draw_odds": odds.get(row.get('selection'))})
-	# print(odds)
-	
+
+		if row['market_option'].lower() == 'match':
+			match.append(row)
+		elif row['market_option'].lower() == 'maps':
+			maps.append(row)
+		elif row['market_option'].lower() == 'rounds':
+			rounds.append(row)
+
 	context = {
-		"market_straight_detail": data
+		"market_straight_detail": data,
+		"match_markets" : match,
+		"map_markets" : maps,
+		"round_markets" : rounds
 	}
 
 	return render(request, 'event/detail.html', context)

@@ -36,6 +36,7 @@ class WagerEnquirySerializer(serializers.ModelSerializer):
 			'game_market_name' : obj.odds_id.game_market_name,
 			'competition_short_name' : obj.odds_id.event.competition.short_name,
 			'bet_selection': obj.bet_selection_type,
+			'country' : obj.country,
 			'odds' : obj.odds
 		}
 
@@ -129,6 +130,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					'competition_short_name' : bets.odds_id.event.competition.short_name,
 					'bet_selection': bets.bet_selection_type,
 					'ip_address' : bets.ip_address,
+					'country' : bets.country, 
 					'odds' : bets.odds
 				})
 
