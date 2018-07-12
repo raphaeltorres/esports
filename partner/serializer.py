@@ -6,6 +6,7 @@ from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
 from role.models import *
 from competition.models import ResultProcessing, Odds
+from esports.geoip import EsportsGeoIP
 
 class AccountCategorySerializer(serializers.ModelSerializer):
 
@@ -284,6 +285,12 @@ class BetSerializer(serializers.ModelSerializer):
 			if 'error_message' in market_rules:
 				raise serializers.ValidationError(market_rules)
 
+		geoip =  EsportsGeoIP.ip_country(bets.ip_address)
+		country = geoip['country_code']
+
+		if 'No valid IP' in geoip['IPv4']:
+			country = 'NA'
+
 		return Bets.objects.create(
 						odds_id=validated_data.get('odds_id'),
 						partner_account=validated_data.get('partner_account'),
@@ -291,7 +298,8 @@ class BetSerializer(serializers.ModelSerializer):
 						ip_address=validated_data.get('ip_address'),
 						odds=validated_data.get('odds'),
 						bet_amount=validated_data.get('bet_amount'),
-						status=validated_data.get('status'))
+						status=validated_data.get('status'),
+						country=country)
 
 	def to_representation(self, obj):
 
@@ -324,6 +332,7 @@ class BetSerializer(serializers.ModelSerializer):
 			'account_remarks' : obj.partner_account.remarks,
 			'partner_code' : obj.partner_account.partner_account.partner_code,
 			'potential_winning' : obj.potential_winning,
+			'country' : obj.country,
 			'odds' : serializer.data
 		}
 

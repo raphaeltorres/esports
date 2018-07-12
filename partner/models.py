@@ -72,6 +72,7 @@ class Bets(ChangesMixin, models.Model):
     partner_account = models.ForeignKey(PartnerAccount, related_name="account_bets", help_text="Account Bets", on_delete=models.CASCADE)
     odds_id = models.ForeignKey(Odds, on_delete=models.CASCADE, related_name="odd_bets", help_text="Odds Bets")
     ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=False)
+    country = models.CharField(max_length=3, null=True, blank=True, default="PH", help_text="Country where the bet came from.")
     odds = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
     bet_amount = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True, default=0.00)
     status = models.CharField(default="confirmed", max_length=20, db_index=True, choices=BET_OPTION_STATUS, help_text="Currency of the partner.")
