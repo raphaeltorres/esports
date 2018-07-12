@@ -61,6 +61,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		request = self.context.get('request')
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
+		status = request.query_params.get('status')
 
 		for row in obj.partner_accounts.all():
 
@@ -70,17 +71,25 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			user_loss = []
 			bets_details = []
 
+			account_bets = row.account_bets.all()
+
 			if from_date and to_date:
 				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
 				end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
 				# account_bets_query = row.account_bets.filter(date_created__gte=start_date, date_created__lte=end_date)
-				account_bets_query = row.account_bets.filter(date_created__range=[start_date, end_date])
-			else:
-				account_bets_query = row.account_bets.all()
+				account_bets = account_bets.filter(date_created__range=[start_date, end_date])
 
-			for bets in account_bets_query:
+			if status:
+				if status =='all':
+					account_bets = account_bets.filter(status__in=['confirmed','settled','cancelled'])
+				elif status == 'settled':
+					account_bets = account_bets.filter(status='settled')
+				elif status == 'unsettle': 
+					account_bets = account_bets.filter(status='confirmed')
 
-				if bets.status == 'confirmed':
+			for bets in account_bets:
+
+				if bets.status == 'confirmed' or bets.status == 'settled':
 					confirm.append(float(bets.bet_amount))
 					confirmed_amount.append(float(bets.bet_amount))
 				elif bets.status == 'cancelled':
@@ -100,6 +109,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 						user_loss.append(-float(bets.bet_amount))
 				except ObjectDoesNotExist:
 					settlement = 'pending settlement'
+
+				if bets.status == 'settled':
+					settlement = 'settled'
 				
 				bets_details.append({
 					'bet_id': str(bets.bet_id),

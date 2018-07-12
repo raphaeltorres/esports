@@ -146,6 +146,8 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 					settlement.bet = bt
 					settlement.save()
+					bt.status = 'settled'
+					bt.save()
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 			
