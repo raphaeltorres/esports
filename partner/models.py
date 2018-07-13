@@ -19,6 +19,11 @@ BET_OPTION_STATUS = (
     ('settled','settled')
 )
 
+SETTLEMENT_OPTION_STATUS = (
+    ('confirmed','confirmed'),
+    ('settled','settled'),
+)
+
 RESULT_OPTION = (
     ('win','win'),
     ('loss','loss')
@@ -100,6 +105,7 @@ class BetSettlement(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     bet = models.OneToOneField(Bets,on_delete=models.CASCADE, related_name='bet_settlement')
     result = models.CharField(default='result', max_length=10, db_index=True, choices=RESULT_OPTION, help_text="Bet settlement result")
+    status = models.CharField(default="confirmed", max_length=20, db_index=True, choices=SETTLEMENT_OPTION_STATUS, help_text="Currency of the partner.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:

@@ -64,7 +64,10 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
 				for bt in bet_odds:
-					settlement = BetSettlement()
+					try:
+						settlement = BetSettlement.objects.get(bet=bt.bet_id)
+					except ObjectDoesNotExist:
+						settlement = BetSettlement()
 
 					if odd.market_option == 'map':
 						if odd.bet_type.name.lower() == 'winner':

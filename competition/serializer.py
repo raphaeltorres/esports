@@ -1003,8 +1003,13 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			if data_settlement_status == 'Processed' and can_settle == False:
 				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
 			
+			odds = rp.event.odds_event.all()
+
+			for row in odds:
+				row.odd_bets.filter(status='settled').update(status='confirmed')
+
 			rp.result_status = 'Resulted'
-			rp.settlement_status = data.get('settlement_status', rp.settlement_status)
+			rp.settlement_status = 'Opened'
 			rp.save()
 		else:
 			print("CREATELANG")
@@ -1145,46 +1150,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 												markets.bet_selection_won = map_winnner
 												markets.save()
 											
-								# if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
-								# 	result_type = 'Scoreline'
-								# 	home, away = value.split(':', 1)
-								# 	home = float(home)
-								# 	away = float(away)
-
-								# 	if allow_handicap and handicap_value:
-								# 		if 'over' in selection:
-								# 			print("over under flow")
-								# 			if (home+away) > handicap_value:
-								# 				winner = selection[0]
-								# 			elif (home+away) < handicap_value:
-								# 				winner = selection[1]
-
-								# 		elif 'home' in selection:
-								# 			print("Asian Handicap Flow")
-								# 			if handicap_value < 0:
-								# 				home = home + (handicap_value)
-								# 			elif handicap_value > 0:
-								# 				away = away + (handicap_value)
-
-								# 			if home > away:
-								# 				winner = selection[0]
-								# 			elif home < away:
-								# 				winner = selection[1]
-								# 			else:
-								# 				winner = "draw"
-								# 	else:
-						
-								# 		if home > away:
-								# 			winner = selection[0]
-								# 		elif home < away:
-								# 			winner = selection[1]
-								# 		else:
-								# 			winner = "draw"
-
-								# elif j.get('result_type') == 'P':
-								# 	result_type = 'Proposition'
-								# 	winner = value
-
 								row.bet_selection_won = winner
 								row.save()
 
