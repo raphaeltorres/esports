@@ -166,7 +166,16 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 			instance.save()
-		
+
+		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
+			odds = instance.event.odds_event.all()
+
+			for row in odds:
+				row.odd_bets.filter(status='settled').update(status='confirmed')
+
+			instance.settlement_status = 'Opened'
+			instance.save()
+			
 		return instance
 
 

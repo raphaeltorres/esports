@@ -132,4 +132,4 @@ class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.Upd
     model = ResultProcessing
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = BetSettlementSerializer
-    queryset = ResultProcessing.objects.filter(settlement_status="Opened")
+    queryset = ResultProcessing.objects.all()
