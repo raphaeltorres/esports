@@ -7,6 +7,7 @@ from bet.models import BetType, BetSelectionType
 from game.models import GameType
 from role.models import *
 from .models import *
+import re
 
 class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
@@ -262,6 +263,54 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		model = MarketType
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
 
+	def validate(self, data):
+		request = self.context['request']
+
+		if request.method == 'POST':
+			if 'bet_type' in data:
+				bet_type = data['bet_type']
+				if bet_type.allow_handicap == True:
+					handicap_from = data.get('handicap_from', False)
+					handicap_to = data.get('handicap_to', False)
+					interval = data.get('interval', False)
+					
+					if interval and interval == 'NA':
+						raise serializers.ValidationError({'interval': 'Allow handicap is enabled, interval is required'})
+
+					if handicap_from and handicap_from == 'NA':
+						raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_from is required'})
+
+					if handicap_to and handicap_to == 'NA':
+						raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_to is required'})
+
+					if (handicap_from > handicap_to) or (handicap_from == handicap_to):
+						raise serializers.ValidationError({'handicap': 'Invalid handicap_from and handicap_to range.'})
+		
+		if request.method == 'PUT' or request.method == 'PATCH':
+			path_info = request.META['PATH_INFO']
+			pk = "".join(re.findall(r'\b\d+\b', path_info))
+			
+			market_type = MarketType.objects.get(pk=pk)
+			
+			if market_type.bet_type.allow_handicap == True:
+				handicap_from = data.get('handicap_from', False)
+				handicap_to = data.get('handicap_to', False)
+				interval = data.get('interval', False)
+
+				if interval and interval == 'NA':
+					raise serializers.ValidationError({'interval': 'Allow handicap is enabled, interval is required'})
+
+				if handicap_from and handicap_from == 'NA':
+					raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_from is required'})
+
+				if handicap_to and handicap_to == 'NA':
+					raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_to is required'})
+
+				if (handicap_from > handicap_to) or (handicap_from == handicap_to):
+					raise serializers.ValidationError({'handicap': 'Invalid handicap_from and handicap_to range.'})
+
+		return data
+
 	def create(self, validated_data):
 		market = MarketType.objects.create(**validated_data)
 
@@ -470,6 +519,30 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Odds
 		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds')
+
+	def validate(self, data):
+		request = self.context['request']
+
+		if request.method == 'POST':
+			if 'bet_type' in data:
+				bet_type = data['bet_type']
+				if bet_type.allow_handicap == True:
+					handicap_from = data.get('handicap_from', False)
+					handicap_to = data.get('handicap_to', False)
+					interval = data.get('interval', False)
+					
+					if not interval or interval == 'NA':
+						raise serializers.ValidationError({'interval': 'Allow handicap is enabled, interval is required'})
+
+					if not handicap_from or handicap_from == 'NA':
+						raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_from is required'})
+
+					if not handicap_to or handicap_to == 'NA':
+						raise serializers.ValidationError({'handicap': 'Allow handicap is enabled, handicap_to is required'})
+
+					if (handicap_from > handicap_to) or (handicap_from == handicap_to):
+						raise serializers.ValidationError({'handicap': 'Invalid handicap_from and handicap_to range.'})
+		return data
 
 	def create(self, validated_data):
 
