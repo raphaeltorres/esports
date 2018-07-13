@@ -95,6 +95,20 @@ class EventSerializer(serializers.ModelSerializer):
 		}
 
 		for odds in event_odds:
+
+			malay_odds = {}
+
+			if odds.bet_type.allow_handicap == True:
+				for i,j in enumerate(odds.odds):
+					handicap_odds = odds.odds[j]
+
+					selection_odds = {}
+
+					if handicap_odds < 0:
+						malay_odds.update({j : round(1+(1/abs(odds.odds[j])),2)})
+					else:
+						malay_odds.update({j : 1+odds.odds[j]})
+		
 			odds = {
 				'odds_id' : odds.id,
 				'market_option' : odds.market_option,
@@ -104,7 +118,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'handicap' : odds.handicap,
 				'status' : odds.status,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
-				'selection_option' : odds.odds
+				'selection_option' : malay_odds if len(malay_odds) > 0 else odds.odds
 			}
 
 			event_data['odds'].append(odds)		
