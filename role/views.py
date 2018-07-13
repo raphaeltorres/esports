@@ -80,3 +80,32 @@ class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = AuditLogsSerializer
     queryset = AuditLogs.objects.all().order_by('id')
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        start_date = request.query_params.get('date_from', False)
+        end_date = request.query_params.get('date_to', False)
+
+        queryset = AuditLogs.objects.all().order_by('id')
+
+        if start_date and end_date:
+            self.datevalidation(start_date, end_date)
+
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(date_created__range=[start_date, end_date])
+
+        serializer = AuditLogsSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

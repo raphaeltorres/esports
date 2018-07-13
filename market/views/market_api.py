@@ -128,7 +128,45 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
             serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
-            raise Http404 
+            raise Http404
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        competition_id = request.query_params.get('competition_id', False)
+        game_type_id = request.query_params.get('game_type_id', False)
+        start_date = request.query_params.get('event_date_from', False)
+        end_date = request.query_params.get('event_date_to', False)
+
+        queryset = Event.objects.filter(event_date__gte=datetime.now()).order_by('id')
+
+        if start_date and end_date:
+            self.datevalidation(start_date, end_date)
+
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(event_date__range=[start_date, end_date])
+
+        if competition_id:
+            queryset = queryset.filter(competition=competition_id)
+
+        if game_type_id:
+            queryset = queryset.filter(competition__game_type=game_type_id)
+
+        serializer = MarketStraightSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -145,5 +183,43 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404 
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        competition_id = request.query_params.get('competition_id', False)
+        game_type_id = request.query_params.get('game_type_id', False)
+        start_date = request.query_params.get('event_date_from', False)
+        end_date = request.query_params.get('event_date_to', False)
+
+        queryset = Event.objects.filter(event_date__lte=datetime.now()).order_by('id')
+
+        if start_date and end_date:
+            self.datevalidation(start_date, end_date)
+
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(event_date__range=[start_date, end_date])
+
+        if competition_id:
+            queryset = queryset.filter(competition=competition_id)
+
+        if game_type_id:
+            queryset = queryset.filter(competition__game_type=game_type_id)
+
+        serializer = MarketStraightSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 
