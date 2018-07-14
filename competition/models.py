@@ -479,6 +479,7 @@ class Odds(ChangesMixin, models.Model):
 
 		# Update opposite odds 
 		odds_id = self.update_odds(odds_id, second_odds, second_bst)
+		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 		return odds_id
 
 
