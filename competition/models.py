@@ -367,7 +367,7 @@ class Odds(ChangesMixin, models.Model):
 
 				if acc_trigger:
 					try:
-						self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds)
+						self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
 					except Exception as e:
 						return {'error_message': e}
 
@@ -423,7 +423,7 @@ class Odds(ChangesMixin, models.Model):
 		# obj.save()
 		return obj
 
-	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds):
+	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id):
 
 		# check bet amount how many times it triggers single bet mechanism
 		trigger_times = int(bet_amount / trigger_amount)
