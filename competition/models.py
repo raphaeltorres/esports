@@ -324,17 +324,24 @@ class Odds(ChangesMixin, models.Model):
 					away = ['away', 'under', 'even', 'no']
 					b = float(base_spread) / 100
 
+					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 					aotl = odds - (auto_odds_trigger_lock/100)
+					print("aotl: {}".format(aotl))
+					print("odds: {}".format(odds))
+					print("new_odds: {}".format(new_odds))
+					print("second_odds: {}".format(second_odds))
+					if aotl > new_odds:
+						new_odds = aotl
 
 
 					if bet_selection_type in home:
 						second_bst = away[home.index(bet_selection_type)]
-						h = aotl
+						h = new_odds
 						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 					if bet_selection_type in away:
 						second_bst = home[away.index(bet_selection_type)]
-						h = aotl
+						h = new_odds
 						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 					# print(">>>>>>>>>>>===================================")
@@ -349,15 +356,6 @@ class Odds(ChangesMixin, models.Model):
 					# b = float(base_spread) / 100
 					# h = float(odds['home'])
 					# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
-					
-					print("aotl: {}".format(aotl))
-					print("odds: {}".format(odds))
-					print("new_odds: {}".format(new_odds))
-					print("second_odds: {}".format(second_odds))
-					if aotl > new_odds:
-						new_odds = aotl
 
 					# Update opposite odds 
 					self.update_odds(odds_id, second_odds, second_bst)
