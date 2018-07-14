@@ -367,7 +367,7 @@ class Odds(ChangesMixin, models.Model):
 
 				if acc_trigger:
 					try:
-						self.check_triggers(self, bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds)
+						self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds)
 					except Exception as e:
 						return {'error_message': e}
 
