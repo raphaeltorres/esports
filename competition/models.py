@@ -368,6 +368,7 @@ class Odds(ChangesMixin, models.Model):
 				if acc_trigger:
 					try:
 						print("trace1")
+						print(accumulative_trigger_amount_point)
 						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
 					except Exception as e:
 						return {'error_message': e}
