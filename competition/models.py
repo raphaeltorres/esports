@@ -353,6 +353,7 @@ class Odds(ChangesMixin, models.Model):
 					print("aotl: {}".format(aotl))
 					print("odds: {}".format(odds))
 					print("new_odds: {}".format(new_odds))
+					print("second_odds: {}".format(second_odds))
 					if aotl > new_odds:
 						new_odds = aotl
 
