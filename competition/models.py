@@ -305,6 +305,7 @@ class Odds(ChangesMixin, models.Model):
 
 			else:
 				# if single bet is triggered, adjust odds
+				print("single_bet_trigger_amount: {}".format(single_bet_trigger_amount))
 				if bet_amount >= single_bet_trigger_amount:
 					single_bet_is_triggered = True
 
