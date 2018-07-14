@@ -359,6 +359,7 @@ class Odds(ChangesMixin, models.Model):
 
 					# check if accumulative is triggered
 					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
+					acc_trigger = False
 
 				else:
 					single_bet_is_triggered = False
