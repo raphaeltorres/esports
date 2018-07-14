@@ -305,7 +305,6 @@ class Odds(ChangesMixin, models.Model):
 
 			else:
 				# if single bet is triggered, adjust odds
-				print("single_bet_trigger_amount: {}".format(single_bet_trigger_amount))
 				if bet_amount >= single_bet_trigger_amount:
 					single_bet_is_triggered = True
 
@@ -359,12 +358,19 @@ class Odds(ChangesMixin, models.Model):
 					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 
 					# check if accumulative is triggered
-					odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
+					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type, accumulative_trigger_amount_point)
 
 				else:
 					single_bet_is_triggered = False
 					# if bet_amount < single_bet_amount_trigger, check accumulative amount
-					odds_id = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
+					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type, accumulative_trigger_amount_point)
+
+				if acc_trigger:
+					try:
+						self.check_triggers(self, bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds)
+					except Exception as e:
+						return {'error_message': e}
+
 
 				odds_id.save()
 
@@ -417,38 +423,80 @@ class Odds(ChangesMixin, models.Model):
 		# obj.save()
 		return obj
 
+	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds):
+
+		# check bet amount how many times it triggers single bet mechanism
+		trigger_times = int(bet_amount / trigger_amount)
+
+		point = round(trigger_point / 100 * trigger_times,2)
+		new_odds = round(odds_id.odds[bet_selection_type] - point,2)
+
+		if odds_id.odds[bet_selection_type] < 0:
+			if new_odds <= -1.00:
+			# if new_odds < odds_id.odds[bet_selection_type]:
+				new_odds = new_odds * new_odds
+
+
+		home = ['home', 'over', 'odd', 'yes']
+		away = ['away', 'under', 'even', 'no']
+		b = float(base_spread) / 100
+
+		if bet_selection_type in home:
+			second_bst = away[home.index(bet_selection_type)]
+			h = new_odds
+			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+		if bet_selection_type in away:
+			second_bst = home[away.index(bet_selection_type)]
+			h = new_odds
+			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+
+		# print("===================================")
+		# print("point: {}".format(point))
+		# print("second_bst: {}".format(second_bst))
+		# print("base_spread: {}".format(b))
+		# print("new_odds: {}".format(new_odds))
+		# print("second_odds: {}".format(second_odds))
+		# print("===================================")
+
+
+		# b = float(base_spread) / 100
+		# h = float(odds['home'])
+		# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+		# check auto odds trigger lock if grater than the new odds, then use this as the new odds
+		aotl = odds - (auto_odds_trigger_lock/100)
+		if aotl > new_odds:
+			new_odds = aotl
+
+		# Update opposite odds 
+		self.update_odds(odds_id, second_odds, second_bst)
+
 
 	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
 		# print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
 		# print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
 		# print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
-		print("home_or_away: {}".format(home_or_away))
+		acc_trigger = False
 
 		if home_or_away == 'home':
-			print("trace1")
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_home_amount)
 
 		if home_or_away == 'away':
-			print("trace2")
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_away_amount)
 
-		print("accumulative_trigger_amount: {}".format(accumulative_trigger_amount))
-		print("single_bet_is_triggered: {}".format(single_bet_is_triggered))
-
 		if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
-			print("trace3")
 			accumulative_amount = 0
+			acc_trigger = True
 
 		else:
-			print("trace4")
 			# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
 			if (accumulative_amount + bet_amount) >= accumulative_trigger_amount:
-				print("trace5")
 				accumulative_amount = 0
+				acc_trigger = True
 			else:
-				print("trace6")
 				accumulative_amount = float(accumulative_amount) + float(bet_amount)
-		print("accumulative_amount: {}".format(accumulative_amount))
 
 		if home_or_away == 'home':
 			obj.accumulative_home_amount = accumulative_amount
@@ -456,7 +504,7 @@ class Odds(ChangesMixin, models.Model):
 		if home_or_away == 'away':
 			obj.accumulative_away_amount = accumulative_amount
 
-		return obj
+		return obj, acc_trigger
 
 
 
