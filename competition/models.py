@@ -508,6 +508,9 @@ class Odds(ChangesMixin, models.Model):
 		if home_or_away == 'away':
 			obj.accumulative_away_amount = accumulative_amount
 
+		print("traceeeeeee")
+		print(acc_trigger)
+
 		return obj, acc_trigger
 
 
