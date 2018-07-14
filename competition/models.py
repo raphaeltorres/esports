@@ -476,6 +476,10 @@ class Odds(ChangesMixin, models.Model):
 
 		# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 		aotl = odds - (auto_odds_trigger_lock/100)
+		print("ERM===============")
+		print("aotl: {}".format(aotl))
+		print("odds: {}".format(odds))
+		print("new_odds: {}".format(new_odds))
 		if aotl > new_odds:
 			new_odds = aotl
 
@@ -516,9 +520,6 @@ class Odds(ChangesMixin, models.Model):
 
 		if home_or_away == 'away':
 			obj.accumulative_away_amount = accumulative_amount
-
-		print("traceeeeeee")
-		print(acc_trigger)
 
 		return obj, acc_trigger
 
