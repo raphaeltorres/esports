@@ -335,13 +335,13 @@ class Odds(ChangesMixin, models.Model):
 						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 
-					# print("===================================")
-					# print("point: {}".format(point))
-					# print("second_bst: {}".format(second_bst))
-					# print("base_spread: {}".format(b))
-					# print("new_odds: {}".format(new_odds))
-					# print("second_odds: {}".format(second_odds))
-					# print("===================================")
+					print(">>>>>>>>>>>===================================")
+					print("point: {}".format(point))
+					print("second_bst: {}".format(second_bst))
+					print("base_spread: {}".format(b))
+					print("new_odds: {}".format(new_odds))
+					print("second_odds: {}".format(second_odds))
+					print("===================================")
 
 
 					# b = float(base_spread) / 100
