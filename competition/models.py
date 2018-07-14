@@ -470,6 +470,8 @@ class Odds(ChangesMixin, models.Model):
 		if aotl > new_odds:
 			new_odds = aotl
 
+		print(odds_id, second_odds, second_bst)
+
 		# Update opposite odds 
 		odds_id = self.update_odds(odds_id, second_odds, second_bst)
 		return odds_id
