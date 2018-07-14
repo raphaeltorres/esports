@@ -326,10 +326,6 @@ class Odds(ChangesMixin, models.Model):
 
 					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 					aotl = odds - (auto_odds_trigger_lock/100)
-					print("aotl: {}".format(aotl))
-					print("odds: {}".format(odds))
-					print("new_odds: {}".format(new_odds))
-					print("second_odds: {}".format(second_odds))
 					if aotl > new_odds:
 						new_odds = aotl
 
