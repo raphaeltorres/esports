@@ -431,6 +431,9 @@ class Odds(ChangesMixin, models.Model):
 			print("trace2")
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_away_amount)
 
+		print("accumulative_trigger_amount: {}".format(accumulative_trigger_amount))
+		print("single_bet_is_triggered: {}".format(single_bet_is_triggered))
+
 		if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
 			print("trace3")
 			accumulative_amount = 0
