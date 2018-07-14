@@ -367,7 +367,7 @@ class Odds(ChangesMixin, models.Model):
 
 				if acc_trigger:
 					try:
-						self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
+						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
 					except Exception as e:
 						return {'error_message': e}
 
@@ -471,7 +471,8 @@ class Odds(ChangesMixin, models.Model):
 			new_odds = aotl
 
 		# Update opposite odds 
-		self.update_odds(odds_id, second_odds, second_bst)
+		odds_id = self.update_odds(odds_id, second_odds, second_bst)
+		return odds_id
 
 
 	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
