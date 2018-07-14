@@ -323,6 +323,7 @@ class Odds(ChangesMixin, models.Model):
 					home = ['home', 'over', 'odd', 'yes']
 					away = ['away', 'under', 'even', 'no']
 					b = float(base_spread) / 100
+					
 
 					if bet_selection_type in home:
 						second_bst = away[home.index(bet_selection_type)]
@@ -338,7 +339,7 @@ class Odds(ChangesMixin, models.Model):
 					# print(">>>>>>>>>>>===================================")
 					# print("point: {}".format(point))
 					# print("second_bst: {}".format(second_bst))
-					# print("base_spread: {}".format(b))
+					print("base_spread: {}".format(b))
 					# print("new_odds: {}".format(new_odds))
 					# print("second_odds: {}".format(second_odds))
 					# print("===================================")
