@@ -335,13 +335,13 @@ class Odds(ChangesMixin, models.Model):
 						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 
-					print(">>>>>>>>>>>===================================")
-					print("point: {}".format(point))
-					print("second_bst: {}".format(second_bst))
-					print("base_spread: {}".format(b))
-					print("new_odds: {}".format(new_odds))
-					print("second_odds: {}".format(second_odds))
-					print("===================================")
+					# print(">>>>>>>>>>>===================================")
+					# print("point: {}".format(point))
+					# print("second_bst: {}".format(second_bst))
+					# print("base_spread: {}".format(b))
+					# print("new_odds: {}".format(new_odds))
+					# print("second_odds: {}".format(second_odds))
+					# print("===================================")
 
 
 					# b = float(base_spread) / 100
@@ -350,6 +350,9 @@ class Odds(ChangesMixin, models.Model):
 
 					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
 					aotl = odds - (auto_odds_trigger_lock/100)
+					print("aotl: {}".format(aotl))
+					print("odds: {}".format(odds))
+					print("new_odds: {}".format(new_odds))
 					if aotl > new_odds:
 						new_odds = aotl
 
@@ -368,8 +371,8 @@ class Odds(ChangesMixin, models.Model):
 
 				if acc_trigger:
 					try:
-						print("trace1")
-						print(accumulative_trigger_amount_point)
+						# print("trace1")
+						# print(accumulative_trigger_amount_point)
 						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
 					except Exception as e:
 						return {'error_message': e}
@@ -456,15 +459,15 @@ class Odds(ChangesMixin, models.Model):
 			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 
-		print("===================================")
-		print("point: {}".format(point))
-		# print("trigger_times: {}".format(trigger_times))
-		print("trigger_amount: {}".format(trigger_amount))
-		print("second_bst: {}".format(second_bst))
-		print("base_spread: {}".format(b))
-		print("new_odds: {}".format(new_odds))
-		print("second_odds: {}".format(second_odds))
-		print("===================================")
+		# print("===================================")
+		# print("point: {}".format(point))
+		# # print("trigger_times: {}".format(trigger_times))
+		# print("trigger_amount: {}".format(trigger_amount))
+		# print("second_bst: {}".format(second_bst))
+		# print("base_spread: {}".format(b))
+		# print("new_odds: {}".format(new_odds))
+		# print("second_odds: {}".format(second_odds))
+		# print("===================================")
 
 
 		# b = float(base_spread) / 100
@@ -476,7 +479,7 @@ class Odds(ChangesMixin, models.Model):
 		if aotl > new_odds:
 			new_odds = aotl
 
-		print(odds_id, second_odds, second_bst)
+		# print(odds_id, second_odds, second_bst)
 
 		# Update opposite odds 
 		odds_id = self.update_odds(odds_id, second_odds, second_bst)
