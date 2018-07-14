@@ -421,22 +421,30 @@ class Odds(ChangesMixin, models.Model):
 		# print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
 		# print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
 		# print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
+		print("home_or_away: {}".format(home_or_away))
 
 		if home_or_away == 'home':
+			print("trace1")
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_home_amount)
 
 		if home_or_away == 'away':
+			print("trace2")
 			accumulative_amount = self.convert_to_float_2f(obj.accumulative_away_amount)
 
 		if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
+			print("trace3")
 			accumulative_amount = 0
 
 		else:
+			print("trace4")
 			# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
 			if (accumulative_amount + bet_amount) >= accumulative_trigger_amount:
+				print("trace5")
 				accumulative_amount = 0
 			else:
+				print("trace6")
 				accumulative_amount = float(accumulative_amount) + float(bet_amount)
+		print("accumulative_amount: {}".format(accumulative_amount))
 
 		if home_or_away == 'home':
 			obj.accumulative_home_amount = accumulative_amount
