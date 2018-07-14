@@ -358,12 +358,12 @@ class Odds(ChangesMixin, models.Model):
 					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
 
 					# check if accumulative is triggered
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type, accumulative_trigger_amount_point)
+					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
 
 				else:
 					single_bet_is_triggered = False
 					# if bet_amount < single_bet_amount_trigger, check accumulative amount
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type, accumulative_trigger_amount_point)
+					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
 
 				if acc_trigger:
 					try:
