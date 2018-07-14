@@ -457,7 +457,7 @@ class Odds(ChangesMixin, models.Model):
 
 		print("===================================")
 		print("point: {}".format(point))
-		print("trigger_times: {}".format(trigger_times))
+		# print("trigger_times: {}".format(trigger_times))
 		print("trigger_amount: {}".format(trigger_amount))
 		print("second_bst: {}".format(second_bst))
 		print("base_spread: {}".format(b))
