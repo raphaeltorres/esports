@@ -428,9 +428,10 @@ class Odds(ChangesMixin, models.Model):
 	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id):
 
 		# check bet amount how many times it triggers single bet mechanism
-		trigger_times = int(bet_amount / trigger_amount)
+		# trigger_times = int(bet_amount / trigger_amount)
 
-		point = round(trigger_point / 100 * trigger_times,2)
+		# point = round(trigger_point / 100 * trigger_times,2)
+		point = round(trigger_point / 100,2)
 		new_odds = round(odds_id.odds[bet_selection_type] - point,2)
 
 		if odds_id.odds[bet_selection_type] < 0:
