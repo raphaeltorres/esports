@@ -90,6 +90,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 			'participant_home' : obj.home_participant.name,
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
+			'scoreline' : obj.scoreline,
 			'num_markets' : odd_event.count(),
 			'odds' : serializers.data
 		}
@@ -245,6 +246,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
+			'scoreline' : obj.scoreline,
 			'competition' : obj.competition.name,
 			'game_type_id' : obj.competition.game_type.id,
 			'game_type_name' : obj.competition.game_type.name,
