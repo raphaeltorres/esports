@@ -11,7 +11,6 @@
                 <div class="row">
                   <div class="col col-xs-6">
                     <h3 class="panel-title">Events</h3>
-                    <h3 class="panel-title">{{ get_client_ip }}</h3>
                   </div>
                   <div class="col col-xs-6 text-right">
                     <!-- <a href=""><button type="button" class="btn btn-sm btn-primary btn-create">Create New</button></a> -->
@@ -138,9 +137,9 @@
   <label for="bet">Enter your Bet:</label>
     <input type="number" name="bet_amount" id="bet_amount" value="" class="form-control">
   </div>
-
   <div class="modal-msg"></div>
   <div class="modal-footer">
+       <input type="hidden" name="ip_address" class="form-control" value="{{ get_client_ip }}" >
        <input class="btn btn-primary" type="button" id="place-bet" value="Place Bet" />
   </div>
 </form>
