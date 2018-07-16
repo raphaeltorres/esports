@@ -160,13 +160,13 @@ $( document ).ready(function() {
     if(status != 'open'){
       $(".modal-msg").html("Bet market is not yet open. You cannot place bet.");
       $(".modal-msg").show();
-      $(".modal-body").hide();
+      $(".form-group").hide();
       $(".modal-footer").hide();
       // e.stopPropagation();
       // alert("Bet market is not yet open. You cannot place bet.")
     }
     else{
-      $(".modal-body").show();
+      $(".form-group").show();
       $(".modal-footer").show();
       $(".modal-msg").hide();
 

@@ -102,7 +102,7 @@ def place_bet(request):
 		"bet_selection_type": request.POST.get('bet_selection_type'),
 		"odds": request.POST.get('odds'),
   		"partner_account": request.POST.get('partner_account'),
-		"ip_address": get_client_ip(request),
+		"ip_address": request.POST.get('ip_address'),
 		"status": "confirmed"
 	}
 	
