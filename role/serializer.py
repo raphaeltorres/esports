@@ -74,7 +74,7 @@ class GroupSerializer(serializers.ModelSerializer):
         if permissions:
             instance.permissions.set(permissions)
         
-        validated_data['permissions'] = [row.id for row in permissions]
+        # validated_data['permissions'] = [row.id for row in permissions]
         audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Role', 'Role', validated_data)
 
         if instance.changes():
