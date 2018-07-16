@@ -300,7 +300,7 @@ class BetSerializer(serializers.ModelSerializer):
 		geoip =  EsportsGeoIP.ip_country(bets.ip_address)
 		country = geoip['country_code']
 
-		if 'No valid IP' in geoip['IPv4']:
+		if 'No valid IP' in geoip['IPv4'] or 'IP Not found' in geoip['IPv4']:
 			country = 'NA'
 
 		return Bets.objects.create(

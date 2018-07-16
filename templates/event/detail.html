@@ -127,7 +127,7 @@
   </div>
   <div class="form-group">
     <label for="account">Select Account:</label>
-    <select class="form-control" id="sel1" name="partner_account">
+    <select class="form-control" id="partner_account" name="partner_account">
       {% for account in partner_account %}
         <option value="{{ account.id }}">{{ account.member_code }}</option>
       {% endfor %}
@@ -139,7 +139,7 @@
   </div>
   <div class="modal-msg"></div>
   <div class="modal-footer">
-       <input type="hidden" name="ip_address" class="form-control" value="{{ get_client_ip }}" >
+       <input type="hidden" name="ip_address" class="form-control" id="ip_address" value="{{ get_client_ip }}" >
        <input class="btn btn-primary" type="button" id="place-bet" value="Place Bet" />
   </div>
 </form>
@@ -172,6 +172,8 @@ $( document ).ready(function() {
 
       $("#place-bet").click(function(){
         bet_amount = $("#bet_amount").val();
+        ip_address = $("#ip_address").val();
+        partner_account = $("#partner_account").val();
 
         $.ajax({
           url: url,
@@ -181,7 +183,9 @@ $( document ).ready(function() {
             odds_id: odds_id,
             bet_amount: bet_amount,
             bet_selection_type: selection_type, 
-            odds: odds 
+            odds: odds,
+            ip_address : ip_address,
+            partner_account : partner_account
           },
           success: function(res){
             // console.log(res)
@@ -203,18 +207,20 @@ $( document ).ready(function() {
     if(status != 'open'){
       $(".modal-msg").html("Bet market is not yet open. You cannot place bet.");
       $(".modal-msg").show();
-      $(".modal-body").hide();
+      $(".form-group").hide();
       $(".modal-footer").hide();
       // e.stopPropagation();
       // alert("Bet market is not yet open. You cannot place bet.")
     }
     else{
-      $(".modal-body").show();
+      $(".form-group").show();
       $(".modal-footer").show();
       $(".modal-msg").hide();
 
       $("#place-bet").click(function(){
         bet_amount = $("#bet_amount").val();
+        ip_address = $("#ip_address").val();
+        partner_account = $("#partner_account").val();
 
         $.ajax({
           url: url,
@@ -224,7 +230,9 @@ $( document ).ready(function() {
             odds_id: odds_id,
             bet_amount: bet_amount,
             bet_selection_type: selection_type, 
-            odds: odds 
+            odds: odds,
+            ip_address : ip_address,
+            partner_account :  partner_account
           },
           success: function(res){
             // console.log(res)
