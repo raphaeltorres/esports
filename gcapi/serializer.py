@@ -135,32 +135,39 @@ class ResEventSerializer(serializers.ModelSerializer):
 		winner_odds = obj.odds_event.filter(market_option="match").first()
 		results = obj.resultprocessing_event.all().values().first()
 		selection = [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)]
+		score = obj.scoreline
+		scoreline = score.split(':')
+
+		print(scoreline)
 
 		event_data = {
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			# 'competition_logo' : ''
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
 			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
-			'result' : {}
+			'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
 		}
 
-		if results:
-			odds_id = [row["odds_id"]for row in results['result']]
-			if winner_odds.id in odds_id:
-				odds_result = next(item for item in results['result'] if item["odds_id"] == winner_odds.id)
-				if odds_result['result_type'] == 'Scoreline':
-					if odds_result['value'] != "":
-						scoreline = odds_result['value'].split(':', 1)
-						event_data['result'].update({ selection[i]: int(scoreline[i]) for i in range(0, len(selection))})
-					else:
-						event_data['result'].update({sel : 0 for sel in selection })
-		else:
-			event_data['result'].update({sel : 0 for sel in selection })
+		# if results:
+		# 	odds_id = [row["odds_id"]for row in results['result']]
+		# 	if winner_odds.id in odds_id:
+		# 		odds_result = next(item for item in results['result'] if item["odds_id"] == winner_odds.id)
+		# 		if odds_result['result_type'] == 'Scoreline':
+		# 			if odds_result['value'] != "":
+		# 				scoreline = odds_result['value'].split(':', 1)
+		# 				event_data['result'].update({ selection[i]: int(scoreline[i]) for i in range(0, len(selection))})
+		# 			else:
+		# 				event_data['result'].update({sel : 0 for sel in selection })
+		# else:
+		# 	event_data['result'].update({sel : 0 for sel in selection })
 
 		return event_data
 

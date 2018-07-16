@@ -116,6 +116,7 @@ class Event(ChangesMixin, models.Model):
 	event_closed_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date closed of the event")
 	live_stream = models.TextField(null=True, blank=True, help_text="Live streaming of the event.")
 	ground_type = models.CharField(max_length=10, db_index=True, choices=GROUND_TYPE_OPTION, help_text="Team or Player")
+	scoreline = models.CharField(max_length=10, null=True, blank=True, help_text="Event Scoreline", default="0:0")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
