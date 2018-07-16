@@ -7,6 +7,7 @@ from bet.models import BetSelectionTypeDetail
 from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
+from django.db.models import Q
 import re
 
 class CompetitionSerializer(serializers.ModelSerializer):
@@ -243,6 +244,33 @@ class ParticipantSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Participant
 		fields = ('id','game_type','name', 'short_name', 'participant_type','participant_logo','status')
+	
+	def validate(self, data):
+		request = self.context['request']
+
+		if request.method == 'POST':
+			game_type = data['game_type']
+			name = data['name']
+			duplicate = Participant.objects.filter(game_type=game_type,name=name)
+			
+			if duplicate.count() != 0:
+				raise serializers.ValidationError({"name": "Participant name should be unique."})
+
+		if request.method == 'PUT' or request.method == 'PATCH':
+			path_info = request.META['PATH_INFO']
+			pk = "".join(re.findall(r'\b\d+\b', path_info))
+			participant = Participant.objects.get(pk=pk)
+
+			game_type = data.get('game_type', False)
+			name = data.get('name', False)
+
+			if name:
+				if name != participant.name:
+					duplicate = Participant.objects.filter(Q(game_type=participant.game_type,name=name) | Q(game_type=game_type,name=name))
+					
+					if duplicate.count() != 0:
+						raise serializers.ValidationError({"name": "Participant name should be unique."})
+		return data
 
 	def create(self, validated_data):
 		participant = Participant.objects.create(**validated_data)
