@@ -78,7 +78,8 @@ def event_detail(request, id):
 		"match_markets" : match,
 		"map_markets" : maps,
 		"round_markets" : rounds,
-		"partner_account" : partner_req.json()
+		"partner_account" : partner_req.json(),
+		"get_client_ip" :  get_client_ip(request),
 	}
 
 	return render(request, 'event/detail.html', context)
