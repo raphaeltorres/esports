@@ -12,7 +12,6 @@ def games(request):
 	api_endpoint = '{}game'.format(settings.API_URL)
 	api_token = 'Token {}'.format(settings.API_TOKEN)
 	r = requests.get(api_endpoint, headers={'Authorization': api_token})
-	print(r.json())
 	
 	context = {
 		"game_list": r.json()
@@ -28,7 +27,7 @@ def events(request, id):
 	api_endpoint = '{}market-straight/?game_type_id={}'.format(settings.API_URL, id)
 	api_token = 'Token {}'.format(settings.API_TOKEN)
 	r = requests.get(api_endpoint, headers={'Authorization': api_token})
-	
+
 	context = {
 		"market_straight": r.json()
 	}
@@ -70,11 +69,16 @@ def event_detail(request, id):
 		elif row['market_option'].lower() == 'round':
 			rounds.append(row)
 
+
+	partner_account = '{}partner-account/'.format(settings.API_URL)
+	partner_req = requests.get(partner_account, headers={'Authorization': api_token})
+
 	context = {
 		"market_straight_detail": data,
 		"match_markets" : match,
 		"map_markets" : maps,
-		"round_markets" : rounds
+		"round_markets" : rounds,
+		"partner_account" : partner_req.json()
 	}
 
 	return render(request, 'event/detail.html', context)
@@ -96,7 +100,7 @@ def place_bet(request):
 		"bet_amount": request.POST.get('bet_amount'),
 		"bet_selection_type": request.POST.get('bet_selection_type'),
 		"odds": request.POST.get('odds'),
-  		"partner_account": 1,
+  		"partner_account": request.POST.get('partner_account'),
 		"ip_address": get_client_ip(request),
 		"status": "confirmed"
 	}

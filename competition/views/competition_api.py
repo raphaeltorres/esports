@@ -43,7 +43,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = EventSerializer
-    queryset = Event.objects.all().order_by('id')
+    queryset = Event.objects.all().order_by('order_number')
     filter_class = EventFilter
     
     def create(self, request):

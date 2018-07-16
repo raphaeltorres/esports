@@ -125,9 +125,19 @@
     <button type="button" class="close" data-dismiss="modal">×</button>
     <h3>Place Bet</h3>
   </div>
-  <div class="modal-body">
-    Enter your Bet: <input type="text" name="bet_amount" id="bet_amount" value="">
+  <div class="form-group">
+    <label for="account">Select Account:</label>
+    <select class="form-control" id="sel1" name="partner_account">
+      {% for account in partner_account %}
+        <option value="{{ account.id }}">{{ account.member_code }}</option>
+      {% endfor %}
+    </select>
   </div>
+  <div class="form-group">
+  <label for="bet">Enter your Bet:</label>
+    <input type="number" name="bet_amount" id="bet_amount" value="" class="form-control">
+  </div>
+
   <div class="modal-msg"></div>
   <div class="modal-footer">
        <input class="btn btn-primary" type="button" id="place-bet" value="Place Bet" />
