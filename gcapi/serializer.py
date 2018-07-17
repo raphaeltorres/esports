@@ -326,7 +326,7 @@ class GameSerializer(serializers.ModelSerializer):
 						selection =  bet_selection.bet_selection_type_details.name.lower()
 						odds.update({selection+'_odds' : winner_odds.odds[selection]})
 				else:
-					odd.updated({'home_odds' : 0 , 'away_odds' : 0 })
+					odds.updated({'home_odds' : 0 , 'away_odds' : 0 })
 
 				events_data.append(odds)
 
