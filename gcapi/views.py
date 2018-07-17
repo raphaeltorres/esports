@@ -30,7 +30,10 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = UpcomingEventSerializer
-    queryset = Event.objects.filter(status=True).order_by('event_date')
+    queryset = Event.objects.filter(
+        status=True, 
+        odds_event__status="open",
+        odds_event__market_option="match").order_by('event_date').distinct()
 
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -54,7 +57,10 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ResultEventSerializer
-    queryset = Event.objects.all().order_by('event_date')
+    queryset = Event.objects.filter(
+        status=True, 
+        odds_event__status="open",
+        odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
         events = Event.objects.all().order_by('event_date')

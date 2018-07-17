@@ -303,7 +303,7 @@ class GameSerializer(serializers.ModelSerializer):
 		competition_data = []
 
 		for row in competitions:
-			events = row.event_set.filter(status=True,odds_event__status="open",odds_event__market_option="match").order_by('event_date').distinct()
+			events = row.event_set.filter(status=True,odds_event__market_option="match").order_by('event_date').distinct()
 			events_data = []
 
 			for event in events:
