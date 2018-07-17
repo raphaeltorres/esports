@@ -63,7 +63,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
-        events = Event.objects.all().order_by('event_date')
+        events = self.queryset
         serializer = ResEventSerializer(events, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
