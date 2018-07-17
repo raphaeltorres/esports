@@ -308,21 +308,25 @@ class GameSerializer(serializers.ModelSerializer):
 
 			for event in events:
 				winner_odds = event.odds_event.filter(market_option="match").first()
+
 				odds = {
 					'event_id' : event.id,
 					'event_name' : event.name,
 					'event_date' : event.event_date,
 					'event_closed_date' : event.event_closed_date,
-					'game_market_name' : winner_odds.bet_type.name,
+					'game_market_name' : winner_odds.bet_type.name if winner_odds else 'Winner',
 					'home' : event.home_participant.name,
 					'home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
 					'away' : event.away_participant.name,
 					'away_logo:' : settings.BASE_URL + settings.MEDIA_URL + str(event.away_participant.participant_logo) if event.away_participant.participant_logo else None
 				}
 
-				for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
-					selection =  bet_selection.bet_selection_type_details.name.lower()
-					odds.update({selection+'_odds' : winner_odds.odds[selection]})
+				if winner_odds:
+					for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
+						selection =  bet_selection.bet_selection_type_details.name.lower()
+						odds.update({selection+'_odds' : winner_odds.odds[selection]})
+				else:
+					odd.updated({'home_odds' : 0 , 'away_odds' : 0 })
 
 				events_data.append(odds)
 
