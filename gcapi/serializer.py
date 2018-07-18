@@ -59,6 +59,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
+			'status' : winner_odds.status,
 			'num_markets' : obj.odds_event.all().count()
 		}
 
