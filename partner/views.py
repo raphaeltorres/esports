@@ -55,23 +55,51 @@ class BetsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     queryset = Bets.objects.all()
 
     def create(self, request):
+        headers = {'content-type': 'application/json'}
+        url = 'http://13.251.99.15:7001/joinPush'
+
         response = {}
-        serializer = BetSerializer(data=request.data, context={'request': request})
-        if serializer.is_valid():
-            serializer.save()
 
-            headers = {'content-type': 'application/json'}
-            url = 'http://13.251.99.15:7001/joinPush'
+        bulk = isinstance(request.data, list)
 
-            odds_data = {"room" : "odds", "event": "update", "data" : serializer.data.pop('odds') }
-            bet_data = {"room": "bets", "event": "order", "data": serializer.data }
-            bet_push = requests.post(url, json=bet_data)
-            odds_push = requests.post(url, json=odds_data)
+        obj = []
 
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        response['errors'] = serializer.errors
-        #return error if data didn't passed the serialization.
-        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        if bulk:
+            errors = []
+            for data in request.data:
+                serializer = BetSerializer(data=data, context={'request': request})
+                if serializer.is_valid():
+                    serializer.save()
+                    obj.append(serializer.data)
+                else:
+                    response['errors'] = serializer.errors
+                    errors.append(serializer.errors)
+                    #return error if data didn't passed the serialization.
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+            for row in obj:
+                odds_data = {"room" : "odds", "event": "update", "data" : row.pop('odds') }
+                bet_data = {"room": "bets", "event": "order", "data": row }
+
+                bet_push = requests.post(url, json=bet_data)
+                odds_push = requests.post(url, json=odds_data)
+
+            return Response(obj, status=status.HTTP_201_CREATED)
+
+        else:
+            serializer = BetSerializer(data=request.data, context={'request': request})
+            if serializer.is_valid():
+                serializer.save()
+
+                odds_data = {"room" : "odds", "event": "update", "data" : serializer.data.pop('odds') }
+                bet_data = {"room": "bets", "event": "order", "data": serializer.data }
+                bet_push = requests.post(url, json=bet_data)
+                odds_push = requests.post(url, json=odds_data)
+
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            response['errors'] = serializer.errors
+            #return error if data didn't passed the serialization.
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
