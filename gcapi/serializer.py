@@ -303,7 +303,8 @@ class GameSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		all_games = 0
 		competitions = obj.competition_game_type.all().order_by('start_date')
-		competition_data = []
+		event_data = []
+		event_count = 0 
 
 		for row in competitions:
 			events = row.event_set.filter(
@@ -311,17 +312,20 @@ class GameSerializer(serializers.ModelSerializer):
 				event_closed_date__gte=datetime.datetime.now(),
 				odds_event__market_option="match").order_by('event_date').distinct()
 
-			events_data = []
-
 			for event in events:
+				event_count =  event_count + 1
 				winner_odds = event.odds_event.filter(market_option="match").first()
 
 				odds = {
 					'event_id' : event.id,
 					'event_name' : event.name,
-					'event_date' : event.event_date,
-					'event_closed_date' : event.event_closed_date,
+					'event_date' : event.event_date.strftime("%Y-%m-%d %H:%M:%S"),
+					'event_closed_date' : event.event_closed_date.strftime("%Y-%m-%d %H:%M:%S"),
 					'game_market_name' : winner_odds.bet_type.name,
+					'competition_id' : row.id,
+					'competition_name' : row.name,
+					'competition_date' : row.start_date.strftime("%Y-%m-%d %H:%M:%S") if row.start_date else None,
+					'game_type_id' : obj.id, 
 					'home' : event.home_participant.name,
 					'home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
 					'away' : event.away_participant.name,
@@ -332,22 +336,15 @@ class GameSerializer(serializers.ModelSerializer):
 					selection =  bet_selection.bet_selection_type_details.name.lower()
 					odds.update({selection+'_odds' : winner_odds.odds[selection]})
 
-				events_data.append(odds)
-
-			competition_data.append({
-				'competition_id' : row.id,
-				'competition_name' : row.name,
-				'events' : events_data,
-				'event_count' : events.count(),
-				'competition_date' : row.start_date
-			})
-		
+				event_data.append(odds)
+						
 		return {
 			'id' : obj.id,
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.game_logo) if obj.game_logo else None,
-			'competition' : competition_data
+			'events' : event_data,
+			'event_count' : event_count
 		}
 
 class GameAdsSerializer(serializers.ModelSerializer):
