@@ -319,8 +319,8 @@ class GameSerializer(serializers.ModelSerializer):
 				odds = {
 					'event_id' : event.id,
 					'event_name' : event.name,
-					'event_date' : event.event_date.strftime("%Y-%m-%d %H:%M:%S"),
-					'event_closed_date' : event.event_closed_date.strftime("%Y-%m-%d %H:%M:%S"),
+					'event_date' : event.event_date.strftime("%Y-%m-%d %H:%M:%S") if event.event_date else None,
+					'event_closed_date' : event.event_closed_date.strftime("%Y-%m-%d %H:%M:%S") if event.event_closed_date else None,
 					'game_market_name' : winner_odds.bet_type.name,
 					'competition_id' : row.id,
 					'competition_name' : row.name,
@@ -337,7 +337,7 @@ class GameSerializer(serializers.ModelSerializer):
 					odds.update({selection+'_odds' : winner_odds.odds[selection]})
 
 				event_data.append(odds)
-						
+
 		return {
 			'id' : obj.id,
 			'name' : obj.name,
