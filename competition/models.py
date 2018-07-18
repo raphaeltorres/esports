@@ -73,6 +73,7 @@ class Competition(ChangesMixin, models.Model):
 	start_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Start date of the competition")
 	end_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="End date of the competition")
 	live_stream = models.TextField(null=True, blank=True, help_text="Live streaming of the event.")
+	competition_logo = models.ImageField(upload_to="images/competition/" ,null=True, blank=True, help_text="Logo of the competition.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 

@@ -17,7 +17,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = Competition
 		fields = ('id','name','short_name', 'game_type','game_profile','market_profile','status','combo_bet',
-				  'order_number','start_date','end_date','live_stream')
+				  'order_number','start_date','end_date','live_stream','competition_logo')
 
 	def validate(self, data):
 		request = self.context['request']
@@ -41,7 +41,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		validated_data['market_profile'] = competition.market_profile.id
 		validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
 		validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
-
+		validated_data['competition_logo'] = None
+		
 		audit = AuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data)
 
 		return competition
@@ -58,12 +59,14 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		instance.start_date = validated_data.get('start_date', instance.start_date)
 		instance.end_date = validated_data.get('end_date', instance.end_date)
 		instance.live_stream = validated_data.get('live_stream', instance.live_stream)
+		instance.competition_logo = validated_data.get('competition_logo', instance.competition_logo)
 
 		validated_data['game_type'] = instance.game_type.id
 		validated_data['game_profile'] = instance.game_profile.id
 		validated_data['market_profile'] = instance.market_profile.id
 		validated_data['start_date'] = instance.start_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('start_date', False) else None
 		validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
+		validated_data['competition_logo'] = None
 
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Competition', 'Competition', validated_data)
 
@@ -94,7 +97,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
 			'combo_bet': obj.combo_bet,
 			'start_date': obj.start_date,
 			'end_date' : obj.end_date,
-			'live_stream' : obj.live_stream
+			'live_stream' : obj.live_stream,
+			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition_logo) if obj.competition_logo else None,
 		}
 
 class EventSerializer(serializers.ModelSerializer):

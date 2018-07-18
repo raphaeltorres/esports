@@ -139,15 +139,13 @@ class ResEventSerializer(serializers.ModelSerializer):
 		score = obj.scoreline
 		scoreline = score.split(':')
 
-		print(scoreline)
-
 		event_data = {
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
 			'game_type_id' : obj.competition.game_type.id,
 			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
-			# 'competition_logo' : ''
+			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
@@ -187,6 +185,9 @@ class ResultEventSerializer(serializers.ModelSerializer):
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
