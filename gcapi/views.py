@@ -59,7 +59,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     serializer_class = ResultEventSerializer
     queryset = Event.objects.filter(
         status=True, 
-        odds_event__status="open",
+        odds_event__status__in=["open","resulting"],
         odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
