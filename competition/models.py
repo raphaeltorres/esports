@@ -526,32 +526,35 @@ class Odds(ChangesMixin, models.Model):
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
 	if not created:
-		url = 'http://13.251.99.15:7001/joinPush'
+		
+		if 'status' in instance.changes():
+			url = 'http://13.251.99.15:7001/joinPush'
 
-		odds_data = {
-			'room' : 'gameclient', 
-			'event': 'update', 
-			'data' : {
-				'handicap' : instance.handicap,
-				'market_option' : instance.market_option,
-				'odds_id' : instance.id,
-				'status' : instance.status
-			} 
-		}
+			odds_data = {
+				'room' : 'gameclient', 
+				'event': 'update', 
+				'data' : {
+					'handicap' : instance.handicap,
+					'market_option' : instance.market_option,
+					'odds_id' : instance.id,
+					'status' : instance.status
+				} 
+			}
 
-		for i,j in enumerate(instance.odds):
-			if instance.bet_type.allow_handicap == True:
-				handicap_odds = instance.odds[j]
+			for i,j in enumerate(instance.odds):
+				if instance.bet_type.allow_handicap == True:
+					handicap_odds = instance.odds[j]
 
-				if handicap_odds < 0:
-					odds_data['data'].update({j : round(1+(1/abs(instance.odds[j])),2)})
+					if handicap_odds < 0:
+						odds_data['data'].update({j : round(1+(1/abs(instance.odds[j])),2)})
+					else:
+						odds_data['data'].update({j : 1+instance.odds[j]})
 				else:
-					odds_data['data'].update({j : 1+instance.odds[j]})
-			else:
-				odds_data['data'].update({j : instance.odds[j] })
+					odds_data['data'].update({j : instance.odds[j] })
 
-		odds = requests.post(url, json=odds_data)
-		print(odds.json())
+			odds = requests.post(url, json=odds_data)
+			
+			print(odds.json())
 		
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
