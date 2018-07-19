@@ -4,7 +4,7 @@ from competition.models import Event
 from partner.models import *
 from django.conf import settings
 from django.db.models import Sum
-import datetime
+import datetime, re
 
 class FeautedEventSerializer(serializers.ModelSerializer):
 
@@ -78,6 +78,8 @@ class EventSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		event_odds = obj.odds_event.all()
+		score = obj.scoreline
+		scoreline = score.split(':')
 
 		event_data = {
 			'event_id' : obj.id,
@@ -93,13 +95,19 @@ class EventSerializer(serializers.ModelSerializer):
 			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'stream_url' : obj.competition.live_stream,
 			'num_markets' : obj.odds_event.all().count(),
+			'result_header' : {
+				'home': int(scoreline[0]),
+				'away' : int(scoreline[1])
+			},
 			'odds' : []
 		}
 
 		for odds in event_odds:
 
 			malay_odds = {}
-
+			map_market_name = str(odds.game_market_name)
+			map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+			
 			if odds.bet_type.allow_handicap == True:
 				for i,j in enumerate(odds.odds):
 					handicap_odds = odds.odds[j]
@@ -120,7 +128,8 @@ class EventSerializer(serializers.ModelSerializer):
 				'handicap' : odds.handicap,
 				'status' : odds.status,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
-				'selection_option' : malay_odds if len(malay_odds) > 0 else odds.odds
+				'selection_option' : malay_odds if len(malay_odds) > 0 else odds.odds,
+				'map_option' : "".join(map_number) if  odds.market_option == 'map' else None,
 			}
 
 			event_data['odds'].append(odds)		
@@ -182,7 +191,9 @@ class ResultEventSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		event_odds = obj.odds_event.all()
 		results = obj.resultprocessing_event.all().values().first()
-		
+		score = obj.scoreline
+		scoreline = score.split(':')
+
 		event_data = {
 			'event_id' : obj.id,
 			'event_name' : obj.name,
@@ -197,11 +208,17 @@ class ResultEventSerializer(serializers.ModelSerializer):
 			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'result_header' : {
+				'home': int(scoreline[0]),
+				'away' : int(scoreline[1])
+			},
 			'odds' : []
 		}
 
 		for odds in event_odds:
 			selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
+			map_market_name = str(odds.game_market_name)
+			map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
 
 			odds_data = {
 				'odds_id' : odds.id,
@@ -210,6 +227,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				'market_name' : odds.bet_type.name if odds.bet_type else odds.market_type_name,
 				'handicap' : odds.handicap,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
+				'map_option' : "".join(map_number) if  odds.market_option == 'map' else None,
 				'result' : {}
 			}
 

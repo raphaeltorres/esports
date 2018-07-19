@@ -14,6 +14,7 @@ from game.models import GameType
 from competition.models import Event, Odds
 from partner.models import *
 from .serializer import *
+import datetime
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -32,6 +33,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
         status=True, 
+        event_closed_date__gte=datetime.datetime.now(),
         odds_event__status="open",
         odds_event__market_option="match").order_by('event_date').distinct()
 
