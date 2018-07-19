@@ -262,9 +262,16 @@ class BetSerializer(serializers.ModelSerializer):
 		if request.method == 'POST':
 			odds_id = data.get('odds_id', False)
 			partner_account = data.get('partner_account', False)
+			wallet_balance = partner_account.balance_partner_account
 
-			if partner_account.balance_partner_account.first():
-				print('assdasdsa')
+			if wallet_balance.first() is not None:
+				balance = sum(wallet_balance.values_list('balance',flat=True))
+				
+				if balance < 0:
+					raise serializers.ValidationError({'partner_account' : 'Insufficient balance.'})
+
+			else:
+				raise serializers.ValidationError({'partner_account' : 'Insufficient balance.'})
 
 			if odds_id:
 				if odds_id.status == 'new' or odds_id.status == 'pause':

@@ -3,6 +3,8 @@ from hashid_field import HashidField, HashidAutoField
 from django.db import models
 from competition.models import Odds
 from django_model_changes import ChangesMixin
+from django.dispatch import receiver
+from transaction.models import *
 # Create your models here.
 
 CURRENCY_OPTIONS = (
@@ -100,6 +102,27 @@ class Bets(ChangesMixin, models.Model):
             potential_winning = round(float(self.bet_amount) + abs(float(self.bet_amount) / float(self.odds)),2)
 
         return potential_winning
+
+@receiver(models.signals.post_save, sender=Bets)
+def deduct_post_save(sender, instance, created, *args, **kwargs):
+    if created:
+        transaction = Transaction.objects.create(**{
+            'operator_id' : instance.partner_account.partner_account.id,
+            'member' : instance.partner_account,
+            'description' : 'Bet placement',
+            'currency' : 'gameGold',
+            'amount' : instance.bet_amount})
+
+        balance_param = {
+            "transaction_id": transaction,
+            "member": instance.partner_account,
+            "operator_id": instance.partner_account.partner_account.id,
+            "currency": 'gameGold',
+            "balance": instance.bet_amount * -1
+        }
+       
+        balance = Balance.objects.create(**balance_param)
+    print('deduct_post_save')
 
 class BetSettlement(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)

@@ -1,5 +1,4 @@
 from django.db import models
-from partner.models import PartnerAccount
 import uuid
 
 STATUS_OPTIONS = (
@@ -11,7 +10,9 @@ STATUS_OPTIONS = (
 
 TRANSACTION_TYPE_OPTION = (
     ('withdraw', 'withdraw'),
-    ('deposit', 'deposit')
+    ('deposit', 'deposit'),
+    ('bet', 'bet'),
+    ('win', 'win')
 )
 
 
@@ -20,7 +21,7 @@ class Transaction(models.Model):
 	internal_ref_no = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 	transaction_type = models.CharField(max_length=50, choices=TRANSACTION_TYPE_OPTION, help_text="Transaction type")
 	operator_id = models.CharField(max_length=50, help_text="Operator ID")
-	member = models.ForeignKey(PartnerAccount, on_delete=models.CASCADE, related_name="transaction_partner_account", help_text="")
+	member = models.ForeignKey('partner.PartnerAccount', on_delete=models.CASCADE, related_name="transaction_partner_account", help_text="")
 	description = models.CharField(max_length=255, help_text="")
 	currency = models.CharField(max_length=10, help_text="")
 	amount = models.FloatField(default=0.0, help_text="")
@@ -41,7 +42,7 @@ class Transaction(models.Model):
 
 class Balance(models.Model):
 	id = models.AutoField(primary_key=True)
-	member = models.ForeignKey(PartnerAccount, on_delete=models.CASCADE, related_name="balance_partner_account", help_text="")
+	member = models.ForeignKey('partner.PartnerAccount', on_delete=models.CASCADE, related_name="balance_partner_account", help_text="")
 	transaction_id = models.ForeignKey(Transaction, on_delete=models.CASCADE, related_name="balance_transaction", help_text="")
 	operator_id = models.CharField(max_length=50, help_text="Operator ID")
 	description = models.CharField(max_length=255, help_text="")
