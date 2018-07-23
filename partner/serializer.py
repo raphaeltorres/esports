@@ -322,7 +322,7 @@ class BetSerializer(serializers.ModelSerializer):
 
 			odds_data = {
 				'room' : 'gameclient', 
-				'event': 'update', 
+				'event': 'gameclient-socket', 
 				'data' : {
 					'handicap' : new_odds.handicap,
 					'market_option' : new_odds.market_option,

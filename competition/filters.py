@@ -20,6 +20,12 @@ class EventFilter(django_filters.FilterSet):
 		model = Event
 		fields = ['id', 'competition_id']
 
+class CompetitionFilter(django_filters.FilterSet):
+
+	class Meta:
+		model = Competition
+		fields = ['id','game_type_id','game_profile_id','market_profile_id', 'name']
+
 class ParticipantFilter(django_filters.FilterSet):
 
 	class Meta:

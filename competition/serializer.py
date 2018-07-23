@@ -674,26 +674,6 @@ class OddsSerializer(serializers.ModelSerializer):
 				if validation_error:
 					raise serializers.ValidationError(validation_error)
 
-		# if request.method == 'PUT' or 'PATCH':
-		# 	validation_error = {}
-		# 	data_odd = data.get('odds', False)
-			
-		# 	if data_odd:
-		# 		path_info = request.META['PATH_INFO']
-		# 		odd_id = path_info.split('/',)[-1]
-		# 		odds = Odds.objects.get(pk=odd_id)
-
-		# 		bet_type_selection = [row.bet_selection_type_details.name.lower() for row in odds.bet_type.bet_selection_type.filter(selected=True)]
-		# 		bet_category = odds.bet_type.bet_category
-				
-		# 		if bet_category == 'without_spread' and 'away' not in data.get('odds'):
-		# 			for selection in bet_type_selection:
-		# 				if selection not in data.get('odds'):
-		# 					validation_error.update({"odds" : "Without spread requires {}  parameter.".format(selection)})
-
-		# 	if validation_error:
-		# 			raise serializers.ValidationError(validation_error)
-
 		return data
 
 	def create(self, validated_data):
@@ -729,6 +709,8 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		odds = validated_data.get('odds', False)
 
+		old_odds = json.dumps(instance.odds)
+
 		if odds:
 			home = ['home','odd', 'over', 'yes']
 			away = ['away','even', 'under', 'no']
@@ -742,7 +724,6 @@ class OddsSerializer(serializers.ModelSerializer):
 			if spread == 'with_spread':
 				b = float(mtsp.get('mtsp')['base_spread']) / 100
 
-				# for row in instance.odds:
 				for row in odds:
 					if row in home:
 						second_bst = away[home.index(row)]
@@ -750,30 +731,18 @@ class OddsSerializer(serializers.ModelSerializer):
 						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2) #opposite odds
 						instance.odds[second_bst] = a
 						instance.odds[row] = h
-						# odds_home_name = row
-						# odds_home_value = odds.get(row)
 
 					if row in away:
-						print("trace")
 						second_bst = home[away.index(row)]
 						h = odds.get(row)
 						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 						instance.odds[second_bst] = a
 						instance.odds[row] = h
-						# odds_away_name = row
-						# odds_away_value = odds.get(row, 0)
-
-				# b = float(mtsp.get('mtsp')['base_spread']) / 100
-				# h = float(odds_home_value)
-				# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-				# instance.odds[odds_away_name] = a
-				# instance.odds[odds_home_name] = odds_home_value
 			else:
 				for row in odds:
 					instance.odds[row] = odds.get(row)
 
 		instance.event = validated_data.get('event', instance.event)
-		# instance.game_market_profile = validated_data.get('game_market_profile', instance.game_market_profile)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
 		instance.total_bets_home = validated_data.get('total_bets_home', instance.total_bets_home)
 		instance.total_bets_away = validated_data.get('total_bets_away', instance.total_bets_away)
@@ -805,6 +774,33 @@ class OddsSerializer(serializers.ModelSerializer):
 				AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 		instance.save()
+		if json.loads(old_odds) != instance.odds:
+			url = 'http://13.251.99.15:7001/joinPush'
+
+			odds_data = {
+				'room' : 'gameclient', 
+				'event': 'gameclient-socket', 
+				'data' : {
+					'handicap' : instance.handicap,
+					'market_option' : instance.market_option,
+					'odds_id' : instance.id,
+					'status' : instance.status
+				} 
+			}
+
+			for i,j in enumerate(instance.odds):
+				if instance.bet_type.allow_handicap == True:
+					handicap_odds = instance.odds[j]
+
+					if handicap_odds < 0:
+						odds_data['data'].update({j : round(1+(1/abs(instance.odds[j])),2)})
+					else:
+						odds_data['data'].update({j : 1+instance.odds[j]})
+				else:
+					odds_data['data'].update({j : instance.odds[j] })
+
+			odds = requests.post(url, json=odds_data)
+			print(odds.json())
 
 		return instance
 

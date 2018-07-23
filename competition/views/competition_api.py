@@ -21,8 +21,9 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     """
     model = Competition
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET','POST', 'PUT']
     serializer_class = CompetitionSerializer
+    filter_class = CompetitionFilter
+    filter_fields = ('id','game_type_id','name')
     queryset = Competition.objects.all().order_by('id')
 
     def create(self, request):
@@ -66,7 +67,7 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ParticipantSerializer
     filter_class = ParticipantFilter
-    filter_fields = ('id','status')
+    filter_fields = ('id','status','game_type_id','name')
     queryset = Participant.objects.all().order_by('name')
 
 class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):

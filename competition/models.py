@@ -532,7 +532,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 
 			odds_data = {
 				'room' : 'gameclient', 
-				'event': 'update', 
+				'event': 'gameclient-socket', 
 				'data' : {
 					'handicap' : instance.handicap,
 					'market_option' : instance.market_option,
