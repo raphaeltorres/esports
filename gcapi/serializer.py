@@ -105,8 +105,14 @@ class EventSerializer(serializers.ModelSerializer):
 		for odds in event_odds:
 
 			malay_odds = {}
-			map_market_name = str(odds.game_market_name)
-			map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+			
+			map_option = None
+
+			if odds.market_option == 'map' or odds.market_option == 'round':
+				map_market_name = str(odds.game_market_name)
+				map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+				map_option = "".join(map_number)
+
 			
 			if odds.bet_type.allow_handicap == True:
 				for i,j in enumerate(odds.odds):
@@ -129,7 +135,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'status' : odds.status,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
 				'selection_option' : malay_odds if len(malay_odds) > 0 else odds.odds,
-				'map_option' : "".join(map_number) if (odds.market_option == 'map' or odds.market_option == 'round') else None,
+				'map_option' : map_option,
 			}
 
 			event_data['odds'].append(odds)		
@@ -217,8 +223,13 @@ class ResultEventSerializer(serializers.ModelSerializer):
 
 		for odds in event_odds:
 			selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
-			map_market_name = str(odds.game_market_name)
-			map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+			
+			map_option = None
+
+			if odds.market_option == 'map' or odds.market_option == 'round':
+				map_market_name = str(odds.game_market_name)
+				map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+				map_option = "".join(map_number)
 
 			odds_data = {
 				'odds_id' : odds.id,
@@ -227,7 +238,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				'market_name' : odds.bet_type.name if odds.bet_type else odds.market_type_name,
 				'handicap' : odds.handicap,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
-				'map_option' : "".join(map_number) if  odds.market_option == 'map' else None,
+				'map_option' : map_option,
 				'result' : {}
 			}
 
