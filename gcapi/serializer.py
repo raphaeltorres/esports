@@ -129,7 +129,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'status' : odds.status,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
 				'selection_option' : malay_odds if len(malay_odds) > 0 else odds.odds,
-				'map_option' : "".join(map_number) if (odds.market_option == 'map' or odds.market_option == 'round') odd else None,
+				'map_option' : "".join(map_number) if (odds.market_option == 'map' or odds.market_option == 'round') else None,
 			}
 
 			event_data['odds'].append(odds)		
