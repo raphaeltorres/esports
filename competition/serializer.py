@@ -102,10 +102,12 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		}
 
 class EventSerializer(serializers.ModelSerializer):
+	in_play = serializers.BooleanField(required=False, default=False)
+	in_play_trigger = serializers.BooleanField(required=False, default=False)
 
 	class Meta:
 		model = Event
-		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','live_stream','in_play', 'auto_pause',
+		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','live_stream','in_play','in_play_trigger','auto_pause',
 				  'event_date','event_closed_date','ground_type','order_number', 'status','scoreline')
 
 	def validate(self, data):
@@ -236,6 +238,7 @@ class EventSerializer(serializers.ModelSerializer):
 			"description": obj.description,
 			"live_stream" : obj.live_stream,
 			"in_play": obj.in_play,
+			"in_play_tigger": obj.in_play_trigger,
 			"auto_pause": obj.auto_pause,
 			"event_date": obj.event_date,
 			"event_closed_date": obj.event_closed_date,

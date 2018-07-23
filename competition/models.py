@@ -1,4 +1,4 @@
-import math, json, requests
+import math, json, requests, datetime
 from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
@@ -105,6 +105,47 @@ class Participant(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
+class EventQuerySet(models.query.QuerySet):
+	def get(self, **kwargs):
+		event = super().get(**kwargs)
+		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
+		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+		
+		if not event.in_play_trigger:
+			if (event_date < now):
+				if event.in_play:
+					print("{} odds has been paused".format(event.name))
+					event.odds_event.all().update(status='pause')
+				elif not event.in_play:
+					print("{} odds has been closed".format(event.name))
+					event.odds_event.all().update(status='closed')
+				event.in_play_trigger = True
+				event.save()
+
+		return super().get(**kwargs)
+
+	def all(self, **kwargs):
+		event  = super().all(**kwargs)
+		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+
+		for row in event:
+			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+			if not row.in_play_trigger:
+				if (event_date < now):
+					if row.in_play:
+						print("{} odds has been paused".format(row.name))
+						row.odds_event.all().update(status='pause')
+					elif not row.in_play:
+						print("{} odds has been closed".format(row.name))
+						row.odds_event.all().update(status='closed')
+					row.in_play_trigger = True
+					row.save()
+
+		return super().all(**kwargs)
+
+class EventManager(models.Manager.from_queryset(EventQuerySet)):
+    pass
+
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
@@ -113,6 +154,7 @@ class Event(ChangesMixin, models.Model):
 	away_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_away", help_text="Participant who will be playing as away.")
 	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description for the event")
 	in_play = models.BooleanField(default=True)
+	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
 	auto_pause = models.BooleanField(default=True)
 	event_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date of the event")
 	event_closed_date = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date closed of the event")
@@ -123,6 +165,7 @@ class Event(ChangesMixin, models.Model):
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+	objects = EventManager()
 
 	class Meta:
 		db_table = "event"
