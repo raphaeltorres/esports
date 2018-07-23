@@ -125,7 +125,7 @@ class EventQuerySet(models.query.QuerySet):
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
-		event  = super().all(**kwargs)
+		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 
 		for row in event:
