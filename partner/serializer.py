@@ -386,6 +386,7 @@ class BetSerializer(serializers.ModelSerializer):
 			'account_remarks' : obj.partner_account.remarks,
 			'partner_code' : obj.partner_account.partner_account.partner_code,
 			'potential_winning' : obj.potential_winning,
+			'handicap_value' : obj.odds_id.handicap,
 			'country' : obj.country,
 			'odds' : serializer.data
 		}
