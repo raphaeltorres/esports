@@ -309,11 +309,11 @@ class BetSerializer(serializers.ModelSerializer):
 			if 'error_message' in market_rules:
 				raise serializers.ValidationError(market_rules)
 
-		geoip =  EsportsGeoIP.ip_country(bets.ip_address)
-		country = geoip['country_code']
+		# geoip =  EsportsGeoIP.ip_country(bets.ip_address)
+		# country = geoip['country_code']
 
-		if 'No valid IP' in geoip['IPv4'] or 'IP Not found' in geoip['IPv4']:
-			country = 'NA'
+		# if 'No valid IP' in geoip['IPv4'] or 'IP Not found' in geoip['IPv4']:
+		# 	country = 'NA'
 
 		new_odds = Odds.objects.get(pk=odds_id.id)
 
@@ -353,7 +353,7 @@ class BetSerializer(serializers.ModelSerializer):
 						odds=validated_data.get('odds'),
 						bet_amount=validated_data.get('bet_amount'),
 						status=validated_data.get('status'),
-						country=country)
+						country='PH')
 
 	def to_representation(self, obj):
 

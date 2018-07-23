@@ -12,3 +12,4 @@ numpy==1.14.3
 django_filters
 requests
 Pillow==5.1.0
+pyopenssl==18.0.0
