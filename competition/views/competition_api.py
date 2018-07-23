@@ -64,8 +64,9 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     """
     model = Participant
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET','POST', 'PUT']
     serializer_class = ParticipantSerializer
+    filter_class = ParticipantFilter
+    filter_fields = ('id','status')
     queryset = Participant.objects.all().order_by('name')
 
 class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):

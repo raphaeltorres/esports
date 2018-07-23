@@ -15,6 +15,7 @@ from game.models import *
 from ..serializer import *
 from esports.authentication import EsportsAuthentication
 from django.core.exceptions import ObjectDoesNotExist
+from ..filters import *
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -43,8 +44,9 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     """
     model = GameProfile
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameProfileSerializer
+    filter_class = GameProfileFilter
+    filter_fields = ('game_type_id')
     queryset = GameProfile.objects.all().order_by('id')
 
 
