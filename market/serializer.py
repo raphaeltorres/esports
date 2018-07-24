@@ -557,9 +557,9 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 		for row in bet_type.bet_selection_type.filter(selected=True):
 			odds_data[row.bet_selection_type_details.name.lower()] = float(0.00)
 
-		event = validated_data.get('event')
-		event.in_play_trigger = False
-		event.save()
+		# event = validated_data.get('event')
+		# event.in_play_trigger = False
+		# event.save()
 
 		validated_data['game_market_name'] = validated_data.get('market_type_name')
 		validated_data['odds'] = odds_data

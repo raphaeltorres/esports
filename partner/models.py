@@ -31,6 +31,18 @@ RESULT_OPTION = (
     ('loss','loss')
 )
 
+class Currency(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    currency_name = models.CharField(max_length=255, unique=True, help_text="Name of the currency.")
+    currency_code = models.CharField(max_length=3, unique=True, help_text="Currency code.")
+    status = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "currency"
+
+    def __str__(self):
+        return '{}-{}'.format(self.currency_name, self.currency_code)
+
 class Partner(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=255, unique=True, help_text="Name of the partner")
