@@ -30,4 +30,4 @@ class ParticipantFilter(django_filters.FilterSet):
 
 	class Meta:
 		model = Participant
-		fields = ['id','game_type_id','name','status']
+		fields = ['id','game_type_id','name','status','participant_type']
