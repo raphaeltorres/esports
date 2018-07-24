@@ -317,41 +317,10 @@ class BetSerializer(serializers.ModelSerializer):
 		else:
 			country = 'NA'
 
-		# geoip =  EsportsGeoIP.ip_country(bets.ip_address)
-		# country = geoip['country_code']
-
-		# if 'No valid IP' in geoip['IPv4'] or 'IP Not found' in geoip['IPv4']:
-		# 	country = 'NA'
-
 		new_odds = Odds.objects.get(pk=odds_id.id)
 
 		if odds_id.odds != new_odds.odds:
-			url = 'http://13.251.99.15:7001/joinPush'
-
-			odds_data = {
-				'room' : 'gameclient', 
-				'event': 'gameclient-socket', 
-				'data' : {
-					'handicap' : new_odds.handicap,
-					'market_option' : new_odds.market_option,
-					'odds_id' : new_odds.id,
-					'status' : new_odds.status
-				} 
-			}
-
-			for i,j in enumerate(new_odds.odds):
-				if new_odds.bet_type.allow_handicap == True:
-					handicap_odds = new_odds.odds[j]
-
-					if handicap_odds < 0:
-						odds_data['data'].update({j : round(1+(1/abs(new_odds.odds[j])),2)})
-					else:
-						odds_data['data'].update({j : 1+new_odds.odds[j]})
-				else:
-					odds_data['data'].update({j : new_odds.odds[j] })
-
-			odds = requests.post(url, json=odds_data)
-			print(odds.json())
+			odds_socket = new_odds.odds_socket
 
 		return Bets.objects.create(
 						odds_id=validated_data.get('odds_id'),

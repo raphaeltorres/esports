@@ -206,6 +206,36 @@ class Odds(ChangesMixin, models.Model):
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
 
+	@property
+	def odds_socket(self):
+		url = 'http://13.251.99.15:7001/joinPush'
+		odds_data = {
+			'room' : 'gameclient', 
+			'event': 'gameclient-socket', 
+			'data' : {
+				'handicap' : self.handicap,
+				'market_option' : self.market_option,
+				'odds_id' : self.id,
+				'status' : self.status
+			} 
+		}
+
+		for i,j in enumerate(self.odds):
+			if self.bet_type.allow_handicap == True:
+				handicap_odds = self.odds[j]
+
+				if handicap_odds < 0:
+					odds_data['data'].update({j : round(1+(1/abs(self.odds[j])),2)})
+				else:
+					odds_data['data'].update({j : 1+self.odds[j]})
+			else:
+				odds_data['data'].update({j : self.odds[j] })
+
+		
+		odds = requests.post(url, json=odds_data)
+
+		return odds.json()
+
 	def convert_to_float_2f(self, value):
 		return float(math.floor(value* 10 ** 2) / 10 ** 2)
 
@@ -252,10 +282,6 @@ class Odds(ChangesMixin, models.Model):
 
 		if not bet_selection_type in [k for k in odds_id.odds]:
 			return {"error_message": "Invalid bet_selection_type."}
-
-		# setting_id = odds_id.event.competition.market_profile.id
-		# market_profile_setting = odds_id.market_type.get_market_profile_setting(setting_id)
-
 
 		market_profile = odds_id.event.competition.market_profile
 		spread = odds_id.bet_type.bet_category
@@ -569,35 +595,10 @@ class Odds(ChangesMixin, models.Model):
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
 	if not created:
-		
+
 		if 'status' in instance.changes():
-			url = 'http://13.251.99.15:7001/joinPush'
-
-			odds_data = {
-				'room' : 'gameclient', 
-				'event': 'gameclient-socket', 
-				'data' : {
-					'handicap' : instance.handicap,
-					'market_option' : instance.market_option,
-					'odds_id' : instance.id,
-					'status' : instance.status
-				} 
-			}
-
-			for i,j in enumerate(instance.odds):
-				if instance.bet_type.allow_handicap == True:
-					handicap_odds = instance.odds[j]
-
-					if handicap_odds < 0:
-						odds_data['data'].update({j : round(1+(1/abs(instance.odds[j])),2)})
-					else:
-						odds_data['data'].update({j : 1+instance.odds[j]})
-				else:
-					odds_data['data'].update({j : instance.odds[j] })
-
-			odds = requests.post(url, json=odds_data)
-			
-			print(odds.json())
+			odds_socket = instance.odds_socket
+			print(odds_socket)
 		
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)

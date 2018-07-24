@@ -777,33 +777,10 @@ class OddsSerializer(serializers.ModelSerializer):
 				AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 		instance.save()
+		
 		if json.loads(old_odds) != instance.odds:
-			url = 'http://13.251.99.15:7001/joinPush'
-
-			odds_data = {
-				'room' : 'gameclient', 
-				'event': 'gameclient-socket', 
-				'data' : {
-					'handicap' : instance.handicap,
-					'market_option' : instance.market_option,
-					'odds_id' : instance.id,
-					'status' : instance.status
-				} 
-			}
-
-			for i,j in enumerate(instance.odds):
-				if instance.bet_type.allow_handicap == True:
-					handicap_odds = instance.odds[j]
-
-					if handicap_odds < 0:
-						odds_data['data'].update({j : round(1+(1/abs(instance.odds[j])),2)})
-					else:
-						odds_data['data'].update({j : 1+instance.odds[j]})
-				else:
-					odds_data['data'].update({j : instance.odds[j] })
-
-			odds = requests.post(url, json=odds_data)
-			print(odds.json())
+			odds_socket = instance.odds_socket
+			print(odds_socket)
 
 		return instance
 
