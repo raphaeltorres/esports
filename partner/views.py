@@ -16,7 +16,7 @@ from .serializer import *
 from report.serializer import WagerEnquirySerializer
 from .models import *
 from competition.models import ResultProcessing
-import requests , json
+import requests, json
 from datetime import datetime
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):

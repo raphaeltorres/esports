@@ -221,7 +221,8 @@ class BetOddsSerializer(serializers.ModelSerializer):
 			'handicap' : obj.bet_type.allow_handicap,
 			'status' : obj.status,
 			'market_option' : obj.market_option,
-			'odds_id' : obj.id,
+			'handicap_value' : obj.handicap,
+			'odds_id' : obj.id
 		}
 
 		h = ['home', 'odd', 'over', 'yes']
