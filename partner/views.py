@@ -1,5 +1,11 @@
+from .serializer import *
+from .models import *
+import requests, json
+from datetime import datetime
 from django.shortcuts import render
 from django.contrib.auth import authenticate
+from django.http import Http404
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.parsers import JSONParser
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
@@ -10,14 +16,9 @@ from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
-from .serializer import *
 from report.serializer import WagerEnquirySerializer
-from .models import *
 from competition.models import ResultProcessing
-import requests, json
-from datetime import datetime
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -161,3 +162,20 @@ class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.Upd
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = BetSettlementSerializer
     queryset = ResultProcessing.objects.all()
+
+class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = PartnerAccountSetting
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = PartnerAccountSettingSerializer
+    queryset = PartnerAccountSetting.objects.all()
+
+    def retrieve(self, request, pk):
+        response = {}
+
+        try:
+            settings = PartnerAccountSetting.objects.get(partner_account=pk)
+            serializer = PartnerAccountSettingSerializer(settings)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            raise Http404

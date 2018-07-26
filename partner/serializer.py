@@ -9,6 +9,32 @@ from role.models import *
 from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
 
+
+class PartnerAccountSettingSerializer(serializers.ModelSerializer):
+	max_stake = serializers.FloatField(required=False, default=0)
+	max_bet_event = serializers.FloatField(required=False, default=0)
+	max_stake_combo = serializers.FloatField(required=False, default=0)
+	max_bet_combo_event = serializers.FloatField(required=False, default=0)
+	percentage = serializers.FloatField(required=False, default=0)
+
+	class Meta:
+		model = PartnerAccountSetting
+		fields = ('id', 'partner_account', 'currency', 'max_stake', 'max_bet_event', 'max_stake_combo', 'max_bet_combo_event', 'company_bet_factor', 'percentage', 'status')
+
+	def to_representation(self, obj):
+		return {
+			'partner_account_id' : obj.partner_account.id,
+			'balance' : obj.partner_account.wallet_balance,
+			'currency' : obj.currency.currency_code,
+			'max_stake' : obj.max_stake,
+			'max_bet_event' : obj.max_bet_event,
+			'max_stake_combo' : obj.max_stake_combo,
+			'max_bet_combo_event' : obj.max_bet_combo_event,
+			'company_bet_factor' : obj.company_bet_factor,
+			'percentage' : obj.percentage,
+			'status' : obj.status
+		}
+
 class AccountCategorySerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -263,7 +289,38 @@ class BetSerializer(serializers.ModelSerializer):
 		if request.method == 'POST':
 			odds_id = data.get('odds_id', False)
 			partner_account = data.get('partner_account', False)
+			bet_amount = data.get('bet_amount', False)
+			odds = data.get('odds', False)
 			wallet_balance = partner_account.balance_partner_account
+			
+			try:
+				stake = 0
+				event_id = odds_id.event.id
+				
+				
+				
+
+				partner_account_setting = partner_account.partner_account_setting
+
+				if odds > 0:
+					stake = float(bet_amount) + (float(bet_amount) * float(odds))
+
+				if odds < 0:
+					stake = round(float(bet_amount) + abs(float(bet_amount) / float(odds)),2)
+
+				if partner_account_setting.status:
+					event_odds = partner_account.account_bets.filter(odds_id__event=event_id).values_list('bet_amount', flat=True)
+					max_bet_event = sum(event_odds)
+
+					#Maximum bet per stake validation
+					if stake > partner_account_setting.max_stake:
+						raise serializers.ValidationError({'max_stake' : 'Maximum bet per stake have been reached.'})
+
+					if max_bet_event > partner_account_setting.max_bet_event:
+						raise serializers.ValidationError({'max_bet_event' : 'Maximum bet event have been reached.'})
+
+			except ObjectDoesNotExist:
+				pass
 
 			if wallet_balance.first() is not None:
 				balance = sum(wallet_balance.values_list('balance',flat=True))
@@ -279,7 +336,7 @@ class BetSerializer(serializers.ModelSerializer):
 					raise serializers.ValidationError({'status' : 'Bet market is not yet open.'})
 				elif odds_id.status == 'closed':
 					raise serializers.ValidationError({'status' : 'Bet market is already closed.'})
-		
+
 		if request.method == 'PUT' or request.method == 'PATCH':
 			status = data.get('status', False)
 			path_info = request.META['PATH_INFO']

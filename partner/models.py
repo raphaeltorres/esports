@@ -85,6 +85,30 @@ class PartnerAccount(ChangesMixin, models.Model):
     def __str__(self):
         return '{} {}'.format(self.partner_account.partner_code, self.member_code)
 
+    @property
+    def wallet_balance(self):
+        wallet_balance = self.balance_partner_account
+        return sum(wallet_balance.values_list('balance',flat=True))
+
+class PartnerAccountSetting(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    partner_account = models.OneToOneField(PartnerAccount, on_delete=models.CASCADE, related_name="partner_account_setting", help_text="Partner Account Settings")
+    currency = models.ForeignKey(Currency, db_index=True, to_field="currency_code", related_name='account_setting_currency', on_delete=models.CASCADE, help_text="Account settings currency")
+    max_stake = models.FloatField()
+    max_bet_event = models.FloatField()
+    max_stake_combo = models.FloatField()
+    max_bet_combo_event = models.FloatField()
+    company_bet_factor = models.BooleanField(default=True)
+    percentage = models.FloatField()
+    status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_account_setting"
+
+    def __str__(self):
+        return '{}'.format(self.partner_account.member_code)
+
 class Bets(ChangesMixin, models.Model):
     bet_id = HashidAutoField(primary_key=True)
     bet_selection_type = models.CharField(max_length=50, help_text="Bet Selection type.")
