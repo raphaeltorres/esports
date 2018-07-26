@@ -296,10 +296,7 @@ class BetSerializer(serializers.ModelSerializer):
 			try:
 				stake = 0
 				event_id = odds_id.event.id
-				
-				
-				
-
+		
 				partner_account_setting = partner_account.partner_account_setting
 
 				if odds > 0:
