@@ -112,9 +112,10 @@ class EventQuerySet(models.query.QuerySet):
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
 		if not event.in_play_trigger:
-			if (event_date < now):
+			if (event_date < tz):
 				if event.in_play:
 					print("{} odds has been paused".format(event.name))
 					event.odds_event.all().update(status='pause')
@@ -131,12 +132,11 @@ class EventQuerySet(models.query.QuerySet):
 		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-		print(tz)
-
+		
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if not row.in_play_trigger:
-				if (event_date < now):
+				if (event_date < tz):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
 						row.odds_event.all().update(status='pause')
