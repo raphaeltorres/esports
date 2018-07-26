@@ -110,16 +110,16 @@ class Participant(ChangesMixin, models.Model):
 
 class EventQuerySet(models.query.QuerySet):
 	def filter(self, **kwargs):
-		timezone.activate(pytz.timezone("Asia/Singapore"))
-		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 		event = super().filter(**kwargs)
-		filters = kwargs
 
 		for row in event:
 			if not row.in_play_trigger:
 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 				print(event_date)
+				timezone.activate(pytz.timezone("Asia/Singapore"))
+				now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+				tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+
 				if (event_date < tz):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
@@ -133,9 +133,10 @@ class EventQuerySet(models.query.QuerySet):
 		return super().filter(**kwargs)
 	
 	def get(self, **kwargs):
-		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
+		
+		timezone.activate(pytz.timezone("Asia/Singapore"))
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
@@ -154,12 +155,13 @@ class EventQuerySet(models.query.QuerySet):
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
-		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().all(**kwargs).filter(in_play_trigger=False)
-		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+			timezone.activate(pytz.timezone("Asia/Singapore"))
+			now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+			tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 			print(event_date)
 			if not row.in_play_trigger:
 				if (event_date < tz):
