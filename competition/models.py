@@ -62,6 +62,8 @@ ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'yes' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'no' : {'type': 'number', 'required' : False, 'max': 100 }}
 
+# /api/market-straight/?competition_id=1&game_type_id=1&event_date_from=2018-07-26&event_date_to=2018-07-26
+
 class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
@@ -107,7 +109,32 @@ class Participant(ChangesMixin, models.Model):
 		return '{}'.format(self.name)
 
 class EventQuerySet(models.query.QuerySet):
+	def filter(self, **kwargs):
+		print("filter event")
+		timezone.activate(pytz.timezone("Asia/Singapore"))
+		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+
+		event = super().filter(**kwargs)
+		filters = kwargs
+
+		for row in event:
+			if not row.in_play_trigger:
+				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+				if (event_date < tz):
+					if row.in_play:
+						print("{} odds has been paused".format(row.name))
+						row.odds_event.all().update(status='pause')
+					elif not row.in_play:
+						print("{} odds has been closed".format(row.name))
+						row.odds_event.all().update(status='closed')
+					row.in_play_trigger = True
+					row.save()
+
+		return super().filter(**kwargs)
+	
 	def get(self, **kwargs):
+		print("get event")
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
@@ -128,11 +155,12 @@ class EventQuerySet(models.query.QuerySet):
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
+		print("all event")
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-		
+
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if not row.in_play_trigger:
