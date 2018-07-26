@@ -51,15 +51,15 @@ INTERVAL_OPTION = (
     ('1.00', 1.00)
 )
 
-ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False,  'min': 0, 'max': 100 }, 
-			   'away' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }, 
-			   'draw' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'odd' :  {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'even' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'over' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'under' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'yes' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 },
-			   'no' : {'type': 'number', 'required' : False, 'min': 0, 'max': 100 }}
+ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 }, 
+			   'away' : {'type': 'number', 'required' : False, 'max': 100 }, 
+			   'draw' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'odd' :  {'type': 'number', 'required' : False, 'max': 100 },
+			   'even' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'over' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'under' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'yes' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'no' : {'type': 'number', 'required' : False, 'max': 100 }}
 
 class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
