@@ -111,7 +111,7 @@ class EventQuerySet(models.query.QuerySet):
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+		now = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
 		if not event.in_play_trigger:
 			if (event_date < now):
@@ -129,9 +129,7 @@ class EventQuerySet(models.query.QuerySet):
 	def all(self, **kwargs):
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().all(**kwargs).filter(in_play_trigger=False)
-		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-
-		print(timezone.localtime(timezone.now()))
+		now = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
@@ -184,9 +182,6 @@ class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
-	# market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
-	
-	# These fields are added to handle the custom market type for Isaac.
 	market_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market type name.")
 	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
 	bet_type = models.ForeignKey('bet.BetType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
