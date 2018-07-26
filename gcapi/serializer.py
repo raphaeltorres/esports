@@ -18,6 +18,7 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 		odds = {
 			'game_type_name' : obj.competition.game_type.name,
 			'game_market_name' : winner_odds.bet_type.name.upper(),
+			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
 			'participant_home' : obj.home_participant.name,
 			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
