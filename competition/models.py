@@ -127,7 +127,7 @@ class EventQuerySet(models.query.QuerySet):
 					elif not row.in_play:
 						print("{} odds has been closed".format(row.name))
 						row.odds_event.all().update(status='closed')
-					# row.in_play_trigger = True
+					row.in_play_trigger = True
 					row.save()
 
 		return super().filter(**kwargs)
@@ -149,7 +149,7 @@ class EventQuerySet(models.query.QuerySet):
 				elif not event.in_play:
 					print("{} odds has been closed".format(event.name))
 					event.odds_event.all().update(status='closed')
-				# event.in_play_trigger = True
+				event.in_play_trigger = True
 				event.save()
 
 		return super().get(**kwargs)
@@ -171,7 +171,7 @@ class EventQuerySet(models.query.QuerySet):
 					elif not row.in_play:
 						print("{} odds has been closed".format(row.name))
 						row.odds_event.all().update(status='closed')
-					# row.in_play_trigger = True
+					row.in_play_trigger = True
 					row.save()
 
 		return super().all(**kwargs)
