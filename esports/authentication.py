@@ -4,6 +4,7 @@ from rest_framework import authentication, exceptions
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import TokenExpiry
 import time, datetime
+from rest_framework.exceptions import ParseError
 
 class EsportsAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
@@ -21,11 +22,11 @@ class EsportsAuthentication(authentication.BaseAuthentication):
                 expiry = user.auth_token.token_expiry.latest().expiry_date.strftime("%Y%m%d%H%M%S")
                 now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
                 if now > expiry:
-                    raise exceptions.AuthenticationFailed({'error' : 'Session has been expired.'})
+                    raise ParseError('Session has been expired.')
                 token_expiry = TokenExpiry.objects.get(pk=user.auth_token.token_expiry.latest().id)
                 token_expiry.expiry_date = expiry_date
                 token_expiry.save()
         except ObjectDoesNotExist:
-        	raise exceptions.AuthenticationFailed({'error':'Invalid session token.'})
+        	raise ParseError('Invalid session token.')
 
         return (user, None)
