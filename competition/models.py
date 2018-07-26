@@ -1,4 +1,4 @@
-import math, json, requests, datetime
+import math, json, requests, datetime, pytz
 from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
@@ -6,6 +6,7 @@ from game.models import GameSettings
 from django_model_changes import ChangesMixin
 from role.models import *
 from django.dispatch import receiver
+from django.utils import timezone
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -107,10 +108,11 @@ class Participant(ChangesMixin, models.Model):
 
 class EventQuerySet(models.query.QuerySet):
 	def get(self, **kwargs):
+		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-		
+
 		if not event.in_play_trigger:
 			if (event_date < now):
 				if event.in_play:
@@ -125,8 +127,11 @@ class EventQuerySet(models.query.QuerySet):
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
+		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+
+		print(timezone.localtime(timezone.now()))
 
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
