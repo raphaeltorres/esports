@@ -113,13 +113,13 @@ class EventQuerySet(models.query.QuerySet):
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-		print(tz)
 		event = super().filter(**kwargs)
 		filters = kwargs
 
 		for row in event:
 			if not row.in_play_trigger:
 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+				print(event_date)
 				if (event_date < tz):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
@@ -138,8 +138,9 @@ class EventQuerySet(models.query.QuerySet):
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-		print(tz)
+
 		if not event.in_play_trigger:
+			print(event_date)
 			if (event_date < tz):
 				if event.in_play:
 					print("{} odds has been paused".format(event.name))
@@ -157,9 +158,9 @@ class EventQuerySet(models.query.QuerySet):
 		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-		print(tz)
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+			print(event_date)
 			if not row.in_play_trigger:
 				if (event_date < tz):
 					if row.in_play:
