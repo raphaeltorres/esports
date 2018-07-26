@@ -110,11 +110,10 @@ class Participant(ChangesMixin, models.Model):
 
 class EventQuerySet(models.query.QuerySet):
 	def filter(self, **kwargs):
-		print("filter event")
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-
+		print(tz)
 		event = super().filter(**kwargs)
 		filters = kwargs
 
@@ -128,19 +127,18 @@ class EventQuerySet(models.query.QuerySet):
 					elif not row.in_play:
 						print("{} odds has been closed".format(row.name))
 						row.odds_event.all().update(status='closed')
-					row.in_play_trigger = True
+					# row.in_play_trigger = True
 					row.save()
 
 		return super().filter(**kwargs)
 	
 	def get(self, **kwargs):
-		print("get event")
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-
+		print(tz)
 		if not event.in_play_trigger:
 			if (event_date < tz):
 				if event.in_play:
@@ -149,18 +147,17 @@ class EventQuerySet(models.query.QuerySet):
 				elif not event.in_play:
 					print("{} odds has been closed".format(event.name))
 					event.odds_event.all().update(status='closed')
-				event.in_play_trigger = True
+				# event.in_play_trigger = True
 				event.save()
 
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
-		print("all event")
 		timezone.activate(pytz.timezone("Asia/Singapore"))
 		event = super().all(**kwargs).filter(in_play_trigger=False)
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-
+		print(tz)
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if not row.in_play_trigger:
@@ -171,7 +168,7 @@ class EventQuerySet(models.query.QuerySet):
 					elif not row.in_play:
 						print("{} odds has been closed".format(row.name))
 						row.odds_event.all().update(status='closed')
-					row.in_play_trigger = True
+					# row.in_play_trigger = True
 					row.save()
 
 		return super().all(**kwargs)
