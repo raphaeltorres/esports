@@ -68,7 +68,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 
 		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
 			selection =  bet_selection.bet_selection_type_details.name.lower()
-			odds.update({selection : winner_odds.odds[selection]})
+			odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
 
 		return odds
 
@@ -105,7 +105,7 @@ class LiveEventSerializer(serializers.ModelSerializer):
 
 		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
 			selection =  bet_selection.bet_selection_type_details.name.lower()
-			odds.update({selection : winner_odds.odds[selection]})
+			odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
 
 		return odds
 
