@@ -7,6 +7,7 @@ from django_model_changes import ChangesMixin
 from role.models import *
 from django.dispatch import receiver
 from django.utils import timezone
+from datetime import datetime,tzinfo,timedelta
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -108,6 +109,18 @@ class Participant(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{}'.format(self.name)
 
+class Zone(tzinfo):
+    def __init__(self,offset,isdst,name):
+        self.offset = offset
+        self.isdst = isdst
+        self.name = name
+    def utcoffset(self, dt):
+        return timedelta(hours=self.offset) + self.dst(dt)
+    def dst(self, dt):
+            return timedelta(hours=1) if self.isdst else timedelta(0)
+    def tzname(self,dt):
+         return self.name
+
 class EventQuerySet(models.query.QuerySet):
 	def filter(self, **kwargs):
 		event = super().filter(**kwargs)
@@ -115,10 +128,9 @@ class EventQuerySet(models.query.QuerySet):
 		for row in event:
 			if not row.in_play_trigger:
 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-				now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-				# timezone.activate(pytz.timezone("Asia/Singapore"))
-				# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-
+				GMT = Zone(8,False,'GMT')
+				now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+				
 				if (event_date < now):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
@@ -134,13 +146,10 @@ class EventQuerySet(models.query.QuerySet):
 	def get(self, **kwargs):
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-
-		# timezone.activate(pytz.timezone("Asia/Singapore"))
-		# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+		GMT = Zone(8,False,'GMT')
+		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
 		if not event.in_play_trigger:
-			print(event_date)
 			if (event_date < now):
 				if event.in_play:
 					print("{} odds has been paused".format(event.name))
@@ -158,10 +167,9 @@ class EventQuerySet(models.query.QuerySet):
 
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-			now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-			# timezone.activate(pytz.timezone("Asia/Singapore"))
-			# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-			print(event_date)
+			GMT = Zone(8,False,'GMT')
+			now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+
 			if not row.in_play_trigger:
 				if (event_date < now):
 					if row.in_play:
