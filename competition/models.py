@@ -124,62 +124,86 @@ class Zone(tzinfo):
 class EventQuerySet(models.query.QuerySet):
 	def filter(self, **kwargs):
 		event = super().filter(**kwargs)
+		GMT = Zone(8,False,'GMT')
+		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
 		for row in event:
 			if not row.in_play_trigger:
 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-				GMT = Zone(8,False,'GMT')
-				now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-				
+
 				if (event_date < now):
-					if row.in_play:
-						print("{} odds has been paused".format(row.name))
-						row.odds_event.all().update(status='pause')
-					elif not row.in_play:
-						print("{} odds has been closed".format(row.name))
-						row.odds_event.all().update(status='closed')
+					in_play_status = 'pause' if row.in_play else 'closed'
+					# row.odds_event.all().update(status=in_play_status)
+					for od in row.odds_event.all():
+						od.status = in_play_status
+						od.save()
 					row.in_play_trigger = True
 					row.save()
+
+			elif row.in_play_trigger:
+				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
+				if (event_closed_date < now):
+					for res in row.odds_event.filter(status__in=['closed']):
+						res.status = 'resulting'
+						res.save()
+						res.odds_socket
 
 		return super().filter(**kwargs)
 	
 	def get(self, **kwargs):
+		GMT = Zone(8,False,'GMT')
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-		GMT = Zone(8,False,'GMT')
+		event_closed_date = event.event_closed_date.strftime("%Y%m%d%H%M%S")
 		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
 		if not event.in_play_trigger:
 			if (event_date < now):
-				if event.in_play:
-					print("{} odds has been paused".format(event.name))
-					event.odds_event.all().update(status='pause')
-				elif not event.in_play:
-					print("{} odds has been closed".format(event.name))
-					event.odds_event.all().update(status='closed')
+				in_play_status = 'pause' if event.in_play else 'closed'
+				# event.odds_event.all().update(status=in_play_status)
+				for rw in event.odds_event.all():
+					rw.status=in_play_status
+					rw.save()
+					rw.odds_socket
 				event.in_play_trigger = True
 				event.save()
+
+		elif event.in_play_trigger:
+			if (event_closed_date < now):
+				for res in event.odds_event.filter(status__in=['closed']):
+					res.status = 'resulting'
+					res.save()
+					res.odds_socket
 
 		return super().get(**kwargs)
 
 	def all(self, **kwargs):
-		event = super().all(**kwargs).filter(in_play_trigger=False)
+		event = super().all(**kwargs)
+		GMT = Zone(8,False,'GMT')
+		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
-		for row in event:
+		for row in event.filter(in_play_trigger=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-			GMT = Zone(8,False,'GMT')
-			now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
+			
 			if not row.in_play_trigger:
 				if (event_date < now):
-					if row.in_play:
-						print("{} odds has been paused".format(row.name))
-						row.odds_event.all().update(status='pause')
-					elif not row.in_play:
-						print("{} odds has been closed".format(row.name))
-						row.odds_event.all().update(status='closed')
+					in_play_status = 'pause' if row.in_play else 'closed'
+					
+					for od in row.odds_event.all():
+						od.status = in_play_status
+						od.save()
+
 					row.in_play_trigger = True
 					row.save()
+
+		for res in event.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
+			event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
+			# print(res.odds_event.values_list('id', flat=True))
+			odds = res.odds_event.filter(status='closed')
+			for od in odds:
+				od.status = 'resulting'
+				od.save()
+				od.odds_socket
 
 		return super().all(**kwargs)
 
@@ -215,6 +239,20 @@ class Event(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
 
+
+# class OddsQuerySet(models.query.QuerySet):
+# 	def update(self, **kwargs):
+# 		odds = super().update(**kwargs)
+# 		print(odds)
+# 		return super().update(**kwargs)
+	
+# 	def all(self, **kwargs):
+# 		# print('asdasda')
+# 		return super().all(**kwargs)
+
+# class OddsManager(models.Manager.from_queryset(OddsQuerySet)):
+#     pass
+
 class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
@@ -242,6 +280,7 @@ class Odds(ChangesMixin, models.Model):
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
+	# objects = OddsManager()
 
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
@@ -260,8 +299,40 @@ class Odds(ChangesMixin, models.Model):
 			} 
 		}
 
+		fe_data = {
+			'handicap' : self.bet_type.allow_handicap,
+			'status' : self.status,
+			'market_option' : self.market_option,
+			'handicap_value' : self.handicap,
+			'odds_id' : self.id
+		}
+
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
+		
+		for rw in self.odds:
+			if rw in h:
+				total_bets = self.total_bets_home
+			if rw in a:
+				total_bets = self.total_bets_away
+			if rw in d: 
+				total_bets = self.total_bets_draw
+
+			fe_data.update({
+				rw : self.odds[rw],
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): sum(total_bets)
+			})
+
+		frontend = {
+			'room' : 'odds', 
+			'event': 'update', 
+			'data' : fe_data
+		}
+
 		for i,j in enumerate(self.odds):
-			if self.bet_type.allow_handicap == True:
+			if self.bet_type.category == 'WS':
 				handicap_odds = self.odds[j]
 
 				if handicap_odds < 0:
@@ -270,10 +341,10 @@ class Odds(ChangesMixin, models.Model):
 					odds_data['data'].update({j : 1+self.odds[j]})
 			else:
 				odds_data['data'].update({j : self.odds[j] })
-
 		
 		odds = requests.post(url, json=odds_data)
-
+		odds_push = requests.post(url, json=frontend)
+	
 		return odds.json()
 
 	def convert_to_float_2f(self, value):
@@ -638,7 +709,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 
 		if 'status' in instance.changes():
 			odds_socket = instance.odds_socket
-			print(odds_socket)
+			# print(odds_socket)
 		
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
