@@ -201,8 +201,8 @@ class EventQuerySet(models.query.QuerySet):
 					# 	od.save()
 
 		for res in event.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
-			event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
-			row.odds_event.all().update(status='resulting')
+			event_closed_date = res.event_closed_date.strftime("%Y%m%d%H%M%S")
+			res.odds_event.all().update(status='resulting')
 			# print(res.odds_event.values_list('id', flat=True))
 			# odds = res.odds_event.filter(status='closed')
 			# for od in odds:
