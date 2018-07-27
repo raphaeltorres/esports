@@ -404,7 +404,7 @@ class GameSerializer(serializers.ModelSerializer):
 
 				for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
 					selection =  bet_selection.bet_selection_type_details.name.lower()
-					odds.update({selection+'_odds' : winner_odds.odds[selection]})
+					odds.update({selection+'_odds' : "%.2f" % round(winner_odds.odds[selection],2)})
 
 				event_data.append(odds)
 
