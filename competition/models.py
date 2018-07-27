@@ -115,12 +115,11 @@ class EventQuerySet(models.query.QuerySet):
 		for row in event:
 			if not row.in_play_trigger:
 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-				print(event_date)
-				timezone.activate(pytz.timezone("Asia/Singapore"))
 				now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-				tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+				# timezone.activate(pytz.timezone("Asia/Singapore"))
+				# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
-				if (event_date < tz):
+				if (event_date < now):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
 						row.odds_event.all().update(status='pause')
@@ -135,14 +134,14 @@ class EventQuerySet(models.query.QuerySet):
 	def get(self, **kwargs):
 		event = super().get(**kwargs)
 		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-		
-		timezone.activate(pytz.timezone("Asia/Singapore"))
 		now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-		tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+
+		# timezone.activate(pytz.timezone("Asia/Singapore"))
+		# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 
 		if not event.in_play_trigger:
 			print(event_date)
-			if (event_date < tz):
+			if (event_date < now):
 				if event.in_play:
 					print("{} odds has been paused".format(event.name))
 					event.odds_event.all().update(status='pause')
@@ -159,12 +158,12 @@ class EventQuerySet(models.query.QuerySet):
 
 		for row in event:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-			timezone.activate(pytz.timezone("Asia/Singapore"))
 			now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-			tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
+			# timezone.activate(pytz.timezone("Asia/Singapore"))
+			# tz = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
 			print(event_date)
 			if not row.in_play_trigger:
-				if (event_date < tz):
+				if (event_date < now):
 					if row.in_play:
 						print("{} odds has been paused".format(row.name))
 						row.odds_event.all().update(status='pause')
