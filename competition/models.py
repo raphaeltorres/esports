@@ -133,18 +133,20 @@ class EventQuerySet(models.query.QuerySet):
 
 				if (event_date < now):
 					in_play_status = 'pause' if row.in_play else 'closed'
-					# row.odds_event.all().update(status=in_play_status)
-					for od in row.odds_event.all():
-						od.status = in_play_status
-						od.save()
+					row.odds_event.all().update(status=in_play_status)
 					row.in_play_trigger = True
 					row.save()
-
+					
+					# for od in row.odds_event.all():
+					# 	od.status = in_play_status
+					# 	od.save()
 			elif row.in_play_trigger:
 				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
 				if (event_closed_date < now):
-					for res in row.odds_event.filter(status__in=['closed']):
-						res.status = 'resulting'
+					row.odds_event.all().update(status='resulting')
+					
+					# for res in row.odds_event.filter(status__in=['closed']):
+					# 	res.status = 'resulting'
 						# res.save()
 						# res.odds_socket
 
@@ -160,20 +162,22 @@ class EventQuerySet(models.query.QuerySet):
 		if not event.in_play_trigger:
 			if (event_date < now):
 				in_play_status = 'pause' if event.in_play else 'closed'
-				# event.odds_event.all().update(status=in_play_status)
-				for rw in event.odds_event.all():
-					rw.status=in_play_status
-					# rw.save()
-					# rw.odds_socket
+				event.odds_event.all().update(status=in_play_status)
 				event.in_play_trigger = True
 				event.save()
 
+				# for rw in event.odds_event.all():
+				# 	rw.status=in_play_status
+				# 	rw.save()
+				# 	rw.odds_socket
+
 		elif event.in_play_trigger:
 			if (event_closed_date < now):
-				for res in event.odds_event.filter(status__in=['closed']):
-					res.status = 'resulting'
-					# res.save()
-					# res.odds_socket
+				event.odds_event.filter(status__in=['closed']).update(status='resulting')
+				# for res in event.odds_event.filter(status__in=['closed']):
+				# 	res.status = 'resulting'
+				# 	res.save()
+				# 	res.odds_socket
 
 		return super().get(**kwargs)
 
@@ -188,17 +192,19 @@ class EventQuerySet(models.query.QuerySet):
 			if not row.in_play_trigger:
 				if (event_date < now):
 					in_play_status = 'pause' if row.in_play else 'closed'
-					for od in row.odds_event.all():
-						od.status = in_play_status
-						od.save()
-						
+					row.odds_event.all().update(status=in_play_status)
 					row.in_play_trigger = True
 					row.save()
 
+					# for od in row.odds_event.all():
+					# 	od.status = in_play_status
+					# 	od.save()
+
 		for res in event.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
 			event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
+			row.odds_event.all().update(status='resulting')
 			# print(res.odds_event.values_list('id', flat=True))
-			odds = res.odds_event.filter(status='closed')
+			# odds = res.odds_event.filter(status='closed')
 			# for od in odds:
 			# 	od.status = 'resulting'
 			# 	od.save()
