@@ -145,8 +145,8 @@ class EventQuerySet(models.query.QuerySet):
 				if (event_closed_date < now):
 					for res in row.odds_event.filter(status__in=['closed']):
 						res.status = 'resulting'
-						res.save()
-						res.odds_socket
+						# res.save()
+						# res.odds_socket
 
 		return super().filter(**kwargs)
 	
@@ -163,8 +163,8 @@ class EventQuerySet(models.query.QuerySet):
 				# event.odds_event.all().update(status=in_play_status)
 				for rw in event.odds_event.all():
 					rw.status=in_play_status
-					rw.save()
-					rw.odds_socket
+					# rw.save()
+					# rw.odds_socket
 				event.in_play_trigger = True
 				event.save()
 
@@ -172,8 +172,8 @@ class EventQuerySet(models.query.QuerySet):
 			if (event_closed_date < now):
 				for res in event.odds_event.filter(status__in=['closed']):
 					res.status = 'resulting'
-					res.save()
-					res.odds_socket
+					# res.save()
+					# res.odds_socket
 
 		return super().get(**kwargs)
 
@@ -188,11 +188,10 @@ class EventQuerySet(models.query.QuerySet):
 			if not row.in_play_trigger:
 				if (event_date < now):
 					in_play_status = 'pause' if row.in_play else 'closed'
-					
 					for od in row.odds_event.all():
 						od.status = in_play_status
 						od.save()
-
+						
 					row.in_play_trigger = True
 					row.save()
 
@@ -200,10 +199,10 @@ class EventQuerySet(models.query.QuerySet):
 			event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
 			# print(res.odds_event.values_list('id', flat=True))
 			odds = res.odds_event.filter(status='closed')
-			for od in odds:
-				od.status = 'resulting'
-				od.save()
-				od.odds_socket
+			# for od in odds:
+			# 	od.status = 'resulting'
+			# 	od.save()
+			# 	od.odds_socket
 
 		return super().all(**kwargs)
 
@@ -709,7 +708,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 
 		if 'status' in instance.changes():
 			odds_socket = instance.odds_socket
-			# print(odds_socket)
+			print(odds_socket)
 		
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
