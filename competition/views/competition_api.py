@@ -24,7 +24,7 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     serializer_class = CompetitionSerializer
     filter_class = CompetitionFilter
     filter_fields = ('id','game_type_id','name')
-    queryset = Competition.objects.all().order_by('id')
+    queryset = Competition.objects.all().order_by('name')
 
     def create(self, request):
         response = {}
