@@ -156,7 +156,7 @@ class EventSerializer(serializers.ModelSerializer):
 			
 			for i,j in enumerate(odds.odds):
 				handicap_odds = odds.odds[j]
-				if odds.bet_type.allow_handicap == True:
+				if odds.bet_type.category == 'WS':
 					if handicap_odds < 0:
 						odds_data.update({j : "%.2f" % round(1+(1/abs(odds.odds[j])),2)})
 					else:
