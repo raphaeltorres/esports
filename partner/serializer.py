@@ -399,7 +399,7 @@ class BetSerializer(serializers.ModelSerializer):
 		serializer = BetOddsSerializer(odds)
 
 		handicap_value = serializer.data.pop('handicap_value')
-		handicap_odds = obj.odds_id.odds_handicap[obj.bet_selection_type] if obj.odds_id.odds_handicap else None
+		handicap_odds = str(obj.odds_id.odds_handicap[obj.bet_selection_type]) if obj.odds_id.odds_handicap else None
 		srl = serializer.data
 
 		srl.pop('handicap_value')
