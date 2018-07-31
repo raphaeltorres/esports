@@ -398,6 +398,13 @@ class BetSerializer(serializers.ModelSerializer):
 		odds = Odds.objects.get(pk=obj.odds_id.id)
 		serializer = BetOddsSerializer(odds)
 
+		handicap_value = serializer.data.pop('handicap_value')
+		handicap_odds = obj.odds_id.odds_handicap[obj.bet_selection_type] if obj.odds_id.odds_handicap else None
+		srl = serializer.data
+
+		srl.pop('handicap_value')
+		srl.update({'handicap_value' : handicap_odds })
+
 		return {
 			'bet_id' : obj.bet_id.hashid,
 			'odds_id' : obj.odds_id.id,
@@ -417,9 +424,9 @@ class BetSerializer(serializers.ModelSerializer):
 			'account_remarks' : obj.partner_account.remarks,
 			'partner_code' : obj.partner_account.partner_account.partner_code,
 			'potential_winning' : obj.potential_winning,
-			'handicap_value' : obj.odds_id.handicap,
+			'handicap_value' : handicap_odds,
 			'country' : obj.country,
-			'odds' : serializer.data
+			'odds' : srl
 		}
 
 class PartnerSerializer(serializers.ModelSerializer):

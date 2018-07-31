@@ -244,20 +244,6 @@ class Event(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
 
-
-# class OddsQuerySet(models.query.QuerySet):
-# 	def update(self, **kwargs):
-# 		odds = super().update(**kwargs)
-# 		print(odds)
-# 		return super().update(**kwargs)
-	
-# 	def all(self, **kwargs):
-# 		# print('asdasda')
-# 		return super().all(**kwargs)
-
-# class OddsManager(models.Manager.from_queryset(OddsQuerySet)):
-#     pass
-
 class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
@@ -285,10 +271,28 @@ class Odds(ChangesMixin, models.Model):
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
-	# objects = OddsManager()
 
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
+
+
+	@property
+	def odds_handicap(self):
+		if self.bet_type.allow_handicap and self.handicap is not None:
+			odds_handicap = {}
+			
+			h = ['home', 'odd', 'over', 'yes']
+			a = ['away', 'even', 'under', 'no']
+			d = ['draw']
+			
+			for j, i in enumerate(self.odds):
+				if i in h:
+					odds_handicap.update({i : str(float(self.handicap)) if float(self.handicap) > 0 else str(float(self.handicap)) })
+				elif i in a:
+					odds_handicap.update({i : str(-float(self.handicap)) if float(self.handicap) > 0 else abs(float(self.handicap)) })
+
+			return odds_handicap
+		return False
 
 	@property
 	def odds_socket(self):
