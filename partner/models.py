@@ -5,7 +5,6 @@ from competition.models import Odds
 from django_model_changes import ChangesMixin
 from django.dispatch import receiver
 from transaction.models import *
-import math
 # Create your models here.
 
 CURRENCY_OPTIONS = (
@@ -136,8 +135,7 @@ class Bets(ChangesMixin, models.Model):
             potential_winning = (float(self.bet_amount) * float(self.odds))
 
         if self.odds < 0:
-            winning = abs(float(self.bet_amount) / float(self.odds))
-            potential_winning = math.floor(winning*100)/100
+            potential_winning = round(abs(float(self.bet_amount) / float(self.odds)),2)
 
         return potential_winning
 
