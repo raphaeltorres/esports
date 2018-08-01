@@ -724,29 +724,26 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_home_name = ''
 			odds_away_name = ''
 
-			if not bool(mtsp):
-				print("Dict is Empty")
+			if spread == 'with_spread' and bool(mtsp):
+				b = float(mtsp.get('mtsp')['base_spread']) / 100
 
-		# 	if spread == 'with_spread':
-		# 		b = float(mtsp.get('mtsp')['base_spread']) / 100
+				for row in odds:
+					if row in home:
+						second_bst = away[home.index(row)]
+						h = odds.get(row)
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2) #opposite odds
+						instance.odds[second_bst] = a
+						instance.odds[row] = h
 
-		# 		for row in odds:
-		# 			if row in home:
-		# 				second_bst = away[home.index(row)]
-		# 				h = odds.get(row)
-		# 				a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2) #opposite odds
-		# 				instance.odds[second_bst] = a
-		# 				instance.odds[row] = h
-
-		# 			if row in away:
-		# 				second_bst = home[away.index(row)]
-		# 				h = odds.get(row)
-		# 				a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-		# 				instance.odds[second_bst] = a
-		# 				instance.odds[row] = h
-		# 	else:
-		# 		for row in odds:
-		# 			instance.odds[row] = odds.get(row)
+					if row in away:
+						second_bst = home[away.index(row)]
+						h = odds.get(row)
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+						instance.odds[second_bst] = a
+						instance.odds[row] = h
+			else:
+				for row in odds:
+					instance.odds[row] = odds.get(row)
 
 		instance.event = validated_data.get('event', instance.event)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
