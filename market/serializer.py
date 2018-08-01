@@ -122,9 +122,11 @@ class MarketOddSerializer(serializers.ModelSerializer):
 				ht = float(handicap_to)
 				interval = float(obj.interval)
 
-				handicap = list(self.frange(hf, ht, interval))
-				if handicap[-1] < ht:
-					handicap.append(ht)
+				handcap = list(self.frange(hf, ht, interval))
+				if handcap[-1] < ht:
+					handcap.append(ht)
+
+				handicap = [x for x in handcap if not x.is_integer()]
 			except:
 				pass
 
