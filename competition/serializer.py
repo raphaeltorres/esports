@@ -714,15 +714,17 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		old_odds = json.dumps(instance.odds)
 
-		# if odds:
-		# 	home = ['home','odd', 'over', 'yes']
-		# 	away = ['away','even', 'under', 'no']
-		# 	draw = ['draw']
+		if odds:
+			home = ['home','odd', 'over', 'yes']
+			away = ['away','even', 'under', 'no']
+			draw = ['draw']
 			
-		# 	odds_home_value = ''
-		# 	odds_away_value = ''
-		# 	odds_home_name = ''
-		# 	odds_away_name = ''
+			odds_home_value = ''
+			odds_away_value = ''
+			odds_home_name = ''
+			odds_away_name = ''
+
+			print(mtsp)
 
 		# 	if spread == 'with_spread':
 		# 		b = float(mtsp.get('mtsp')['base_spread']) / 100
