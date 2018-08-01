@@ -132,10 +132,10 @@ class Bets(ChangesMixin, models.Model):
         potential_winning = 0
 
         if self.odds > 0:
-            potential_winning = float(self.bet_amount) + (float(self.bet_amount) * float(self.odds))
+            potential_winning = (float(self.bet_amount) * float(self.odds))
 
         if self.odds < 0:
-            potential_winning = round(float(self.bet_amount) + abs(float(self.bet_amount) / float(self.odds)),2)
+            potential_winning = round(abs(float(self.bet_amount) / float(self.odds)),2)
 
         return potential_winning
 
