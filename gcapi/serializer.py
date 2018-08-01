@@ -4,7 +4,7 @@ from competition.models import Event
 from partner.models import *
 from django.conf import settings
 from django.db.models import Sum
-import datetime, re
+import datetime, re, math
 
 class FeautedEventSerializer(serializers.ModelSerializer):
 
@@ -156,13 +156,15 @@ class EventSerializer(serializers.ModelSerializer):
 			
 			for i,j in enumerate(odds.odds):
 				handicap_odds = odds.odds[j]
-				if odds.bet_type.category == 'WS':
+				if odds.bet_type.category == 'WS' and handicap_odds != 0:
 					if handicap_odds < 0:
-						odds_data.update({j : "%.2f" % round(1+(1/abs(odds.odds[j])),2)})
+						euro = 1+(1/abs(handicap_odds))
+						odds_data.update({j : math.floor(euro*100)/100})
 					else:
-						odds_data.update({j : "%.2f" % round(1+odds.odds[j],2)})
+						euro = 1+handicap_odds
+						odds_data.update({j : math.floor(euro*100)/100 })
 				else:
-					odds_data.update({j : "%.2f" % round(odds.odds[j],2)})
+					odds_data.update({j : math.floor(handicap_odds*100)/100})
 	
 			odds = {
 				'odds_id' : odds.id,
