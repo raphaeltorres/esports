@@ -1,7 +1,19 @@
 from rest_framework import serializers
 from django.db.models import Sum
 from .models import *
+from datetime import datetime,tzinfo,timedelta
 
+class Zone(tzinfo):
+    def __init__(self,offset,isdst,name):
+        self.offset = offset
+        self.isdst = isdst
+        self.name = name
+    def utcoffset(self, dt):
+        return timedelta(hours=self.offset) + self.dst(dt)
+    def dst(self, dt):
+            return timedelta(hours=1) if self.isdst else timedelta(0)
+    def tzname(self,dt):
+         return self.name
 
 class TransferSearchSerializer(serializers.ModelSerializer):
 
@@ -25,7 +37,7 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 			'member_code' : obj.member.member_code,
 			'currency' : obj.currency,
 			'transaction_type' : 'IN' if obj.transaction_type == 'deposit' else 'OUT',
-			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
+			'transaction_date' : (timedelta(hours=8) + obj.date_created).strftime('%m/%d/%Y %H:%M:%S'),
 			'amount' : obj.amount,
 			'status' : obj.status,
 			'balance' : final_balance

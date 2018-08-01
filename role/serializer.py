@@ -16,7 +16,7 @@ class AuditLogsSerializer(serializers.ModelSerializer):
             'activity' : obj.activity,
             'activity_type' : obj.activity_type,
             'activity_data' : obj.activity_data,
-            'date_created' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
+            'date_created' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S"),
             'user' : obj.user.username,
             'data_changes' : [{
                 'field_name' : row.field_name,
