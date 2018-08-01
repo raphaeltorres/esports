@@ -387,21 +387,21 @@ class Odds(ChangesMixin, models.Model):
 			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
 
 		if not odds_id:
-			return {'error_message': 'The odds_id field is required.'}
+			return {'errors': 'The odds_id field is required.'}
 
 		if not odds:
-			return {'error_message': 'The odds field is required.'}
+			return {'errors': 'The odds field is required.'}
 
 		if not bet_selection_type:
-			return {'error_message': 'The bet_selection_type field is required.'}
+			return {'errors': 'The bet_selection_type field is required.'}
 
 		try:
 			odds_id = Odds.objects.get(pk=odds_id.id)
 		except ObjectDoesNotExist:
-			return {"error_message": "Odds id is invalid."}
+			return {"errors": "Odds id is invalid."}
 
 		if not bet_selection_type in [k for k in odds_id.odds]:
-			return {"error_message": "Invalid bet_selection_type."}
+			return {"errors": "Invalid bet_selection_type."}
 
 		market_profile = odds_id.event.competition.market_profile
 		spread = odds_id.bet_type.bet_category
@@ -410,7 +410,7 @@ class Odds(ChangesMixin, models.Model):
 		market_profile_setting = market_profile.get_market_profile_setting(spread, odds_id.bet_type.short_name, mtsp_g)
 
 		if not bool(market_profile_setting):
-			return {"error_message": "Market Setting Profile not found. Please check your Market Profile settings."}
+			return {"errors": "Market Setting Profile not found. Please check your Market Profile settings."}
 
 		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
 
@@ -418,7 +418,7 @@ class Odds(ChangesMixin, models.Model):
 		min_bet_amount = general_settings.get('min_bet_amount')
 		is_min_bet = self.is_min_bet_amount(min_bet_amount, min_bet_multiplier, bet_amount)
 		if is_min_bet:
-			return {"error_message": "Bet amount is less than the Minimum bet amount allowed."}
+			return {"errors": "Bet amount is less than the Minimum bet amount allowed."}
 
 		if market_profile_setting:
 
@@ -447,7 +447,7 @@ class Odds(ChangesMixin, models.Model):
 
 			return market_rules
 		else:
-			return {'error_message': 'No Market Profile Settings Found for {}. '.format(odds_id.event.competition.market_profile.name)}
+			return {'errors': 'No Market Profile Settings Found for {}. '.format(odds_id.event.competition.market_profile.name)}
 
 	def with_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
 		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
@@ -489,11 +489,11 @@ class Odds(ChangesMixin, models.Model):
 			max_bet_amount = max_payout
 
 		if bet_amount > max_bet_amount:
-			return {'error_message': 'Bet amount is more than the maximum allowed bet amount.'}
+			return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
 		else:
 			payout = bet_amount * odds
 			if payout > max_payout:
-				return {'error_message': 'Bet amount is more than the maximum allowed payout.'}
+				return {'errors': 'Bet amount is more than the maximum allowed payout.'}
 
 			else:
 				# if single bet is triggered, adjust odds
@@ -564,7 +564,7 @@ class Odds(ChangesMixin, models.Model):
 						# print(accumulative_trigger_amount_point)
 						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
 					except Exception as e:
-						return {'error_message': e}
+						return {'errors': e}
 
 
 				odds_id.save()
@@ -588,12 +588,12 @@ class Odds(ChangesMixin, models.Model):
 
 		# Raise error if bet_amount is more than the max_payout set
 		# if bet_amount > max_payout:
-		# 	return {'error_message': 'Bet amount is more than the maximum allowed bet amount.'}
+		# 	return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
 
 		payout = bet_amount * odds
 
 		if payout > max_payout:
-			return {'error_message': 'Bet amount is more than the maximum payout.'}
+			return {'errors': 'Bet amount is more than the maximum payout.'}
 
 		# If payout is triggered, get the percentage drop depending on tier
 		if bet_amount >= selection_trigger_payout_tier1:

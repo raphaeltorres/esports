@@ -361,7 +361,7 @@ class BetSerializer(serializers.ModelSerializer):
 		market_rules = odds_id.apply_market_rules(bets)
 
 		if market_rules:
-			if 'error_message' in market_rules:
+			if 'errors' in market_rules:
 				raise serializers.ValidationError(market_rules)
 
 
