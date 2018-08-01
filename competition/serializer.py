@@ -725,7 +725,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if not bool(mtsp):
-				print "Dict is Empty"
+				print("Dict is Empty")
 
 		# 	if spread == 'with_spread':
 		# 		b = float(mtsp.get('mtsp')['base_spread']) / 100
