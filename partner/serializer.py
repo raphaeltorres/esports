@@ -9,6 +9,7 @@ from role.models import *
 from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
+from math import floor
 
 class PartnerAccountSettingSerializer(serializers.ModelSerializer):
 	max_stake = serializers.FloatField(required=False, default=0)
@@ -416,14 +417,14 @@ class BetSerializer(serializers.ModelSerializer):
 			'market_name' : obj.odds_id.market_type_name if obj.odds_id.market_type_name else obj.odds_id.game_market_name,
 			'selection' : obj.bet_selection_type,
 			'ip_address' : obj.ip_address,
-			'odds_value' : obj.odds,
+			'odds_value' : floor(float(obj.odds)*100)/100,
 			'bet_amount' : obj.bet_amount,
 			'status' : obj.status,
 			'account_category' : account_category,
 			'account_color' : account_color,
 			'account_remarks' : obj.partner_account.remarks,
 			'partner_code' : obj.partner_account.partner_account.partner_code,
-			'potential_winning' : obj.potential_winning,
+			'potential_winning' : floor(float(obj.potential_winning)),
 			'handicap_value' : handicap_odds,
 			'country' : obj.country,
 			'odds' : srl
