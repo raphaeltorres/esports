@@ -485,7 +485,6 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 		if obj.transaction_type == 'deposit' or obj.transaction_type == 'withdraw':
 			data.update({'reference_no' : obj.transaction_id})
 		else:
-			print(obj.odd.odds_handicap)
 			data.update({
 				'reference_no' : obj.reference_no,
 				'competition_name' : obj.odd.event.competition.name,
@@ -493,7 +492,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 				'game_market_name' : obj.odd.game_market_name,
 				'bet_selection': obj.bet.bet_selection_type,
 				'odds' : obj.bet.odds,
-				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type] if obj.odd.odds_handicap[obj.bet.bet_selection_type] else None,
+				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type] if obj.odd.odds_handicap else None,
 				'status' : obj.bet.status
 			})
 
