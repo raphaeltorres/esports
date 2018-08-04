@@ -13,6 +13,7 @@ from django.http import Http404
 from game.models import GameType
 from competition.models import Event, Odds
 from partner.models import *
+from transaction.models import *
 from .serializer import *
 import datetime
 
@@ -92,3 +93,12 @@ class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MemberSerializer
     queryset = PartnerAccount.objects.all().order_by('id')
+
+class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all of transactions
+    """
+    model = Transaction
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = GCTransactionSerializer
+    queryset = Transaction.objects.all().order_by('-date_created')

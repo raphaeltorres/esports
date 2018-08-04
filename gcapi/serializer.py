@@ -2,9 +2,11 @@ from rest_framework import serializers
 from game.models import GameType, GameAds
 from competition.models import Event
 from partner.models import *
+from transaction.models import *
 from django.conf import settings
 from django.db.models import Sum
 import datetime, re, math
+from datetime import timedelta
 
 class FeautedEventSerializer(serializers.ModelSerializer):
 
@@ -200,6 +202,7 @@ class ResEventSerializer(serializers.ModelSerializer):
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
+			'event_closed_date' : obj.event_closed_date,
 			'game_type_id' : obj.competition.game_type.id,
 			'game_type_name' : obj.competition.game_type.name,
 			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
@@ -245,6 +248,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 			'event_id' : obj.id,
 			'event_name' : obj.name,
 			'event_date' : obj.event_date,
+			'event_closed_date' : obj.event_closed_date,
 			'game_type_name' : obj.competition.game_type.name,
 			'game_type_id' : obj.competition.game_type.id,
 			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
@@ -463,3 +467,34 @@ class MemberSerializer(serializers.ModelSerializer):
 			'member_balance' : balance[0]['balances'] if balance else float(0.0),
 			'member_bets' : bets
 		}
+
+class GCTransactionSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Transaction
+		fields = ('transaction_id','description', 'currency', 'amount', 'reference_no','date_created', 'date_last_edited')
+
+	def to_representation(self, obj):
+		data = {
+			'transaction_type' : obj.transaction_type,
+			'currency' : obj.currency,
+			'amount' : obj.amount,
+			'date_created' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S")
+		}
+
+		if obj.transaction_type == 'deposit' or obj.transaction_type == 'withdraw':
+			data.update({'reference_no' : obj.transaction_id})
+		else:
+			data.update({
+				'reference_no' : obj.reference_no,
+				'competition_name' : obj.odd.event.competition.name,
+				'event_name' : obj.odd.event.name,
+				'game_market_name' : obj.odd.game_market_name,
+				'bet_selection': obj.bet.bet_selection_type,
+				'odds' : obj.bet.odds,
+				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type],
+				'status' : obj.bet.status
+			})
+
+
+		return data

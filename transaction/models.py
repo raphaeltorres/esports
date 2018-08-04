@@ -1,4 +1,5 @@
 from django.db import models
+from competition.models import Odds
 import uuid
 
 STATUS_OPTIONS = (
@@ -18,6 +19,8 @@ TRANSACTION_TYPE_OPTION = (
 
 class Transaction(models.Model):
 	transaction_id = models.AutoField(primary_key=True)
+	odd = models.ForeignKey(Odds, on_delete=models.CASCADE, related_name="odd_transaction", null=True, blank=True, help_text="Odds Transaction")
+	bet = models.ForeignKey('partner.Bets', on_delete=models.CASCADE, related_name="bet_transaction", null=True, blank=True, help_text="Bet Transaction")
 	internal_ref_no = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 	transaction_type = models.CharField(max_length=50, choices=TRANSACTION_TYPE_OPTION, help_text="Transaction type")
 	operator_id = models.CharField(max_length=50, help_text="Operator ID")
@@ -37,8 +40,6 @@ class Transaction(models.Model):
 
 	def __str__(self):
 		return '{}: {}'.format(self.transaction_id, self.member)
-
-
 
 class Balance(models.Model):
 	id = models.AutoField(primary_key=True)

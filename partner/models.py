@@ -145,15 +145,20 @@ def deduct_post_save(sender, instance, created, *args, **kwargs):
         transaction = Transaction.objects.create(**{
             'operator_id' : instance.partner_account.partner_account.id,
             'member' : instance.partner_account,
+            'transaction_type' : 'bet',
             'description' : 'Bet placement',
-            'currency' : 'gameGold',
-            'amount' : instance.bet_amount})
+            'currency' : 'RMB',
+            'amount' : instance.bet_amount,
+            'reference_no' : instance.bet_id.hashid,
+            'odd' : instance.odds_id,
+            'bet' : instance
+        })
 
         balance_param = {
             "transaction_id": transaction,
             "member": instance.partner_account,
             "operator_id": instance.partner_account.partner_account.id,
-            "currency": 'gameGold',
+            "currency": 'RMB',
             "balance": instance.bet_amount * -1
         }
        
