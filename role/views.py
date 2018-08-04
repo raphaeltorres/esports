@@ -17,7 +17,7 @@ from rest_framework.authtoken.models import Token
 from partner.models import TokenExpiry
 from .serializer import *
 from .models import *
-import datetime
+from datetime import datetime
 
 class AuthUserViewSet(viewsets.ViewSet):
     """
