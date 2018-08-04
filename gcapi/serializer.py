@@ -493,7 +493,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 				'game_market_name' : obj.odd.game_market_name,
 				'bet_selection': obj.bet.bet_selection_type,
 				'odds' : obj.bet.odds,
-				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type],
+				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type] if obj.odd.odds_handicap[obj.bet.bet_selection_type] else None,
 				'status' : obj.bet.status
 			})
 
