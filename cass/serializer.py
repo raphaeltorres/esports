@@ -92,15 +92,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.account_category_name = None
 			bets.account_category_name = None
 
-
-		geoip = EsportsGeoIP.geobytes(bets.ip_address)
-		if geoip['geobytesinternet']:
-			bets.country = geoip['geobytesinternet']
-			validated_data['country'] = bets.country
-		else:
-			bets.country = 'NA'
-			validated_data['country'] = bets.country
-
+		bets.country = 'NA'
+		validated_data['country'] = bets.country
 
 		market_rules = odds_data.apply_market_rules(bets)
 
