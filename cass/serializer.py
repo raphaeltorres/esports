@@ -107,32 +107,4 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		return validated_data
 
 	def to_representation(self, obj):
-		odds_data = obj['odds_data']
-		bet_selection_type = obj['bet_selection_type']
-		partner_account = obj['partner_account_data']
-
-		serializer = BetOddsSerializer(odds_data)
-
-		data = {
-			'bet_id' : obj['bets'].id,
-			'odds_id' : obj['bets'].odds_id,
-			'bet_datetime' : (timedelta(hours=8) + obj['bets'].date_created).strftime("%m/%d/%Y %H:%M:%S"),
-			'member_code' : partner_account.member_code,
-			'game_type_name' : odds_data.event.competition.game_type.name,
-			'event_name' : odds_data.event.name,
-			'competition_name' : odds_data.event.competition.name,
-			'market_name' : oodds_data.market_type_name if odds_data.market_type_name else odds_data.game_market_name,
-			'selection' : obj['bets'].bet_selection_type,
-			'ip_address' : obj['bets'].ip_address,
-			'odds_value' : floor(float(obj['bets'].odds)*100)/100,
-			'bet_amount' : obj['bets'].bet_amount,
-			'status' : obj['bets'].status,
-			'account_category' : obj['bets'].account_category_name,
-			'account_color' : obj['bets'].account_category_color_code,
-			'account_remarks' : partner_account.remarks,
-			'partner_code' : partner_account.partner_account.partner_code,
-			'potential_winning' : floor(float(obj['bets'].potential_winning)),
-			'country' : obj['country'],
-			'odds' : serializer.data
-		}
-		return data
+		return obj
