@@ -1,0 +1,32 @@
+import datetime
+from django.shortcuts import render
+from django.http import Http404
+from rest_framework.response import Response
+from rest_framework import viewsets, mixins, filters, status
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from rest_framework.decorators import detail_route, list_route
+from rest_framework.exceptions import ParseError
+from rest_framework.parsers import JSONParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.core.exceptions import ObjectDoesNotExist
+from django.contrib.auth.models import User
+from .serializer import *
+from role.serializer import UserSerializer
+
+# Create your views here.
+class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    model = User
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = UserSerializer
+    queryset = User.objects.filter(groups__name="Customer").order_by('id')
+
+    def create(self, request):
+        response = {}
+        serializer = PlaceBetSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+        	serializer.save()
+        	return Response(serializer.data, status=status.HTTP_201_CREATED)
+        #return error if data didn't passed the serialization.
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
