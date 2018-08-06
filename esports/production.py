@@ -130,6 +130,26 @@ DATABASES = {
         'OPTIONS': {
             'read_default_file': '/etc/config/esports.cnf',
         }
+    },
+    'cassandra': {
+        'ENGINE': 'django_cassandra_engine',
+        'NAME': SECRETS['cassandra']['name'],
+        'TEST_NAME': SECRETS['cassandra']['test_name'],
+        'HOST': SECRETS['cassandra']['host'],
+        'OPTIONS': {
+            'replication': {
+                'strategy_class': 'SimpleStrategy',
+                'replication_factor': 1
+                },
+            'connection': {
+                    'consistency': ConsistencyLevel.LOCAL_ONE,
+                    'retry_connect': True
+                },
+            'session': {
+                'default_timeout': 10,
+            'default_fetch_size': 10000
+                }
+        }
     }
 }
 
