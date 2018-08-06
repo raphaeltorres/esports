@@ -63,7 +63,8 @@ INSTALLED_APPS = [
     'report',
     'role',
     'transaction',
-    'gcapi'
+    'gcapi',
+    'cass'
 ]
 
 MIDDLEWARE = [
