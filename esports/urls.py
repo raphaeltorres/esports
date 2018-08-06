@@ -29,6 +29,7 @@ from partner import views as partner
 from report import views as report
 from transaction import views as transaction
 from gcapi import views as gcapi
+from cass import views as cass
 
 class OptionalSlashRouter(routers.DefaultRouter):
 
@@ -88,6 +89,8 @@ router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-me
 router.register(r'game-client/transaction', gcapi.GCTransactionViewSet,'gc-transaction')
 router.register(r'game-client/wallet', transaction.BalanceViewSet,'gc-wallet')
 router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
+router.register(r'cass-bet-placement', cass.BetPlacementViewSet,'cass-bet-placement')
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),

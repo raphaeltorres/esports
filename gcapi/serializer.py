@@ -3,6 +3,7 @@ from game.models import GameType, GameAds
 from competition.models import Event
 from partner.models import *
 from transaction.models import *
+from cass.models import *
 from django.conf import settings
 from django.db.models import Sum
 import datetime, re, math
@@ -460,7 +461,6 @@ class MemberSerializer(serializers.ModelSerializer):
 				'odds' : bet.odds,
 				'stake' : bet.bet_amount,
 				'status' : bet.status
-
 			})
 		
 		return {
@@ -489,12 +489,20 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 				'reference_no' : obj.reference_no,
 				'competition_name' : obj.odd.event.competition.name,
 				'event_name' : obj.odd.event.name,
-				'game_market_name' : obj.odd.game_market_name,
-				'bet_selection': obj.bet.bet_selection_type,
-				'odds' : obj.bet.odds,
-				'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type] if obj.odd.odds_handicap else None,
-				'status' : obj.bet.status
+				'game_market_name' : obj.odd.game_market_name
 			})
 
-
+			if obj.bet_id is not None:
+				data.update({
+					'bet_selection': obj.bet.bet_selection_type,
+					'odds' : math.floor(float(obj.bet.odds)*100)/100,
+					'handicap' : obj.odd.odds_handicap[obj.bet.bet_selection_type] if obj.odd.odds_handicap else None,
+					'status' : obj.bet.status })
+			else:
+				bet = BetPlacement.get(id=obj.reference_no)
+				data.update({
+					'bet_selection': bet.bet_selection_type,
+					'odds' : math.floor(float(bet.odds)*100)/100,
+					'handicap' : obj.odd.odds_handicap[bet.bet_selection_type] if obj.odd.odds_handicap else None,
+					'status' : bet.status })
 		return data

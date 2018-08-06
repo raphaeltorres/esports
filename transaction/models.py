@@ -28,7 +28,7 @@ class Transaction(models.Model):
 	description = models.CharField(max_length=255, help_text="")
 	currency = models.CharField(max_length=10, help_text="")
 	amount = models.FloatField(default=0.0, help_text="")
-	reference_no = models.CharField(max_length=10, help_text="")
+	reference_no = models.CharField(max_length=50, help_text="")
 	status = models.CharField(max_length=50, choices=STATUS_OPTIONS, help_text="Transaction status", default="success")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, help_text="Date the record was last edited.")
