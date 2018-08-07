@@ -57,10 +57,9 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 
-@permission_classes((AllowAny, ))
 class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     model = PartnerAccount
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (NoAuthentication, )
     filter_class = PartnerAccountFilter
     serializer_class = MemberAccountSerializer
     queryset = PartnerAccount.objects.all()

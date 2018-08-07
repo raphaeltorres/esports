@@ -33,6 +33,9 @@ class EsportsAuthentication(authentication.BaseAuthentication):
 
         return (AnonymousUser(), None)
 
+class NoAuthentication(authentication.BaseAuthentication):
+    return (AnonymousUser(), None)
+
 class GameTokenAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
         token = request.META.get('HTTP_AUTHORIZATION')
