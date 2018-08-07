@@ -19,6 +19,23 @@ from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
+from esports.authentication import *
+
+class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners, create and update partner.
+    """
+    model = Partner
+    authentication_classes = (GameTokenAuthentication, )
+    serializer_class = PartnerSerializer
+    queryset = Partner.objects.all()
+
+    def list(self, request):
+        response = {
+            'operator_id' : request.user.id,
+            'callback' : str(request.user.callback)
+        }
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -63,7 +80,7 @@ class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     partner_account = PartnerAccount.objects.create(**{'partner_account' : partner, 'member_code' : loginName})
                     partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
                     serializer = MemberAccountSerializer(partner_account, many=False)
-                    
+
                 return Response(serializer.data, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
                 response = {'errors' : 'operator_id is invalid.'}
