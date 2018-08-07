@@ -21,6 +21,7 @@ from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
 from rest_framework.permissions import AllowAny
+import re
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -37,6 +38,28 @@ class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             'callback' : str(request.user.callback)
         }
         return Response(response, status=status.HTTP_200_OK)
+
+class TokenValidateViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners, create and update partner.
+    """
+    model = Partner
+    authentication_classes = (NoAuthentication, )
+    serializer_class = PartnerSerializer
+    queryset = Partner.objects.all()
+
+    def retrieve(self, request, pk):
+        UUID_PATTERN = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
+        if UUID_PATTERN.match(pk):
+            try:
+                partner = Partner.objects.get(auth_token=pk)
+                return Response(pk, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'Token is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        response = {'errors' : 'Token is invalid.'}
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
