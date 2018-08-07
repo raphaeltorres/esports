@@ -54,7 +54,7 @@ class TokenValidateViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         if UUID_PATTERN.match(pk):
             try:
                 partner = Partner.objects.get(auth_token=pk)
-                return Response(pk, status=status.HTTP_200_OK)
+                return Response({'token' : pk}, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
                 response = {'errors' : 'Token is invalid.'}
                 return Response(response, status=status.HTTP_400_BAD_REQUEST)
