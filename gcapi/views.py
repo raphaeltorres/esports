@@ -123,8 +123,8 @@ class GameLaunchViewSet(viewsets.GenericViewSet):
             try:
                 partner = Partner.objects.get(auth_token=token)
                 response = {
-                    'operator_id' : request.user.id,
-                    'callback' : str(request.user.callback)
+                    'operator_id' : partner.id,
+                    'callback' : str(partner.callback)
                 }
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
