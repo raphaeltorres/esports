@@ -14,3 +14,4 @@ django_filters
 requests
 Pillow==5.1.0
 pyopenssl==18.0.0
+celery==4.2.1
