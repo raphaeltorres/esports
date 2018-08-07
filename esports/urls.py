@@ -91,8 +91,9 @@ router.register(r'game-client/ads', gcapi.GameAdsViewSet,'gc-ads')
 router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-member-current')
 router.register(r'game-client/transaction', gcapi.GCTransactionViewSet,'gc-transaction')
 router.register(r'game-client/wallet', transaction.GCBalanceViewSet,'gc-wallet')
-router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
-router.register(r'cass-bet-placement', cass.BetPlacementViewSet,'cass-bet-placement')
+# router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
+router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-placement')
+router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
 router.register(r'game-launch', gcapi.GameLaunchViewSet,'game-launch')
 
 urlpatterns = [
