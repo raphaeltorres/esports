@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from esports.authentication import *
 from django.contrib.auth import authenticate
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
@@ -99,6 +100,12 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     List all of transactions
     """
     model = Transaction
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (PartnerAuthentication, )
     serializer_class = GCTransactionSerializer
     queryset = Transaction.objects.all().order_by('-date_created')
+
+    def list(self, request):
+        transactions = Transaction.objects.filter(member=request.user.id).order_by('-date_created')
+        serializer = GCTransactionSerializer(transactions, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+

@@ -39,6 +39,39 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 
+class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    model = PartnerAccount
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    filter_class = PartnerAccountFilter
+    serializer_class = MemberAccountSerializer
+    queryset = PartnerAccount.objects.all()
+
+    def list(self, request):
+        request_params = request.query_params
+        operator_id = request_params.get('operator_id', False)
+        loginName = request_params.get('loginName', False)
+
+        if operator_id and loginName:
+
+            try: 
+                partner = Partner.objects.get(id=operator_id)
+                partner_account = PartnerAccount.objects.filter(partner_account__id=operator_id,member_code=loginName).first()
+                
+                if partner_account:
+                    serializer = MemberAccountSerializer(partner_account, many=False)
+                else:
+                    partner_account = PartnerAccount.objects.create(**{'partner_account' : partner, 'member_code' : loginName})
+                    partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
+                    serializer = MemberAccountSerializer(partner_account, many=False)
+                    
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'operator_id is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            response = {'errors' : 'operator_id and loginName parameters are required.'}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
 class AccountCategoryViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all partners account, create and update accounts.

@@ -11,6 +11,20 @@ from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
 from math import floor
 
+class MemberAccountSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerAccount
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token')
+
+	def create(self, validated_data):
+		partner_account = PartnerAccount.objects.create(**validated_data)
+
+		return partner_account
+
+	def to_representation(self, obj):
+		return { 'token' : obj.token }
+
 class PartnerTokenSerializer(serializers.ModelSerializer):
 
 	class Meta:
