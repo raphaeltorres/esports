@@ -93,7 +93,7 @@ router.register(r'game-client/transaction', gcapi.GCTransactionViewSet,'gc-trans
 router.register(r'game-client/wallet', transaction.GCBalanceViewSet,'gc-wallet')
 router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
 router.register(r'cass-bet-placement', cass.BetPlacementViewSet,'cass-bet-placement')
-router.register(r'game/launch', gcapi.GameLaunchViewSet,'game-launch')
+router.register(r'game-launch', gcapi.GameLaunchViewSet,'game-launch')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
