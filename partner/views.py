@@ -20,6 +20,7 @@ from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
+from rest_framework.permissions import AllowAny
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -35,7 +36,7 @@ class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             'operator_id' : request.user.id,
             'callback' : str(request.user.callback)
         }
-        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        return Response(response, status=status.HTTP_200_OK)
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -56,6 +57,7 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.all()
 
+@permission_classes((AllowAny, ))
 class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     model = PartnerAccount
     permission_classes = [IsAuthenticated, IsAdminUser,]
