@@ -37,6 +37,15 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if partner_account_id:
 			try:
 				partner_account = PartnerAccount.objects.get(pk=partner_account_id)
+				wallet_balance = partner_account.balance_partner_account
+
+				if wallet_balance.first() is not None:
+					balance = sum(wallet_balance.values_list('balance',flat=True))
+					if balance < 0:
+						errors.update({'partner_account': ['Insufficient balance.']})
+				else:
+					errors.update({'partner_account': ['Insufficient balance.']})
+
 				data['partner_account_data'] = partner_account
 			except ObjectDoesNotExist:
 				errors.update({'partner_account': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
@@ -50,8 +59,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 				if odds.status == 'new' or odds.status == 'pause':
 					errors.update({'status': ['Bet market is not yet open.'] })
+				# elif odds.status == 'closed' or odds.status == 'resulting':
 				elif odds.status == 'closed':
-					errors.update({'status': ['Bet market is already closed.'] })
+					errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
 		else:

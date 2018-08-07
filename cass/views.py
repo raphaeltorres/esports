@@ -14,16 +14,20 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.models import User
 from .serializer import *
 from role.serializer import UserSerializer
+from esports.authentication import *
 
 # Create your views here.
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (PartnerAuthentication, )
     serializer_class = UserSerializer
     queryset = User.objects.filter(groups__name="Customer").order_by('id')
 
     def create(self, request):
         response = {}
+
+        request.data['partner_account'] = request.user.id
+
         serializer = PlaceBetSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
         	serializer.save()

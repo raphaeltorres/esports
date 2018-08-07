@@ -11,6 +11,12 @@ from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
 from math import floor
 
+class PartnerTokenSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerToken
+		fields = ('id', 'partner_account', 'token', 'date_created')
+
 class PartnerAccountSettingSerializer(serializers.ModelSerializer):
 	max_stake = serializers.FloatField(required=False, default=0)
 	max_bet_event = serializers.FloatField(required=False, default=0)
@@ -434,7 +440,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Partner
-		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
+		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status', 'callback', 'auth_token')
 
 	def create(self, validated_data):
 		partner = Partner.objects.create(**validated_data)
@@ -468,7 +474,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','category','remarks','member_code','status','account_bets')
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token')
 
 	def to_representation(self, obj):
 
@@ -488,6 +494,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'date_created' : (timedelta(hours=8) + obj.date_created).strftime('%m/%d/%Y %H:%M:%S'),
 			'status' : obj.status,
 			'account_color' : account_color,
+			'token' : obj.token
 		}
 
 
@@ -503,6 +510,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		validated_data['category'] = account_category.id
 		validated_data['partner_account'] = partner_account.id
 		audit = AuditLogs.esport_audit_logs(partner_account.member_code, 'Create', 'PartnerAccount', 'PartnerAccount', validated_data)
+
+		PartnerToken.objects.create(**{'partner_account' : partner_account})
 
 		return partner_account
 

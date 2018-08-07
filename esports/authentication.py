@@ -5,6 +5,8 @@ from django.core.exceptions import ObjectDoesNotExist
 from partner.models import TokenExpiry
 import time, datetime
 from rest_framework.exceptions import ParseError
+from django.contrib.auth.models import AnonymousUser
+from partner.models import PartnerAccount
 
 class EsportsAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
@@ -29,4 +31,20 @@ class EsportsAuthentication(authentication.BaseAuthentication):
         except ObjectDoesNotExist:
         	raise ParseError('Invalid session token.')
 
-        return (user, None)
+        return (AnonymousUser(), None)
+
+class PartnerAuthentication(authentication.BaseAuthentication):
+    def authenticate(self, request):
+        token = request.META.get('HTTP_AUTHORIZATION')
+        
+        if not token:
+            return None
+
+        token_clean = token.replace(" ", "")
+
+        try:
+            partner = PartnerAccount.objects.get(token=token_clean.replace("Token",""))
+        except ObjectDoesNotExist:
+            raise ParseError('Invalid session token.')
+            
+        return (partner, None)

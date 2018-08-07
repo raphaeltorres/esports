@@ -113,6 +113,6 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 class BalanceSerializer(serializers.Serializer):
 	member_id = serializers.IntegerField(source="member")
-	operator = serializers.CharField(source="operator_id")
+	operator = serializers.IntegerField(source="operator_id")
 	currency_id = serializers.CharField(source="currency")
 	balance = serializers.FloatField(source="balances")

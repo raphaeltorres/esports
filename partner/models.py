@@ -1,3 +1,4 @@
+import uuid
 from django.contrib.auth.models import User
 from hashid_field import HashidField, HashidAutoField
 from django.db import models
@@ -51,6 +52,8 @@ class Partner(ChangesMixin, models.Model):
     currency = models.CharField(max_length=5, db_index=True, choices=CURRENCY_OPTIONS, help_text="Currency of the partner.")
     royalty_settings = models.CharField(max_length=20, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
     status = models.BooleanField(default=False)
+    auth_token = models.UUIDField(default=uuid.uuid4, db_index=True, editable=True, help_text="Partners Auth Token")
+    callback = models.CharField(max_length=255, null=True, blank=True, help_text="Call back url of the partner.")
 
     class Meta:
     	db_table = "partner"
@@ -77,6 +80,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     category = models.ForeignKey(AccountCategory, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
     remarks = models.CharField(max_length=255, null=True, blank=True, help_text="Partners user member code.")
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+    token = models.CharField(max_length=255, null=True, blank=True)
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
@@ -89,6 +93,24 @@ class PartnerAccount(ChangesMixin, models.Model):
     def wallet_balance(self):
         wallet_balance = self.balance_partner_account
         return sum(wallet_balance.values_list('balance',flat=True))
+
+class PartnerToken(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    partner_account = models.ForeignKey(PartnerAccount, on_delete=models.CASCADE, related_name="partner_account_token", help_text="Partner Account Token")
+    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_token"
+
+    def __str__(self):
+        return '{}'.format(self.token)
+
+@receiver(models.signals.post_save, sender=PartnerToken)
+def partner_account_token(sender, instance, created, *args, **kwargs):
+    if created:
+        instance.partner_account.token = instance.token
+        instance.partner_account.save()
 
 class PartnerAccountSetting(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)

@@ -179,3 +179,10 @@ class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModel
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404
+
+class PartnerTokenViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = PartnerToken
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = PartnerTokenSerializer
+    queryset = PartnerToken.objects.all()

@@ -8,6 +8,7 @@ from partner.models import PartnerAccount
 from .serializer import *
 from .filters import *
 from datetime import datetime
+from esports.authentication import *
 
 class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -109,3 +110,29 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
     
     	serializer = BalanceSerializer(queryset, many=True)
     	return Response(serializer.data, status=status.HTTP_200_OK)
+
+class GCBalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all of balance
+    """
+    model = Balance
+    authentication_classes = (PartnerAuthentication, )
+    serializer_class = BalanceSerializer
+    queryset = Balance.objects.all()
+
+    def list(self, request):
+        member_id = request.query_params.get('member', False)
+        queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+
+        partner_account = queryset.filter(id=request.user.id).first()
+
+        if not partner_account:
+            partner_account_balance = {
+                "member_id": request.user.id,
+                "operator": request.user.partner_account.id,
+                "currency_id": request.user.partner_account.currency,
+                "balance": request.user.wallet_balance
+            }
+            return Response(partner_account_balance, status=status.HTTP_200_OK)
+        serializer = BalanceSerializer(partner_account, many=False)
+        return Response(serializer.data, status=status.HTTP_200_OK)
