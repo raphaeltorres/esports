@@ -123,7 +123,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.odds_id = validated_data.get('odds_id')
 
 		bets.save()
-    	cluster.shutdown()
+		cluster.shutdown()
 
 		validated_data['bets'] = bets
 		bets.deduct_wallet(partner_account_data, odds_data)
