@@ -127,7 +127,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 				cql_cluster.shutdown()
 			if cql_session is not None:
 				cql_session.shutdown()
-        	connection.setup()
+
+			connection.setup()
 			bets.save()
 
 		validated_data['bets'] = bets
