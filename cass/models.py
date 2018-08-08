@@ -13,10 +13,10 @@ BET_OPTION_STATUS = (
 
 class BetPlacement(Model):
 	def __init__(self):
-	  self.db = cassandra.createSession()
+		self.db = cassandra.createSession()
 
 	def __del__(self):
-	  self.db.shutdown()
+		self.db.shutdown()
 
 	id = columns.UUID(primary_key=True, default=uuid.uuid4)
 	bet_selection_type = columns.Text(required=True)
