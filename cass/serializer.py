@@ -17,7 +17,7 @@ BET_OPTION_STATUS = (
 )
 
 from cassandra.cqlengine import connection
-from cqlengine.connection import (
+from cassandra.cqlengine.connection import (
     cluster as cql_cluster, session as cql_session)
 
 try:
