@@ -16,7 +16,7 @@ BET_OPTION_STATUS = (
     ('settled','settled')
 )
 
-from cqlengine import connection
+from cassandra.cqlengine import connection
 from cqlengine.connection import (
     cluster as cql_cluster, session as cql_session)
 
