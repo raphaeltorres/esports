@@ -82,8 +82,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		odds_data = validated_data.get('odds_data')
 		partner_account_data = validated_data.get('partner_account_data')
 		cluster = Cluster(SECRETS['cassandra']['host'])
-   		session = cluster.connect()
-   		session.set_keyspace(SECRETS['cassandra']['name'])
+		session = cluster.connect()
+		session.set_keyspace(SECRETS['cassandra']['name'])
 
 		bets = BetPlacement()
 		bets.odds_id = validated_data.get('odds_data')
