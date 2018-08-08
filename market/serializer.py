@@ -160,12 +160,17 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			
 			if selection_type_name in d:
 				total_bets_draw = obj.total_bets_draw
-
-			if selection_type_name in obj.odds:
+			try:
+				if selection_type_name in obj.odds:
+					market_data.update({
+						selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
+						'total_bets_{}'.format(selection_type_name): sum(total_bets),
+						'number_bets_{}'.format(selection_type_name): len(total_bets)
+					})
+			except:
 				market_data.update({
-					selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
-					'total_bets_{}'.format(selection_type_name): sum(total_bets),
-					'number_bets_{}'.format(selection_type_name): len(total_bets)
+					'total_bets_draw' : sum(total_bets_draw),
+					'total_bets_draw' : len(total_bets_draw)
 				})
 
 			if selection_type_name == 'home':
