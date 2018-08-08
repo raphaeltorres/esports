@@ -9,6 +9,7 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
+from esports.cassandra_uwsgi import *
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
