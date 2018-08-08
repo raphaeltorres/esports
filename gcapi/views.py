@@ -109,3 +109,28 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         serializer = GCTransactionSerializer(transactions, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+class GameLaunchViewSet(viewsets.GenericViewSet):
+    model = Transaction
+    serializer_class = GCTransactionSerializer
+    queryset = Transaction.objects.all().order_by('-date_created')
+
+    def list(self, request):
+        request_params = request.query_params
+        auth = request_params.get('auth', False)
+        token = request_params.get('token', False)
+
+        if token:
+            try:
+                partner = Partner.objects.get(auth_token=token)
+                response = {
+                    'operator_id' : partner.id,
+                    'callback' : str(partner.callback)
+                }
+                return Response(response, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'Token is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            response = {'errors' : 'Token parameters is required.'}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+

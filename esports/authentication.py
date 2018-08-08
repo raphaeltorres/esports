@@ -31,6 +31,10 @@ class EsportsAuthentication(authentication.BaseAuthentication):
         except ObjectDoesNotExist:
         	raise ParseError('Invalid session token.')
 
+        return (user, None)
+
+class NoAuthentication(authentication.BaseAuthentication):
+    def authenticate(self, request):
         return (AnonymousUser(), None)
 
 class GameTokenAuthentication(authentication.BaseAuthentication):

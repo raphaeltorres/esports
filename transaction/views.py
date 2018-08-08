@@ -124,7 +124,7 @@ class GCBalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Up
         member_id = request.query_params.get('member', False)
         queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
 
-        partner_account = queryset.filter(id=request.user.id).first()
+        partner_account = queryset.filter(member=request.user.id).first()
 
         if not partner_account:
             partner_account_balance = {

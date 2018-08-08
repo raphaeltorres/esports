@@ -467,6 +467,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 		instance.currency = validated_data.get('currency', instance.currency)
 		instance.royalty_settings = validated_data.get('royalty_settings', instance.royalty_settings)
 		instance.status = validated_data.get('status', instance.status)
+		instance.callback = validated_data.get('callback', instance.callback)
 		
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Partner', 'Partner', validated_data)
 
