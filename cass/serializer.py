@@ -9,6 +9,9 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
+from cassandra.cqlengine import connection
+from cassandra.cqlengine.connection import (
+    cluster as cql_cluster, session as cql_session)
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -115,8 +118,18 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		market_rules = odds_data.apply_market_rules(bets)
 
 		bets.odds_id = validated_data.get('odds_id')
-
-		bets.save()
+		try:
+			from uwsgidecorators import postfork
+		except ImportError:
+			pass
+		else:
+			@postfork
+			if cql_cluster is not None:
+				cql_cluster.shutdown()
+        	if cql_session is not None:
+            	cql_session.shutdown()
+        	connection.setup()
+			bets.save()
 
 		validated_data['bets'] = bets
 		bets.deduct_wallet(partner_account_data, odds_data)
