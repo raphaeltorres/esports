@@ -54,6 +54,16 @@ INTERVAL_OPTION = (
     ('1.00', 1.00)
 )
 
+CATEGORY_OPTIONS = (
+    ('WS', 'With Spread'),
+    ('WO', 'Without Spread')
+)
+
+RESULT_TYPE_OPTIONS = (
+    ('S', 'ScoreLine'),
+    ('P', 'Proprosition')
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'max': 100 },
@@ -63,8 +73,6 @@ ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'under' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'yes' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'no' : {'type': 'number', 'required' : False, 'max': 100 }}
-
-# /api/market-straight/?competition_id=1&game_type_id=1&event_date_from=2018-07-26&event_date_to=2018-07-26
 
 class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
@@ -214,6 +222,8 @@ class Event(ChangesMixin, models.Model):
 	scoreline = models.CharField(max_length=10, null=True, blank=True, help_text="Event Scoreline", default="0:0")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+	max_bet = models.FloatField(default=10000, null=True, blank=True, help_text="Event max bet.")
+	max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 	# objects = EventManager()
@@ -230,16 +240,12 @@ class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
-	# market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
-	
-	# These fields are added to handle the custom market type for Isaac.
 	market_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market type name.")
 	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
 	bet_type = models.ForeignKey('bet.BetType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap from.")
 	handicap_to = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap to")
 	interval = models.CharField(max_length=10, db_index=True, default='NA', choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
-
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	market_option = models.CharField(max_length=10, db_index=True, null=True, blank=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
@@ -254,9 +260,35 @@ class Odds(ChangesMixin, models.Model):
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 
+	#Optimization
+	bet_type_name = models.CharField(max_length=255, db_index=True, null=True, blank=True, help_text="Bet type name for the game")
+	bet_category = models.CharField(max_length=2, db_index=True, null=True, blank=True, choices=CATEGORY_OPTIONS, help_text="W=with spread, WO= without spread")
+	bet_result_type = models.CharField(default='S',max_length=1, db_index=True, choices=RESULT_TYPE_OPTIONS, help_text="Bet result type.")
+	bet_type_selection = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True) 
+	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
+	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
+
+	game_type_id = models.IntegerField(null=True, blank=True)
+	game_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	market_profile_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market Profile Name")
+	market_profile_id = models.IntegerField(null=True, blank=True, help_text="Market Profile Id")
+	participant_home_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	participant_away_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	competition_stream_url = models.CharField(max_length=255, null=True, blank=True, help_text="Competition stream url")
+
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
 
+
+	@property
+	def odds_update(self):
+		self.bet_type_name = self.bet_type.short_name
+		self.bet_category = self.bet_type.category
+		self.bet_result_type = self.bet_type.result_type
+		self.bet_type_selection = [row.bet_selection_type_details.name.lower() for row in self.bet_type.bet_selection_type.filter(selected=True)]
+		self.base_spread = self.bet_type.base_spread
+		self.max_bet_weightage = self.bet_type.max_bet_weightage
+		return self.save()
 
 	@property
 	def odds_handicap(self):

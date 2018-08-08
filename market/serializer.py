@@ -138,7 +138,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'lock_bets': obj.lock_bets,
 			'handicap' : False if not handicap else handicap,
 			'status' : obj.status,
-			'selection': [row.bet_selection_type_details.name.lower() for row in obj.bet_type.bet_selection_type.all() if row.selected],
+			'selection': obj.bet_type_selection,
 			'market_type_name' : obj.market_type_name,
 			'market_type_short_name' : obj.market_type_short_name,
 			'handicap_from' : obj.handicap_from,

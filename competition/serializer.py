@@ -107,7 +107,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Event
-		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','live_stream','in_play','in_play_trigger','auto_pause',
+		fields = ('id', 'name','competition', 'home_participant', 'away_participant','description','live_stream','max_bet','max_payout','in_play','in_play_trigger','auto_pause',
 				  'event_date','event_closed_date','ground_type','order_number', 'status','scoreline')
 
 	def validate(self, data):
@@ -152,6 +152,19 @@ class EventSerializer(serializers.ModelSerializer):
 						'handicap_from' : rm.market_type.handicap_from,
 						'handicap_to' : rm.market_type.handicap_to,
 						'lock_bets' : True,
+						'bet_type_name' : rm.market_type.bet_type.short_name,
+						'bet_category' : rm.market_type.bet_type.category,
+						'bet_result_type' : rm.market_type.bet_type.result_type,
+						'bet_type_selection' : [sel.bet_selection_type_details.name.lower() for sel in rm_bet_sel],
+						'base_spread' : rm.market_type.bet_type.base_spread,
+						'max_bet_weightage' : rm.market_type.bet_type.max_bet_weightage,
+						'game_type_id' : event.competition.game_type.id,
+						'game_type_name' : event.competition.game_type.name,
+						'market_profile_name' : event.competition.market_profile.name,
+						'market_profile_id' : event.competition.market_profile.id,
+						'participant_home_name' : event.home_participant.name,
+						'participant_away_name' : event.away_participant.name,
+						'competition_stream_url' : event.competition.live_stream,
 						'odds' : rm_data
 					}
 
@@ -160,7 +173,9 @@ class EventSerializer(serializers.ModelSerializer):
 		for row in game_profile.exclude(market_option='round'):
 			odd_data = {}
 
-			for bet_selection in row.market_type.bet_type.bet_selection_type.filter(selected=True):
+			bet_selection_type = row.market_type.bet_type.bet_selection_type.filter(selected=True)
+
+			for bet_selection in bet_selection_type:
 				odd_data[bet_selection.bet_selection_type_details.name.lower()] = float(0.00)
 
 			odds  = {
@@ -169,11 +184,26 @@ class EventSerializer(serializers.ModelSerializer):
 				'odds' : odd_data,
 				'bet_type' : row.market_type.bet_type,
 				'game_market_name' : row.game_market_name,
+				'market_type_name' : row.market_type.name,
+				'market_type_short_name' : row.market_type.short_name,
 				'market_option': row.market_option,
 				'interval' : row.market_type.interval,
 				'handicap_from' : row.market_type.handicap_from,
 				'handicap_to' : row.market_type.handicap_to,
-				'order_number': row.order_number
+				'order_number': row.order_number,
+				'bet_type_name' : row.market_type.bet_type.short_name,
+				'bet_category' : row.market_type.bet_type.category,
+				'bet_result_type' : row.market_type.bet_type.result_type,
+				'bet_type_selection' : [sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
+				'base_spread' : row.market_type.bet_type.base_spread,
+				'max_bet_weightage' : row.market_type.bet_type.max_bet_weightage,
+				'game_type_id' : event.competition.game_type.id,
+				'game_type_name' : event.competition.game_type.name,
+				'market_profile_name' : event.competition.market_profile.name,
+				'market_profile_id' : event.competition.market_profile.id,
+				'participant_home_name' : event.home_participant.name,
+				'participant_away_name' : event.away_participant.name,
+				'competition_stream_url' : event.competition.live_stream
 			}
 
 			odds = Odds.objects.create(**odds)
@@ -203,7 +233,9 @@ class EventSerializer(serializers.ModelSerializer):
 		instance.live_stream  = validated_data.get('live_stream', instance.live_stream)
 		instance.status = validated_data.get('status', instance.status)
 		instance.scoreline = validated_data.get('scoreline', instance.scoreline)
-		
+		instance.max_bet = validated_data.get('max_bet', instance.max_bet)
+		instance.max_payout = validated_data.get('max_payout', instance.max_payout)
+	
 		validated_data['competition'] = instance.competition.id
 		validated_data['home_participant'] = instance.home_participant.id
 		validated_data['away_participant'] = instance.away_participant.id
@@ -245,7 +277,9 @@ class EventSerializer(serializers.ModelSerializer):
 			"ground_type": obj.ground_type,
 			"order_number": obj.order_number,
 			"status": obj.status,
-			"scoreline" : obj.scoreline
+			"scoreline" : obj.scoreline,
+			"max_bet" : obj.max_bet,
+			"max_payout" : obj.max_payout
 		}
 
 class ParticipantSerializer(serializers.ModelSerializer):

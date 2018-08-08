@@ -1,6 +1,8 @@
 from django.db import models
 from django_model_changes import ChangesMixin
 from game.models import GameType
+from competition.models import Odds
+from django.dispatch import receiver
 
 CATEGORY_OPTIONS = (
     ('WS', 'With Spread'),
@@ -28,6 +30,8 @@ class BetType(ChangesMixin, models.Model):
 	allow_handicap = models.BooleanField(default=True, help_text="Allow handicap on the bet.")
 	allow_swap = models.BooleanField(default=False, help_text="Allow swap.")
 	auto_pause = models.BooleanField(default=False, help_text="Active / Inactive status.")
+	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
+	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 	
@@ -47,6 +51,20 @@ class BetType(ChangesMixin, models.Model):
 			spread = 'with_spread'
 
 		return spread
+
+@receiver(models.signals.post_save, sender=BetType)
+def bet_odds_update(sender, instance, created, *args, **kwargs):
+	if not created:
+		odds = Odds.objects.filter(bet_type=instance)
+		bet_selection_type =  instance.bet_selection_type.filter(selected=True)
+
+		odds.update(
+			bet_type_name=instance.short_name,
+			bet_category=instance.category,
+			bet_result_type=instance.result_type,
+			bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
+			base_spread=instance.base_spread,
+			max_bet_weightage=instance.max_bet_weightage)
 
 class GameBetType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
