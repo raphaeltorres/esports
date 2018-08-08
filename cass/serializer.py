@@ -9,15 +9,35 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
-from cassandra.cqlengine import connection
-from cassandra.cluster import Cluster
-from django.conf import settings
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
     ('settled','settled')
 )
+
+from cqlengine import connection
+from cqlengine.connection import (
+    cluster as cql_cluster, session as cql_session)
+
+try:
+    from uwsgidecorators import postfork
+except ImportError:
+    # We're not in a uWSGI context, no need to hook Cassandra session
+    # initialization to the postfork event.
+    pass
+else:
+    @postfork
+    def cassandra_init():
+        """ Initialize a new Cassandra session in the context.
+
+        Ensures that a new session is returned for every new request.
+        """
+        if cql_cluster is not None:
+            cql_cluster.shutdown()
+        if cql_session is not None:
+            cql_session.shutdown()
+        connection.setup()
 
 class PlaceBetSerializer(serializers.BaseSerializer):
 	partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
@@ -81,9 +101,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	def create(self, validated_data):
 		odds_data = validated_data.get('odds_data')
 		partner_account_data = validated_data.get('partner_account_data')
-		cluster = Cluster([settings.SECRETS['cassandra']['host']])
-		session = cluster.connect()
-		session.set_keyspace(settings.SECRETS['cassandra']['name'])
 
 		bets = BetPlacement()
 		bets.odds_id = validated_data.get('odds_data')
@@ -123,7 +140,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.odds_id = validated_data.get('odds_id')
 
 		bets.save()
-		cluster.shutdown()
 
 		validated_data['bets'] = bets
 		bets.deduct_wallet(partner_account_data, odds_data)
