@@ -116,7 +116,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		market_rules = odds_data.apply_market_rules(bets)
 
 		bets.odds_id = validated_data.get('odds_id')
-
+		cassandra_init()
 		bets.save()
 
 		validated_data['bets'] = bets
