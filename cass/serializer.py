@@ -123,7 +123,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		except ImportError:
 			pass
 		else:
-			@postfork
 			if cql_cluster is not None:
 				cql_cluster.shutdown()
         	if cql_session is not None:
