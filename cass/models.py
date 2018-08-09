@@ -62,7 +62,7 @@ class BetPlacement(Model):
 
 		potential_winning = math.floor(float(self.bet_amount) * float(self.other_odds))*100/100
 
-		return self.other_odds
+		return potential_winning
 
 	def deduct_wallet(self, partner_account, odds):
 		transaction = Transaction.objects.create(**{
