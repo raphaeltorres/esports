@@ -99,6 +99,7 @@ class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                 partner_account = PartnerAccount.objects.filter(partner_account__id=operator_id,member_code=loginName).first()
                 
                 if partner_account:
+                    partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
                     serializer = MemberAccountSerializer(partner_account, many=False)
                 else:
                     partner_account = PartnerAccount.objects.create(**{'partner_account' : partner, 'member_code' : loginName})
