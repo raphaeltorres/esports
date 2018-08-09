@@ -85,9 +85,13 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = validated_data.get('ip_address')
 		bets.odds = float(validated_data.get('odds'))
-		bets.bet_amount = float(validated_data.get('bet_amount'))
-		bets.status = validated_data.get('status')
+		bets.bet_amount = float(validated_data.get('bet_amount'))		
+		bets.winnings = bets.potential_winning
+		bets.currency = 'RMB'
 
+		bets.event_name = odds_data.event.name
+		bets.competition_name = odds_data.event.competition.name 
+		bets.game_type_name = odds_data.event.competition.game_type.name
 		bets.partner_name = partner_account_data.partner_account.name
 		bets.partner_code = partner_account_data.partner_account.partner_code
 		bets.member_code = partner_account_data.member_code
@@ -95,6 +99,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.member_status = 'true' 
 		bets.status = 'confirmed'
 		
+
 		try:
 			bets.account_category_name = partner_account_data.category.category_name
 			bets.account_category_color_code = partner_account_data.category.color_code
@@ -135,9 +140,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'odds_id' : obj['bets'].odds_id,
 			'bet_datetime' : (timedelta(hours=8) + obj['bets'].date_created).strftime("%m/%d/%Y %H:%M:%S"),
 			'member_code' : partner_account.member_code,
-			'game_type_name' : odds_data.event.competition.game_type.name,
-			'event_name' : odds_data.event.name,
-			'competition_name' : odds_data.event.competition.name,
+			'game_type_name' : obj['bets'].game_type_name,
+			'event_name' : obj['bets'].event_name,
+			'competition_name' : obj['bets'].competition_name,
 			'market_name' : oodds_data.market_type_name if odds_data.market_type_name else odds_data.game_market_name,
 			'selection' : obj['bets'].bet_selection_type,
 			'ip_address' : obj['bets'].ip_address,
@@ -148,8 +153,36 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'account_color' : obj['bets'].account_category_color_code,
 			'account_remarks' : partner_account.remarks,
 			'partner_code' : partner_account.partner_account.partner_code,
-			'potential_winning' : floor(float(obj['bets'].potential_winning)),
+			'potential_winning' : obj['bets'].winnings,
 			'country' : obj['country'],
 			'odds' : serializer.data
 		}
 		return data
+
+class CancelBetsSerializer(serializers.BaseSerializer):
+    id = serializers.CharField(source="bet_id")
+
+    def to_representation(self, obj):
+    	data = []
+
+    	counter = 1
+
+    	for row in obj:
+    		data.append({
+    			'id' : counter,
+    			'bet_id' : row['id'],
+				'partner' : row['partner_name'],
+				'member_code' : row['member_code'],
+				'ip_address' : row['ip_address'],
+				'event_name' : row['event_name'],
+				'competition_name' :row['competition_name'],
+				'game_type_name' : row['game_type_name'],
+				'stake-f' : '{} {}'.format(row['winnings'], row['currency']),
+				'stake-l' : '{} {}'.format(row['winnings'], row['currency']),
+				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
+				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
+				'datetime' : (timedelta(hours=8) + row['date_created']).strftime("%m/%d/%Y %H:%M:%S")
+				})
+    		counter = counter + 1
+
+    	return data

@@ -1,8 +1,8 @@
-import uuid
+import uuid, datetime
+from cassandra.util import uuid_from_time, datetime_from_uuid1
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from transaction.models import *
-import datetime
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -11,9 +11,14 @@ BET_OPTION_STATUS = (
 )
 
 class BetPlacement(Model):
+	__table_name__ = 'bets'
 	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	# bet_id = columns.TimeUUID(primary_key=True,clustering_order='DESC', default=uuid_from_time(datetime.datetime.now()))
 	bet_selection_type = columns.Text(required=True)
 	partner_account = columns.Integer()
+	event_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	competition_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	game_type_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
 	partner_name = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
 	partner_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
 	member_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
@@ -21,15 +26,17 @@ class BetPlacement(Model):
 	member_status = columns.Text(required=False)
 	account_category_name = columns.Text(required=False) 
 	account_category_color_code = columns.Text(required=False)
-	ip_address = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
-	country = columns.Text(required=True, max_length=2, primary_key=True, index=True, clustering_order="ASC")
+	ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
+	country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
 	odds_id = columns.Integer(required=True)
 	odds = columns.Float(required=True)
 	bet_amount = columns.Float(required=True)
-	status = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
+	status = columns.Text(required=True, index=True)
 	result = columns.Text(required=False)
+	currency = columns.Text(required=False, default="RMB")
+	winnings = columns.Float(required=True)
 	settlement_date_created = columns.DateTime()
-	date_created  = columns.DateTime(default=datetime.datetime.now())
+	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 	
 	__original_status = None
 	
