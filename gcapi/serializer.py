@@ -146,8 +146,6 @@ class EventSerializer(serializers.ModelSerializer):
 
 		for odds in event_odds:
 
-			malay_odds = {}
-			
 			map_option = None
 
 			if odds.market_option == 'map' or odds.market_option == 'round':
@@ -159,15 +157,17 @@ class EventSerializer(serializers.ModelSerializer):
 			
 			for i,j in enumerate(odds.odds):
 				handicap_odds = odds.odds[j]
-				if odds.bet_type.category == 'WS' and handicap_odds != 0:
-					if handicap_odds < 0:
-						euro = 1+(1/abs(handicap_odds))
-						odds_data.update({j : math.floor(euro*100)/100})
-					else:
-						euro = 1+handicap_odds
-						odds_data.update({j : math.floor(euro*100)/100 })
-				else:
-					odds_data.update({j : math.floor(handicap_odds*100)/100})
+				odds_data.update({j : math.floor(handicap_odds*100)/100})
+				
+				# if odds.bet_type.category == 'WS' and handicap_odds != 0:
+				# 	if handicap_odds < 0:
+				# 		euro = 1+(1/abs(handicap_odds))
+				# 		odds_data.update({j : math.floor(euro*100)/100})
+				# 	else:
+				# 		euro = 1+handicap_odds
+				# 		odds_data.update({j : math.floor(euro*100)/100 })
+				# else:
+				# 	odds_data.update({j : math.floor(handicap_odds*100)/100})
 	
 			odds = {
 				'odds_id' : odds.id,

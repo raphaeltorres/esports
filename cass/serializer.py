@@ -86,9 +86,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.ip_address = validated_data.get('ip_address')
 		bets.odds = float(validated_data.get('odds'))
 		bets.bet_amount = float(validated_data.get('bet_amount'))		
-		bets.winnings = bets.potential_winning
+		bets.other_odds = bets.euro_odds
+		bets.winnings = bets.bet_amount * bets.euro_odds 
 		bets.currency = 'RMB'
-
+		
 		bets.event_name = odds_data.event.name
 		bets.competition_name = odds_data.event.competition.name 
 		bets.game_type_name = odds_data.event.competition.game_type.name
@@ -99,7 +100,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.member_status = 'true' 
 		bets.status = 'confirmed'
 		
-
 		try:
 			bets.account_category_name = partner_account_data.category.category_name
 			bets.account_category_color_code = partner_account_data.category.color_code

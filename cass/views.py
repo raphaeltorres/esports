@@ -17,6 +17,16 @@ from role.serializer import UserSerializer
 from esports.authentication import *
 
 # Create your views here.
+class BetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    queryset = BetPlacement.objects.all()
+
+    def list(self, request):
+        queryset = [dict(row) for row in etPlacement.objects.all()]
+        serializer = CancelBetsSerializer(queryset, many=False)
+
+        return Response(queryset, status=status.HTTP_200_OK)
+
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
     authentication_classes = (PartnerAuthentication, )
@@ -40,7 +50,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
     queryset = BetPlacement.objects.filter(status="confirmed")
     
     def list(self, request):
-        queryset = [dict(foo) for foo in BetPlacement.objects.filter(status="confirmed")]
+        queryset = [dict(row) for row in BetPlacement.objects.filter(status="confirmed")]
         serializer = CancelBetsSerializer(queryset, many=False)
 
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.data, status=status.HTTP_200_OK)

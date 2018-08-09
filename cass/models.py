@@ -1,4 +1,4 @@
-import uuid, datetime
+import uuid, datetime, re, math
 from cassandra.util import uuid_from_time, datetime_from_uuid1
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
@@ -30,6 +30,8 @@ class BetPlacement(Model):
 	country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
 	odds_id = columns.Integer(required=True)
 	odds = columns.Float(required=True)
+	other_odds = columns.Float(required=False)
+	odds_style = columns.Text(required=False, default="euro")
 	bet_amount = columns.Float(required=True)
 	status = columns.Text(required=True, index=True)
 	result = columns.Text(required=False)
@@ -41,15 +43,16 @@ class BetPlacement(Model):
 	__original_status = None
 	
 	@property
-	def potential_winning(self):
+	def euro_odds(self):
+		return math.floor((1+(1/abs(self.odds)))*100)/100 if self.odds < 0 else math.floor((1+self.odds)*100)/100
+
+	@property
+	def potential_winning(self, other_odds):
 		potential_winning = 0
 
-		if self.odds > 0:
-			potential_winning = (float(self.bet_amount) * float(self.odds))
+		potential_winning = math.floor(float(self.bet_amount) * float(self.other_odds))*100/100
 
-		if self.odds < 0:
-			potential_winning = round(abs(float(self.bet_amount) / float(self.odds)),2)
-		return potential_winning
+		return self.other_odds
 
 	def deduct_wallet(self, partner_account, odds):
 		transaction = Transaction.objects.create(**{
