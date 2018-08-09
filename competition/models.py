@@ -130,80 +130,80 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-# class EventQuerySet(models.query.QuerySet):
-# 	def filter(self, **kwargs):
-# 		event = super().filter(**kwargs)
-# 		GMT = Zone(8,False,'GMT')
-# 		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+class EventQuerySet(models.query.QuerySet):
+	def filter(self, **kwargs):
+		event = super().filter(**kwargs)
+		GMT = Zone(8,False,'GMT')
+		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
-# 		for row in event:
-# 			if not row.in_play_trigger:
-# 				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+		for row in event:
+			if not row.in_play_trigger:
+				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 
-# 				if (event_date < now):
-# 					in_play_status = 'pause' if row.in_play else 'closed'
-# 					row.odds_event.all().update(status=in_play_status)
-# 					row.in_play_trigger = True
-# 					row.save()
+				if (event_date < now):
+					in_play_status = 'pause' if row.in_play else 'closed'
+					row.odds_event.all().update(status=in_play_status)
+					row.in_play_trigger = True
+					row.save()
 					
-# 					# for od in row.odds_event.all():
-# 					# 	od.status = in_play_status
-# 					# 	od.save()
-# 			elif row.in_play_trigger:
-# 				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
-# 				if (event_closed_date < now):
-# 					row.odds_event.all().update(status='resulting')
+					# for od in row.odds_event.all():
+					# 	od.status = in_play_status
+					# 	od.save()
+			elif row.in_play_trigger:
+				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
+				if (event_closed_date < now):
+					row.odds_event.all().update(status='resulting')
 					
-# 					# for res in row.odds_event.filter(status__in=['closed']):
-# 					# 	res.status = 'resulting'
-# 						# res.save()
-# 						# res.odds_socket
+					# for res in row.odds_event.filter(status__in=['closed']):
+					# 	res.status = 'resulting'
+						# res.save()
+						# res.odds_socket
 
-# 		return super().filter(**kwargs)
+		return super().filter(**kwargs)
 	
-# 	# def get(self, **kwargs):
-# 	# 	GMT = Zone(8,False,'GMT')
-# 	# 	event = super().get(**kwargs)
-# 	# 	event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-# 	# 	event_closed_date = event.event_closed_date.strftime("%Y%m%d%H%M%S")
-# 	# 	now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+	# def get(self, **kwargs):
+	# 	GMT = Zone(8,False,'GMT')
+	# 	event = super().get(**kwargs)
+	# 	event_date = event.event_date.strftime("%Y%m%d%H%M%S")
+	# 	event_closed_date = event.event_closed_date.strftime("%Y%m%d%H%M%S")
+	# 	now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
 
-# 	# 	if not event.in_play_trigger:
-# 	# 		if (event_date < now):
-# 	# 			in_play_status = 'pause' if event.in_play else 'closed'
-# 	# 			event.odds_event.all().update(status=in_play_status)
-# 	# 			event.in_play_trigger = True
-# 	# 			event.save()
+	# 	if not event.in_play_trigger:
+	# 		if (event_date < now):
+	# 			in_play_status = 'pause' if event.in_play else 'closed'
+	# 			event.odds_event.all().update(status=in_play_status)
+	# 			event.in_play_trigger = True
+	# 			event.save()
 
-# 	# 			# for rw in event.odds_event.all():
-# 	# 			# 	rw.status=in_play_status
-# 	# 			# 	rw.save()
-# 	# 			# 	rw.odds_socket
+	# 			# for rw in event.odds_event.all():
+	# 			# 	rw.status=in_play_status
+	# 			# 	rw.save()
+	# 			# 	rw.odds_socket
 
-# 	# 	elif event.in_play_trigger:
-# 	# 		if (event_closed_date < now):
-# 	# 			event.odds_event.filter(status__in=['closed']).update(status='resulting')
-# 	# 			# for res in event.odds_event.filter(status__in=['closed']):
-# 	# 			# 	res.status = 'resulting'
-# 	# 			# 	res.save()
-# 	# 			# 	res.odds_socket
+	# 	elif event.in_play_trigger:
+	# 		if (event_closed_date < now):
+	# 			event.odds_event.filter(status__in=['closed']).update(status='resulting')
+	# 			# for res in event.odds_event.filter(status__in=['closed']):
+	# 			# 	res.status = 'resulting'
+	# 			# 	res.save()
+	# 			# 	res.odds_socket
 
-# 	# 	return super().get(**kwargs)
+	# 	return super().get(**kwargs)
 
-# 	def get(self, **kwargs): 
-# 		event = super().get(**kwargs)
-# 		EventTask.delay([event.id])
-# 		return super().get(**kwargs)
+	def get(self, **kwargs): 
+		event = super().get(**kwargs)
+		EventTask.delay([event.id])
+		return super().get(**kwargs)
 
-# 	def all(self, **kwargs):
-# 		event = super().all(**kwargs)
-# 		ids = list(event.values_list('id', flat=True))
-# 		EventTask.delay(ids)
+	def all(self, **kwargs):
+		event = super().all(**kwargs)
+		ids = list(event.values_list('id', flat=True))
+		EventTask.delay(ids)
 
-# 		return super().all(**kwargs)
+		return super().all(**kwargs)
 
-# class EventManager(models.Manager.from_queryset(EventQuerySet)):
-#     pass
+class EventManager(models.Manager.from_queryset(EventQuerySet)):
+    pass
 
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
@@ -226,7 +226,7 @@ class Event(ChangesMixin, models.Model):
 	max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
-	# objects = EventManager()
+	objects = EventManager()
 
 	class Meta:
 		db_table = "event"
