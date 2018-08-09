@@ -8,7 +8,7 @@ from role.models import *
 from django.dispatch import receiver
 from django.utils import timezone
 from datetime import datetime,tzinfo,timedelta
-# from .tasks import *
+from .tasks import *
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
