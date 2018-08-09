@@ -16,6 +16,12 @@ BET_OPTION_STATUS = (
     ('settled','settled')
 )
 
+class BetsSerializer(serializers.BaseSerializer):
+	id = serializers.CharField(source="bet_id")
+
+	def to_representation(self, obj):
+		return obj
+
 class PlaceBetSerializer(serializers.BaseSerializer):
 	partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
 	odd_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
@@ -99,6 +105,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.member_remarks = partner_account_data.remarks
 		bets.member_status = 'true' 
 		bets.status = 'confirmed'
+
+		bets.partner_id = partner_account_data.partner_account.id
+		bets.game_type_id = odds_data.event.competition.game_type.id
+		bets.game_market_name = odds_data.game_market_name
+		bets.competition_short_name = odds_data.event.competition.short_name
 		
 		try:
 			bets.account_category_name = partner_account_data.category.category_name
@@ -107,8 +118,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.account_category_name = None
 			bets.account_category_name = None
 
-
 		geoip = EsportsGeoIP.geobytes(bets.ip_address)
+		
 		if geoip['geobytesinternet']:
 			bets.country = geoip['geobytesinternet']
 			validated_data['country'] = bets.country
@@ -177,12 +188,18 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'event_name' : row['event_name'],
 				'competition_name' :row['competition_name'],
 				'game_type_name' : row['game_type_name'],
-				'stake-f' : '{} {}'.format(row['winnings'], row['currency']),
-				'stake-l' : '{} {}'.format(row['winnings'], row['currency']),
+				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
+				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
 				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
 				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
-				'datetime' : (timedelta(hours=8) + row['date_created']).strftime("%m/%d/%Y %H:%M:%S")
-				})
+				'datetime' : (timedelta(hours=8) + row['date_created']).strftime("%m/%d/%Y %H:%M:%S"),
+				'result' : row['result'] if row['result'] else 'pending settlement',
+				'game_market_name' : row['game_market_name'],
+				'competition_short_name' : row['competition_short_name'],
+				'bet_selection' : row['bet_selection_type'],
+				'country' : row['country'],
+				'odds' : floor(row['other_odds']*100)/100
+			})
     		counter = counter + 1
 
     	return data

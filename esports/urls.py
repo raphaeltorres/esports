@@ -69,8 +69,10 @@ router.register(r'partner-token', partner.PartnerTokenViewSet,'partner-token')
 router.register(r'member', partner.MemberAccountViewSet,'member')
 router.register(r'token', partner.GameTokenViewSet,'token')
 router.register(r'account-category', partner.AccountCategoryViewSet,'account-category')
-router.register(r'bets', partner.BetsViewSet,'bets')
+
+router.register(r'bets', cass.BetsViewSet,'bets')
 router.register(r'cancelled-bets', cass.CancelledBetsViewSet,'cancelled-bets')
+
 router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')

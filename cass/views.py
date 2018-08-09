@@ -17,13 +17,12 @@ from role.serializer import UserSerializer
 from esports.authentication import *
 
 # Create your views here.
-class BetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+class BetsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     queryset = BetPlacement.objects.all()
-
+    
     def list(self, request):
-        queryset = [dict(row) for row in etPlacement.objects.all()]
-        serializer = CancelBetsSerializer(queryset, many=False)
+        queryset = [dict(row) for row in BetPlacement.objects.all()]
 
         return Response(queryset, status=status.HTTP_200_OK)
 
@@ -48,9 +47,50 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 class CancelledBetsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     queryset = BetPlacement.objects.filter(status="confirmed")
-    
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
     def list(self, request):
-        queryset = [dict(row) for row in BetPlacement.objects.filter(status="confirmed")]
-        serializer = CancelBetsSerializer(queryset, many=False)
+        partner_id = request.query_params.get('partner_id', False)
+        game_type_id = request.query_params.get('game_type_id', False)
+        member_code = request.query_params.get('member_code', False)
+        start_date = request.query_params.get('date_from', False)
+        end_date = request.query_params.get('date_to', False)
+        wager_no = request.query_params.get('wager_no', False)
+
+        queryset = BetPlacement.objects.filter(status="confirmed")
+
+        if partner_id:
+            queryset = queryset.filter(partner_id=partner_id).allow_filtering()
+
+        if game_type_id:
+            queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
+
+        if member_code:
+            queryset = queryset.filter(member_code=member_code).allow_filtering()
+
+        if wager_no:
+            queryset = queryset.filter(id=wager_no)
+
+        if  start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+
+        data = [dict(row) for row in queryset]
+        serializer = CancelBetsSerializer(data)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
