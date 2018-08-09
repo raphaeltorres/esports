@@ -131,65 +131,6 @@ class Zone(tzinfo):
          return self.name
 
 class EventQuerySet(models.query.QuerySet):
-	def filter(self, **kwargs):
-		event = super().filter(**kwargs)
-		GMT = Zone(8,False,'GMT')
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
-		for row in event:
-			if not row.in_play_trigger:
-				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-
-				if (event_date < now):
-					in_play_status = 'pause' if row.in_play else 'closed'
-					row.odds_event.all().update(status=in_play_status)
-					row.in_play_trigger = True
-					row.save()
-					
-					# for od in row.odds_event.all():
-					# 	od.status = in_play_status
-					# 	od.save()
-			elif row.in_play_trigger:
-				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
-				if (event_closed_date < now):
-					row.odds_event.all().update(status='resulting')
-					
-					# for res in row.odds_event.filter(status__in=['closed']):
-					# 	res.status = 'resulting'
-						# res.save()
-						# res.odds_socket
-
-		return super().filter(**kwargs)
-	
-	# def get(self, **kwargs):
-	# 	GMT = Zone(8,False,'GMT')
-	# 	event = super().get(**kwargs)
-	# 	event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-	# 	event_closed_date = event.event_closed_date.strftime("%Y%m%d%H%M%S")
-	# 	now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
-	# 	if not event.in_play_trigger:
-	# 		if (event_date < now):
-	# 			in_play_status = 'pause' if event.in_play else 'closed'
-	# 			event.odds_event.all().update(status=in_play_status)
-	# 			event.in_play_trigger = True
-	# 			event.save()
-
-	# 			# for rw in event.odds_event.all():
-	# 			# 	rw.status=in_play_status
-	# 			# 	rw.save()
-	# 			# 	rw.odds_socket
-
-	# 	elif event.in_play_trigger:
-	# 		if (event_closed_date < now):
-	# 			event.odds_event.filter(status__in=['closed']).update(status='resulting')
-	# 			# for res in event.odds_event.filter(status__in=['closed']):
-	# 			# 	res.status = 'resulting'
-	# 			# 	res.save()
-	# 			# 	res.odds_socket
-
-	# 	return super().get(**kwargs)
-
 	def get(self, **kwargs): 
 		event = super().get(**kwargs)
 		EventTask.delay([event.id])
