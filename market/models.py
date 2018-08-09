@@ -132,17 +132,17 @@ class MarketType(ChangesMixin, models.Model):
 			
 		return mtsp_settings
 
-@receiver(models.signals.post_save, sender=MarketType)
-def market_odds_update(sender, instance, created, *args, **kwargs):
-	if not created:
-		odds = Odds.objects.filter(bet_type=instance.bet_type)
+# @receiver(models.signals.post_save, sender=MarketType)
+# def market_odds_update(sender, instance, created, *args, **kwargs):
+# 	if not created:
+# 		odds = Odds.objects.filter(bet_type=instance.bet_type)
 
-		odds.update(
-			market_type_name=instance.name,
-			market_type_short_name=instance.short_name,
-			handicap_from=instance.handicap_from,
-			handicap_to=instance.handicap_to,
-			interval=instance.interval
-		)
+# 		odds.update(
+# 			market_type_name=instance.name,
+# 			market_type_short_name=instance.short_name,
+# 			handicap_from=instance.handicap_from,
+# 			handicap_to=instance.handicap_to,
+# 			interval=instance.interval
+# 		)
 
 
