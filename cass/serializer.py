@@ -45,7 +45,38 @@ class BetsSerializer(serializers.BaseSerializer):
 		return instance
 		
 	def to_representation(self, obj):
-		return obj
+		return {
+			'id' : obj['id'],
+			'bet_selection_type' : obj['bet_selection_type'],
+			'ip_address' : obj['ip_address'],
+			'country' : obj['country'],
+			'bet_amount' : obj['bet_amount'],
+			'odds' : round(obj['odds'],2),
+			'other_odds' : round(obj['other_odds'],2),
+			'odds_style' : obj['odds_style'],
+			'event_name' : obj['event_name'],
+			'competition_name' : obj['competition_name'],
+			'game_type_name' : obj['game_type_name'],
+			'partner_name' : obj['partner_name'],
+			'game_market_name' : obj['game_market_name'],
+			'partner_code' : obj['partner_code'],
+			'member_code' : obj['member_code'],
+			'member_remarks' : obj['member_remarks'],
+			'account_category_name' : obj['account_category_name'],
+			'account_category_color_code' : obj['account_category_color_code'],
+			'result' : obj['result'],
+			'currency' : obj['currency'],
+			'winnings' : round(obj['winnings'],2),
+			'partner_account' : obj['partner_account'],
+			'odds_id' : obj['odds_id'],
+			'partner_id' : obj['partner_id'],
+			'game_type_id' : obj['game_type_id'],
+			'event_id' : obj['event_id'],
+			'member_status' : obj['member_status'],
+			'status' : obj['status'],
+			'settlement_date_created' : obj['settlement_date_created'],
+			'date_created' : obj['date_created']
+		}
 
 class PlaceBetSerializer(serializers.BaseSerializer):
 	partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
@@ -175,7 +206,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		data = {
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
-			'bet_datetime' : (timedelta(hours=8) + obj['bets'].date_created).strftime("%m/%d/%Y %H:%M:%S"),
+			'bet_datetime' : obj['bets'].date_created.strftime("%m/%d/%Y %H:%M:%S"),
 			'member_code' : partner_account.member_code,
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
@@ -218,7 +249,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
 				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
 				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
-				'datetime' : (timedelta(hours=8) + row['date_created']).strftime("%m/%d/%Y %H:%M:%S"),
+				'datetime' : row['date_created'].strftime("%m/%d/%Y %H:%M:%S"),
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],

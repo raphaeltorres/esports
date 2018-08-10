@@ -33,7 +33,8 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     def list(self, request):
         queryset = [dict(row) for row in BetPlacement.objects.all()]
-        return Response(queryset, status=status.HTTP_200_OK)
+        serializer = BetsSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def update(self, request, pk, *args, **kwargs):        
         uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
