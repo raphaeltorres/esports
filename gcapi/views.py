@@ -68,7 +68,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         odds_event__market_option="match").order_by('-event_closed_date').distinct()
 
     def list(self, request):
-        events = self.queryset
+        week_ago = datetime.datetime.now() - datetime.timedelta(days=7)
+        events = self.queryset.filter(event_closed_date__range=[week_ago, datetime.datetime.now()])
         serializer = ResEventSerializer(events, many=True)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
