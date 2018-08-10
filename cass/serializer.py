@@ -147,7 +147,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		serializer = BetOddsSerializer(odds_data)
 
 		data = {
-			'bet_id' : obj['bets'].id,
+			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
 			'bet_datetime' : (timedelta(hours=8) + obj['bets'].date_created).strftime("%m/%d/%Y %H:%M:%S"),
 			'member_code' : partner_account.member_code,
