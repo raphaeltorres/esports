@@ -24,12 +24,14 @@ class EsportsAuthentication(authentication.BaseAuthentication):
                 expiry = user.auth_token.token_expiry.latest().expiry_date.strftime("%Y%m%d%H%M%S")
                 now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
                 if now > expiry:
-                    raise ParseError('Session has been expired.')
+                    error = {'token' : ['Session has been expired.']}
+                    raise ParseError({'detail' :  error })
                 token_expiry = TokenExpiry.objects.get(pk=user.auth_token.token_expiry.latest().id)
                 token_expiry.expiry_date = expiry_date
                 token_expiry.save()
         except ObjectDoesNotExist:
-        	raise ParseError('Invalid session token.')
+            error = {'token' : ['Invalid session token.']}
+            raise ParseError({'detail' :  error })
 
         return (user, None)
 
@@ -42,14 +44,16 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
         token = request.META.get('HTTP_AUTHORIZATION')
 
         if not token or 'Token' not in token:
-            raise ParseError('Token must be provided in HTTP_AUTHORIZATION.')
+            error = {'token' : ['Token must be provided in HTTP_AUTHORIZATION.']}
+            raise ParseError({'detail' :  error })
 
         token_clean = token.replace(" ", "")
 
         try:
             partner = Partner.objects.get(auth_token=token_clean.replace("Token",""))
         except ObjectDoesNotExist:
-            raise ParseError('Token is invalid.')
+            error = {'token' : ['Token is invalid.']}
+            raise ParseError({'detail' :  error })
             
         return (partner, None)
 
@@ -58,13 +62,15 @@ class PartnerAuthentication(authentication.BaseAuthentication):
         token = request.META.get('HTTP_AUTHORIZATION')
         
         if not token or 'Token' not in token:
-            raise ParseError('Token must be provided in HTTP_AUTHORIZATION.')
+            error = {'token' : ['Token must be provided in HTTP_AUTHORIZATION.']}
+            raise ParseError({'detail' :  error })
 
         token_clean = token.replace(" ", "")
 
         try:
             partner = PartnerAccount.objects.get(token=token_clean.replace("Token",""))
         except ObjectDoesNotExist:
-            raise ParseError('Token is invalid.')
+            error = {'token' : ['Token is invalid.']}
+            raise ParseError({'detail' :  error })
             
         return (partner, None)
