@@ -311,30 +311,12 @@ class Odds(ChangesMixin, models.Model):
 	
 		return odds.json()
 
-	def convert_to_float_2f(self, value):
-		return float(math.floor(value* 10 ** 2) / 10 ** 2)
 
-	def convert_to_float_3f(self, value):
-		return float(math.floor(value* 10 ** 3) / 10 ** 3)
-
-	def trigger_auto_pause(self, auto_pause_percent_trigger, max_bet_amount, bet_amount):
-		res = (auto_pause_percent_trigger / 100) * max_bet_amount
-		if bet_amount >= res:
-			return True
-		return False
-
-	def is_min_bet_amount(self, min_bet_amount, min_bet_multiplier, bet_amount):
-		res = min_bet_amount * min_bet_multiplier
-		if bet_amount < res:
-			return True
-		return False
-
-
-	def apply_market_rules(self, odds_data):
-		odds_id = odds_data.odds_id
-		odds = self.convert_to_float_3f(odds_data.odds)
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		bet_selection_type = odds_data.bet_selection_type
+	def apply_market_rules(self, obj):
+		odds_id = obj.odds_id
+		odds = self.convert_to_float_3f(obj.odds)
+		bet_amount = self.convert_to_float_2f(obj.bet_amount)
+		bet_selection_type = obj.bet_selection_type
 
 		general_settings = {}
 		gs = GameSettings.objects.all()
@@ -358,314 +340,107 @@ class Odds(ChangesMixin, models.Model):
 		if not bet_selection_type in [k for k in odds_id.odds]:
 			return {"errors": "Invalid bet_selection_type."}
 
-		market_profile = odds_id.event.competition.market_profile
-		spread = odds_id.bet_type.bet_category
-		mtsp_g = odds_id.event.competition.market_profile.mtsp
-	
-		market_profile_setting = market_profile.get_market_profile_setting(spread, odds_id.bet_type.short_name, mtsp_g)
+		# print("market_option: {}".format(odds_id.market_option))
+		# print("bet_type_name: {}".format(odds_id.bet_type_name))
+		# print("market_type_name: {}".format(odds_id.market_type_name))
 
-		if not bool(market_profile_setting):
-			return {"errors": "Market Setting Profile not found. Please check your Market Profile settings."}
-
-		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-
-		# Check minimum bet amount
-		min_bet_amount = general_settings.get('min_bet_amount')
-		is_min_bet = self.is_min_bet_amount(min_bet_amount, min_bet_multiplier, bet_amount)
-		if is_min_bet:
-			return {"errors": "Bet amount is less than the Minimum bet amount allowed."}
-
-		if market_profile_setting:
-
-			home = ['home', 'over', 'odd', 'yes']
-			away = ['away', 'under', 'even', 'no']
-			draw = ['draw']
-
-			if bet_selection_type in home:
-				participant_type = 'home'
-				odds_id.total_bets_home.append(bet_amount)
-
-			elif bet_selection_type in away:
-				participant_type = 'away'
-				odds_id.total_bets_away.append(bet_amount)
-
-			elif bet_selection_type in draw:
-				participant_type = 'draw'
-				odds_id.total_bets_draw.append(bet_amount)
-
-			# if odds_id.market_type.get_spread_type == 'with_spread':
-			if odds_id.bet_type.category == 'WS':
-				market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
-
-			if odds_id.bet_type.category == 'WO':
-				market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
-
-			return market_rules
+		if odds_id.market_option == 'round' or odds_id.market_option == 'map':
+			gen_max_bet_weightage = 'map_round_{}'.format(odds_id.bet_type_name).lower()
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
 		else:
-			return {'errors': 'No Market Profile Settings Found for {}. '.format(odds_id.event.competition.market_profile.name)}
+			max_bet_weightage = odds_id.bet_type.max_bet_weightage
+			
+		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
-	def with_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		participant_type = participant_type
+		grand_max_bet = general_settings.get('grand_max_bet', None)
+		grand_payout = general_settings.get('grand_payout', None)
+		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
+		max_bet = grand_max_bet * max_bet_weightage
+		spread = base_spread
+		jump_trigger = round(max_bet / 10)
+		jump_maxbet = round(spread * 0.7)
 
-		base_spread = market_profile_setting.get('mtsp')['base_spread']
-		max_payout = market_profile_setting.get('mtsp')['max_payout']
-		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
-		auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
+		if not grand_max_bet:
+			return {'errors': 'Grand Max Bet not found. Check the general settings'}
 
-		general_settings = {}
-		gs = GameSettings.objects.all()
-		for x in gs:
-			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+		if not grand_max_bet:
+			return {'errors': 'Grand Payout not found. Check the general settings'}
 
-		# Returns boolean
-		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
-		if trigger_auto_pause:
+		if not auto_pause_percent_trigger:
+			return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
+
+		if bet_amount >= grand_max_bet:
+			jump_point = jump_maxbet
+		else:
+			jump_point = round(bet_amount / jump_trigger)
+
+		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
+		if bet_amount >= auto_pause_amount_trigger and bet_amount < max_bet:
 			odds_id.status = 'pause'
 
-		if participant_type == 'home':
-			single_bet_trigger_point = market_profile_setting.get('mtsp')['single_bet_trigger_point_home']
-			single_bet_trigger_amount = market_profile_setting.get('mtsp')['single_bet_trigger_amount_home']
-			accumulative_trigger_amount_point = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_home']
-			accumulative_trigger_amount = market_profile_setting.get('mtsp')['accumulative_trigger_amount_home']
+		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
+			odds_id.status = 'pause'
+			jump_point = jump_maxbet
 
-		elif participant_type == 'away':
-			single_bet_trigger_point = market_profile_setting.get('mtsp')['single_bet_trigger_point_away']
-			single_bet_trigger_amount = market_profile_setting.get('mtsp')['single_bet_trigger_amount_away']
-			accumulative_trigger_amount_point = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_away']
-			accumulative_trigger_amount = market_profile_setting.get('mtsp')['accumulative_trigger_amount_away']
+		# new_odds = odds - (jump_point/100)
+		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
 
-		# 1. if max_bet_amount is grater than max_payout, set max_bet_amount = max_payout
-		# E.g maximum bet amount set as $500, maximum payout set as $300, odds now is 0.9. 
-		# The maximum bet amount allowed to be placed is only set as $300 as it has hit the maximum payout 
-		# (0.9 x $500 = $400 therefore whichever is lower and $300 will be the maximum bet amount)
-		if max_bet_amount > max_payout:
-			max_bet_amount = max_payout
+		# print("grand_max_bet: {}".format(grand_max_bet))
+		# print("grand_payout: {}".format(grand_payout))
+		print("max_bet: {}".format(max_bet))
+		# print("odds: {}".format(odds))
+		# print("new_odds: {}".format(new_odds))
+		# print("jump_point: {}".format(jump_point))
+		# print("bet_selection_type: {}".format(bet_selection_type))
+		# print("spread: {}".format(spread))
+		# print("jump_trigger: {}".format(jump_trigger))
+		# print("jump_maxbet: {}".format(jump_maxbet))
 
-		if bet_amount > max_bet_amount:
-			return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
-		else:
-			payout = bet_amount * odds
-			if payout > max_payout:
-				return {'errors': 'Bet amount is more than the maximum allowed payout.'}
-
-			else:
-				# if single bet is triggered, adjust odds
-				if bet_amount >= single_bet_trigger_amount:
-					single_bet_is_triggered = True
-
-					# check bet amount how many times it triggers single bet mechanism
-					trigger_times = int(bet_amount / single_bet_trigger_amount)
-
-					point = round(single_bet_trigger_point / 100 * trigger_times,2)
-					new_odds = round(odds_id.odds[bet_selection_type] - point,2)
-
-					if odds_id.odds[bet_selection_type] < 0:
-						if new_odds <= -1.00:
-						# if new_odds < odds_id.odds[bet_selection_type]:
-							new_odds = new_odds * new_odds
-
-
-					home = ['home', 'over', 'odd', 'yes']
-					away = ['away', 'under', 'even', 'no']
-					b = float(base_spread) / 100
-
-					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
-					aotl = odds - (auto_odds_trigger_lock/100)
-					if aotl > new_odds:
-						new_odds = aotl
-
-
-					if bet_selection_type in home:
-						second_bst = away[home.index(bet_selection_type)]
-						h = new_odds
-						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					if bet_selection_type in away:
-						second_bst = home[away.index(bet_selection_type)]
-						h = new_odds
-						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					# print(">>>>>>>>>>>===================================")
-					# print("point: {}".format(point))
-					# print("second_bst: {}".format(second_bst))
-					print("base_spread: {}".format(b))
-					# print("new_odds: {}".format(new_odds))
-					# print("second_odds: {}".format(second_odds))
-					# print("===================================")
-
-
-					# b = float(base_spread) / 100
-					# h = float(odds['home'])
-					# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					# Update opposite odds 
-					self.update_odds(odds_id, second_odds, second_bst)
-					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
-
-					# check if accumulative is triggered
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
-					acc_trigger = False
-
-				else:
-					single_bet_is_triggered = False
-					# if bet_amount < single_bet_amount_trigger, check accumulative amount
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
-
-				if acc_trigger:
-					try:
-						# print("trace1")
-						# print(accumulative_trigger_amount_point)
-						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
-					except Exception as e:
-						return {'errors': e}
-
-
-				odds_id.save()
-
-
-
-	def without_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		participant_type = participant_type
-
-		# Market Profile Settings
-		max_payout = market_profile_setting.get('mtsp')['max_payout']
-		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-		selection_trigger_payout_tier1 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier1']
-		selection_trigger_payout_tier2 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier2']
-		selection_trigger_payout_tier3 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier3']
-		selection_auto_odds_change_percent_tier1 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier1']
-		selection_auto_odds_change_percent_tier2 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier2']
-		selection_auto_odds_change_percent_tier3 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier3']
-
-		# Raise error if bet_amount is more than the max_payout set
-		# if bet_amount > max_payout:
-		# 	return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
-
-		payout = bet_amount * odds
-
-		if payout > max_payout:
-			return {'errors': 'Bet amount is more than the maximum payout.'}
-
-		# If payout is triggered, get the percentage drop depending on tier
-		if bet_amount >= selection_trigger_payout_tier1:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier1
-		elif bet_amount >= selection_trigger_payout_tier2:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier2
-		elif bet_amount >= selection_trigger_payout_tier3:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier3
-		else:
-			odds_drop_percentage = 0
-
-		new_odds = odds - ((odds_drop_percentage * odds) / 100)
-
-		# limit decimal places without rounding
-		new_odds = int(new_odds*10**3)/10**3
-		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
+		# after all the calculations, save the odds_id
 		odds_id.save()
 
 
-	def update_odds(self, obj, new_odds, home_or_away):
-		obj.odds[home_or_away] = new_odds
-		# obj.save()
-		return obj
-
-	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id):
-
-		# check bet amount how many times it triggers single bet mechanism
-		# trigger_times = int(bet_amount / trigger_amount)
-
-		# point = round(trigger_point / 100 * trigger_times,2)
-		point = round(trigger_point / 100,2)
-		new_odds = round(odds_id.odds[bet_selection_type] - point,2)
-
-		if odds_id.odds[bet_selection_type] < 0:
-			if new_odds <= -1.00:
-			# if new_odds < odds_id.odds[bet_selection_type]:
-				new_odds = new_odds * new_odds
-
+	def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
 
 		home = ['home', 'over', 'odd', 'yes']
 		away = ['away', 'under', 'even', 'no']
-		b = float(base_spread) / 100
+
 
 		if bet_selection_type in home:
 			second_bst = away[home.index(bet_selection_type)]
-			h = new_odds
-			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
+			
 		if bet_selection_type in away:
 			second_bst = home[away.index(bet_selection_type)]
-			h = new_odds
-			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
+
+		h = new_odds1
+		b = float(spread) / 100
+		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+		# print("=================================")
+		# print("odds: {}".format(odds))
+		# print("odds: {}".format(obj.odds[bet_selection_type]))
+		# print("jump_point: {}".format((jump_point/100)))
+		# print("new_odds1: {}".format(new_odds1))
+		# print("new_odds2: {}".format(new_odds2))
+		# print("=================================")
+
+		if new_odds2 < 0:
+			if new_odds2 <= -1.00:
+				new_odds2 = new_odds2 * new_odds2
+
+		obj.odds[bet_selection_type] = new_odds1
+		obj.odds[second_bst] = new_odds2
+		return obj
 
 
-		# print("===================================")
-		# print("point: {}".format(point))
-		# # print("trigger_times: {}".format(trigger_times))
-		# print("trigger_amount: {}".format(trigger_amount))
-		# print("second_bst: {}".format(second_bst))
-		# print("base_spread: {}".format(b))
-		# print("new_odds: {}".format(new_odds))
-		# print("second_odds: {}".format(second_odds))
-		# print("===================================")
+	def convert_to_float_2f(self, value):
+		return float(math.floor(value* 10 ** 2) / 10 ** 2)
+		
 
-
-		# b = float(base_spread) / 100
-		# h = float(odds['home'])
-		# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-		# check auto odds trigger lock if grater than the new odds, then use this as the new odds
-		aotl = odds - (auto_odds_trigger_lock/100)
-		print("ERM===============")
-		print("aotl: {}".format(aotl))
-		print("odds: {}".format(odds))
-		print("new_odds: {}".format(new_odds))
-		if aotl > new_odds:
-			new_odds = aotl
-
-		# print(odds_id, second_odds, second_bst)
-
-		# Update opposite odds 
-		odds_id = self.update_odds(odds_id, second_odds, second_bst)
-		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
-		return odds_id
-
-
-	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
-		# print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
-		# print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
-		# print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
-		acc_trigger = False
-
-		if home_or_away == 'home':
-			accumulative_amount = self.convert_to_float_2f(obj.accumulative_home_amount)
-
-		if home_or_away == 'away':
-			accumulative_amount = self.convert_to_float_2f(obj.accumulative_away_amount)
-
-		if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
-			accumulative_amount = 0
-			acc_trigger = True
-
-		else:
-			# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
-			if (accumulative_amount + bet_amount) >= accumulative_trigger_amount:
-				accumulative_amount = 0
-				acc_trigger = True
-			else:
-				accumulative_amount = float(accumulative_amount) + float(bet_amount)
-
-		if home_or_away == 'home':
-			obj.accumulative_home_amount = accumulative_amount
-
-		if home_or_away == 'away':
-			obj.accumulative_away_amount = accumulative_amount
-
-		return obj, acc_trigger
+	def convert_to_float_3f(self, value):
+		return float(math.floor(value* 10 ** 3) / 10 ** 3)
 
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
