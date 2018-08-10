@@ -115,10 +115,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.partner_account = validated_data.get('partner_account')
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = validated_data.get('ip_address')
-		bets.odds = float(validated_data.get('odds'))
-		bets.bet_amount = float(validated_data.get('bet_amount'))		
-		bets.other_odds = bets.euro_odds
-		bets.winnings = floor(bets.bet_amount * bets.euro_odds)
+		bets.odds = floor(validated_data.get('odds')*100)/100
+		bets.bet_amount = validated_data.get('bet_amount')		
+		bets.other_odds = floor(bets.euro_odds*100)/100
+		bets.winnings = floor(float(bets.bet_amount * bets.euro_odds))
 		bets.currency = 'RMB'
 		
 		bets.event_name = odds_data.event.name
@@ -133,6 +133,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		bets.partner_id = partner_account_data.partner_account.id
 		bets.game_type_id = odds_data.event.competition.game_type.id
+		bets.event_id = odds_data.event.id
 		bets.game_market_name = odds_data.game_market_name
 		bets.competition_short_name = odds_data.event.competition.short_name
 		
@@ -223,7 +224,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],
 				'country' : row['country'],
-				'odds' : floor(row['other_odds']*100)/100
+				'odds' :  round(row['other_odds'],2)
 			})
     		counter = counter + 1
 
