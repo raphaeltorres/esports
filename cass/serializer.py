@@ -17,8 +17,33 @@ BET_OPTION_STATUS = (
 )
 
 class BetsSerializer(serializers.BaseSerializer):
-	id = serializers.CharField(source="bet_id")
+	status = serializers.ChoiceField(required=True, choices=BET_OPTION_STATUS)
 
+	def to_internal_value(self, data):
+		errors = {}
+		status = data.get('status', False)
+
+		if not status:
+			errors.update({'status': ['This is a requied field.']})
+
+		if errors:
+			raise serializers.ValidationError({'errors' : errors})
+
+		return data
+
+	def update(self, instance, validated_data):
+		errors = {}
+		status = validated_data.get('status', False)
+
+		if instance.status == 'confirmed':
+			instance.status = validated_data.get('status', instance.status)
+
+		if errors:
+			raise serializers.ValidationError({'errors' : errors})
+
+		instance.save()
+		return instance
+		
 	def to_representation(self, obj):
 		return obj
 

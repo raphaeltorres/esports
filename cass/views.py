@@ -1,4 +1,4 @@
-import datetime, requests
+import datetime, requests, re
 from django.shortcuts import render
 from django.http import Http404
 from rest_framework.response import Response
@@ -17,14 +17,38 @@ from role.serializer import UserSerializer
 from esports.authentication import *
 
 # Create your views here.
-class BetsViewSet(viewsets.GenericViewSet):
+class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     queryset = BetPlacement.objects.all()
+    serializer_class = UserSerializer
     
+    def retrieve(self, request, pk):
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
+        if uuid_patern.match(pk):
+            bet = BetPlacement.objects.filter(id=pk)
+            if bet:
+                return Response(BetPlacement.objects.get(id=pk), status=status.HTTP_200_OK)
+        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+
     def list(self, request):
         queryset = [dict(row) for row in BetPlacement.objects.all()]
-
         return Response(queryset, status=status.HTTP_200_OK)
+
+    def update(self, request, pk, *args, **kwargs):        
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+
+        if uuid_patern.match(pk):
+            bet = BetPlacement.objects.filter(id=pk)
+            if bet:
+                queryset = BetPlacement.objects.get(id=pk)
+                serializer = BetsSerializer(queryset, data=request.data)
+                if serializer.is_valid():
+                    serializer.save()
+                    return Response(queryset, status=status.HTTP_200_OK)
+                #return error if data didn't passed the serialization.
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
