@@ -1,4 +1,4 @@
-import datetime
+import datetime, requests, re
 from django.shortcuts import render
 from django.http import Http404
 from rest_framework.response import Response
@@ -17,14 +17,39 @@ from role.serializer import UserSerializer
 from esports.authentication import *
 
 # Create your views here.
-class BetsViewSet(viewsets.GenericViewSet):
+class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     queryset = BetPlacement.objects.all()
+    serializer_class = UserSerializer
     
+    def retrieve(self, request, pk):
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
+        if uuid_patern.match(pk):
+            bet = BetPlacement.objects.filter(id=pk)
+            if bet:
+                return Response(BetPlacement.objects.get(id=pk), status=status.HTTP_200_OK)
+        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+
     def list(self, request):
         queryset = [dict(row) for row in BetPlacement.objects.all()]
+        serializer = BetsSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-        return Response(queryset, status=status.HTTP_200_OK)
+    def update(self, request, pk, *args, **kwargs):        
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+
+        if uuid_patern.match(pk):
+            bet = BetPlacement.objects.filter(id=pk)
+            if bet:
+                queryset = BetPlacement.objects.get(id=pk)
+                serializer = BetsSerializer(queryset, data=request.data)
+                if serializer.is_valid():
+                    serializer.save()
+                    return Response(queryset, status=status.HTTP_200_OK)
+                #return error if data didn't passed the serialization.
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
@@ -33,16 +58,49 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = User.objects.filter(groups__name="Customer").order_by('id')
 
     def create(self, request):
+        obj = []
         response = {}
+        url = 'http://13.251.99.15:7001/joinPush'
+        headers = {'content-type': 'application/json'}
 
-        request.data['partner_account'] = request.user.id
+        bulk = isinstance(request.data, list)
 
-        serializer = PlaceBetSerializer(data=request.data, context={'request': request})
-        if serializer.is_valid():
-        	serializer.save()
-        	return Response(serializer.data, status=status.HTTP_201_CREATED)
-        #return error if data didn't passed the serialization.
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        if bulk:
+            errors = []
+            for data in request.data:
+                data['partner_account'] = request.user.id
+                serializer = PlaceBetSerializer(data=data, context={'request': request})
+                if serializer.is_valid():
+                    serializer.save()
+                    obj.append(serializer.data)
+                else:
+                    response['errors'] = serializer.errors
+                    errors.append(serializer.errors)
+                    #return error if data didn't passed the serialization.
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+            for row in obj:
+                odds_data = {"room" : "odds", "event": "update", "data" : row['odds'] }
+                bet_data = {"room": "bets", "event": "order", "data": row }
+
+                bet_push = requests.post(url, json=bet_data)
+                odds_push = requests.post(url, json=odds_data)
+
+            return Response(obj, status=status.HTTP_201_CREATED)
+        else:
+            request.data['partner_account'] = request.user.id
+            serializer = PlaceBetSerializer(data=request.data, context={'request': request})
+            if serializer.is_valid():
+                serializer.save()
+
+                odds_data = {"room" : "odds", "event": "update", "data" : serializer.data['odds'] }
+                bet_data = {"room": "bets", "event": "order", "data": serializer.data }
+                bet_push = requests.post(url, json=bet_data)
+                odds_push = requests.post(url, json=odds_data)
+
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            #return error if data didn't passed the serialization.
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class CancelledBetsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]

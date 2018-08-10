@@ -4,6 +4,8 @@ from django.core.exceptions import ObjectDoesNotExist
 from partner.models import Partner, Bets
 from competition.models import Odds, ResultProcessing
 from datetime import datetime
+from cass.models import *
+from math import floor
 
 class WagerEnquirySerializer(serializers.ModelSerializer):
 
@@ -72,21 +74,20 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			user_loss = []
 			bets_details = []
 
-			account_bets = row.account_bets.all()
+			account_bets = BetPlacement.filter(partner_account=row.id)
 
 			if from_date and to_date:
-				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
-				end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
-				# account_bets_query = row.account_bets.filter(date_created__gte=start_date, date_created__lte=end_date)
-				account_bets = account_bets.filter(date_created__range=[start_date, end_date])
+				start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
+				end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
+				account_bets = account_bets.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
 			if status:
 				if status =='all':
-					account_bets = account_bets.filter(status__in=['confirmed','settled','cancelled'])
+					pass
 				elif status == 'settled':
-					account_bets = account_bets.filter(status='settled')
+					account_bets = account_bets.filter(status__in=['settled']).allow_filtering()
 				elif status == 'unsettle': 
-					account_bets = account_bets.filter(status='confirmed')
+					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
 			for bets in account_bets:
 
@@ -97,41 +98,39 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					cancel.append(bets.bet_amount)
 					cancelled_amount.append(float(bets.bet_amount))
 
-				# odds = Odds.objects.get(pk=bets.odds_id)
-				game_type_name = bets.odds_id.event.competition.game_type.name
-				event_id = bets.odds_id.event.id
-				event_name = bets.odds_id.event.name
+				game_type_name = bets.game_type_name
+				event_id = bets.event_id
+				event_name = bets.event_name
 
-				try:
-					settlement = bets.bet_settlement.result
-					if settlement == 'win':
+				if bets.result:
+					if bets.result == 'win':
 						user_win.append(float(bets.bet_amount))
 					elif settlement == 'loss':
 						user_loss.append(-float(bets.bet_amount))
-				except ObjectDoesNotExist:
+				else:
 					settlement = 'pending settlement'
 
 				if bets.status == 'settled':
 					settlement = 'settled'
 				
 				bets_details.append({
-					'bet_id': str(bets.bet_id),
+					'bet_id': str(bets.id),
 					'bet_datetime': bets.date_created,
 					'game_type_name': game_type_name,
 					'event_id': event_id,
 					'event_name': event_name,
-					'result':   settlement,
-					'stake-f' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
-					'stake-l' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
-					'winloss-f' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
-					'winloss-l' : '{} {}'.format(bets.bet_amount, bets.partner_account.partner_account.currency),
+					'result': settlement,
+					'stake-f' : '{} {}'.format(bets.bet_amount, bets.currency),
+					'stake-l' : '{} {}'.format(bets.bet_amount, bets.currency),
+					'winloss-f' : '{} {}'.format(bets.winnings, bets.currency),
+					'winloss-l' : '{} {}'.format(bets.winnings, bets.currency),
 					'datetime' : bets.date_created.strftime("%m/%d/%Y %H:%M:%S"),
-					'game_market_name' : bets.odds_id.game_market_name,
-					'competition_short_name' : bets.odds_id.event.competition.short_name,
+					'game_market_name' : bets.game_market_name,
+					'competition_short_name' : bets.competition_short_name,
 					'bet_selection': bets.bet_selection_type,
 					'ip_address' : bets.ip_address,
 					'country' : bets.country, 
-					'odds' : bets.odds
+					'odds' : bets.other_odds
 				})
 
 			confirm_wager = len(confirm)

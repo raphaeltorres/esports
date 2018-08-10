@@ -40,13 +40,14 @@ class BetPlacement(Model):
 	currency = columns.Text(required=False, default="RMB")
 	winnings = columns.Float(required=True)
 	
-	partner_account = columns.Integer()
-	odds_id = columns.Integer(required=True)
+	partner_account = columns.Integer(index=True)
+	odds_id = columns.Integer(required=True, index=True)
 	partner_id = columns.Integer(primary_key=True, index=True)
 	game_type_id = columns.Integer(primary_key=True, index=True)
+	event_id = columns.Integer(required=True, index=True)
 
 	member_status = columns.Text(required=False)
-	status = columns.Text(required=True, index=True)
+	status = columns.Text(required=True, primary_key=True, index=True)
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 	
