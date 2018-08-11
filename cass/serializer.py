@@ -87,13 +87,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	bet_selection_type = serializers.ChoiceField(required=True,
 		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
-	class Meta:
-		extra_kwargs = {
-		"bet_selection_type": {
-			"validators": [],
-			}
-       }
-
 	def to_internal_value(self, data):
 		odds_id = data.get('odds_id', False)
 		partner_account_id = data.get('partner_account', False)
@@ -134,6 +127,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
+
+			if bet_selection_type not in odds.odds:
+				errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
 
 			if odd and not errors and bet_selection_type:
 				if odd != odds.odds[bet_selection_type]:
