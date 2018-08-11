@@ -63,7 +63,7 @@ def bet_odds_update(sender, instance, created, *args, **kwargs):
 			bet_category=instance.category,
 			bet_result_type=instance.result_type,
 			bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
-			base_spread=instance.base_spread,
+			# base_spread=instance.base_spread,
 			max_bet_weightage=instance.max_bet_weightage)
 
 class GameBetType(ChangesMixin, models.Model):

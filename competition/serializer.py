@@ -649,7 +649,6 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'event', 
 				   'game_market_profile', 
 				   'game_market_name', 
-				   # 'market_type', #market expansion
 
 				   'bet_type', 
 				   'market_type_name', 
@@ -665,7 +664,8 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'accumulative_home_amount', 
 				   'accumulative_away_amount',
 				   'handicap',
-				   'status'
+				   'status',
+				   'base_spread'
 				 )
 
 	def validate_odds(self, data):
@@ -799,6 +799,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.handicap_from = validated_data.get('handicap_from', instance.handicap_from)
 		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
 		instance.game_market_name = validated_data.get('game_market_name', instance.game_market_name)
+		instance.base_spread = validated_data.get('base_spread', instance.base_spread)
 
 		audit_data = {
 			'event' : instance.event.id,
@@ -837,14 +838,16 @@ class OddsSerializer(serializers.ModelSerializer):
 			"game_market_name": obj.game_market_name,
 			"market_option" : obj.market_option,
 			"lock_bets": obj.lock_bets,
-			"total_bets_home": obj.total_bets_home,
-			"total_bets_away": obj.total_bets_away,
-			"total_bets_draw": obj.total_bets_draw,
+			# "total_bets_home": obj.total_bets_home,
+			# "total_bets_away": obj.total_bets_away,
+			# "total_bets_draw": obj.total_bets_draw,
 			"accumulative_home_amount": obj.accumulative_home_amount,
 			"accumulative_away_amount": obj.accumulative_away_amount,
 			'status' : obj.status,
 			'handicap' : obj.handicap,
-			'bet_selection_won' : obj.bet_selection_won
+			'bet_selection_won' : obj.bet_selection_won,
+			'base_spread' : obj.base_spread,
+			'max_bet_weightage' : obj.max_bet_weightage
 		}
 
 
