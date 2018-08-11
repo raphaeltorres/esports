@@ -58,6 +58,7 @@ router.register(r'market-straight', market_api.MarketStraightViewSet,'market-str
 router.register(r'market-live', market_api.MarketLiveViewSet,'market-live')
 router.register(r'market-keep', market_api.MarketKeepViewSet,'market-keep')
 router.register(r'market-odds', market_api.MarketOddsViewSet,'market-odds')
+router.register(r'event-odds', market_api.EventOddsViewSet,'event-odds')
 router.register(r'odds', competition_api.OddsViewSet,'odds')
 router.register(r'place-bet', competition_api.PlaceBetViewSet,'place-bet')
 router.register(r'user', role.UserViewSet,'user')

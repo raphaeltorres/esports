@@ -29,6 +29,13 @@ class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
     serializer_class = MarketOddsSerializer
     queryset = Odds.objects.all().order_by('id')
 
+class EventOddsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = EventOddsSerializer
+    queryset = Event.objects.all().order_by('id')
+    filter_class = MarketStraightFilter
+
 class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a new bet type.

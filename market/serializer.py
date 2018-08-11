@@ -9,6 +9,40 @@ from role.models import *
 from .models import *
 import re
 
+class EventOddsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Event
+		fields = ('id', )
+
+	def to_representation(self, obj):
+
+		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
+		num_maps = obj.competition.game_profile.num_maps
+
+		odd_event = obj.odds_event.all().exclude(market_option='match')
+
+		serializers = MarketOddSerializer(odd_event, many=True)
+
+		return {
+			'event_id' : obj.id,
+			'event_name' : obj.name,
+			'event_date' : obj.event_date,
+			'competition_id' : obj.competition.id,
+			'competition' : obj.competition.name,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_type_name' : obj.competition.game_type.name,
+			'market_profile' : obj.competition.market_profile.name,
+			'market_profile_id' : obj.competition.market_profile.id,
+			'participant_home' : obj.home_participant.name,
+			'participant_away' : obj.away_participant.name,
+			'stream_url' : obj.competition.live_stream,
+			'scoreline' : obj.scoreline,
+			'num_markets' : odd_event.count(),
+			'odds' : serializers.data
+		}
+
+
 class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
 	class Meta:
