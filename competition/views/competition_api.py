@@ -46,7 +46,43 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
     serializer_class = EventSerializer
     queryset = Event.objects.all().order_by('order_number')
     filter_class = EventFilter
-    
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        competition_name = request.query_params.get('competition_name')
+        game_name = request.query_params.get('game_name')
+        start_date = request.query_params.get('from_date')
+        end_date = request.query_params.get('to_date')
+        
+        queryset = Event.objects.all().order_by('order_number')
+
+        if game_name:
+            queryset = queryset.filter(competition__game_type__name__contains=game_name)
+
+        if competition_name:
+            queryset = queryset.filter(competition__name__contains=competition_name)
+
+        if start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(event_date__range=[start_date, end_date])
+
+        serializer = EventSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     def create(self, request):
         response = {}
         serializer = EventSerializer(data=request.data, context={'request': request})
@@ -56,8 +92,6 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
-
-
 
 class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
