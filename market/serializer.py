@@ -145,7 +145,8 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'handicap_from' : obj.handicap_from,
 			'handicap_to' : obj.handicap_to,
 			'handicap_value' : obj.handicap,
-			'interval' : obj.interval
+			'interval' : obj.interval,
+			'base_spread' : obj.base_spread
 		}
 
 		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
