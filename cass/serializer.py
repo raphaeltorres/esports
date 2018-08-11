@@ -87,12 +87,20 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	bet_selection_type = serializers.ChoiceField(required=True,
 		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
+	class Meta:
+		extra_kwargs = {
+		"bet_selection_type": {
+			"validators": [],
+			}
+       }
+
 	def to_internal_value(self, data):
 		odds_id = data.get('odds_id', False)
 		partner_account_id = data.get('partner_account', False)
 		bet_amount = data.get('bet_amount', False)
-		odds = data.get('odds', False)
+		odd = data.get('odds', False)
 		ip_address = data.get('ip_address', False)
+		bet_selection_type = data.get('bet_selection_type', False) 
 
 		errors = {}
 
@@ -126,14 +134,24 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
+
+			if odd and not errors and bet_selection_type:
+				if odd != odds.odds[bet_selection_type]:
+					errors.update({'new_odds': [odds.odds[bet_selection_type]] })
 		else:
 			errors.update({'odds_id': ['This field is required.'] })
+
+		if not odd:
+			errors.update({'odds': ['This field is required.'] })
 
 		if not bet_amount:
 			errors.update({'bet_amount': ['This field is required.'] })
 
+		if not bet_selection_type:
+			errors.update({'bet_selection_type': ['This field is required.'] })
+
 		if errors:
-			raise serializers.ValidationError({'errors' : errors})
+			raise serializers.ValidationError(errors)
 
 		return data
 
