@@ -130,14 +130,7 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-class EventQuerySet(models.query.QuerySet):
-	def filter(self, **kwargs):
-		event = super().filter(**kwargs)
-		ids = list(event.values_list('id', flat=True))
-		if not ids:
-			EventTask.delay(ids)
-		return super().filter(**kwargs)
-	
+class EventQuerySet(models.query.QuerySet):	
 	def get(self, **kwargs): 
 		event = super().get(**kwargs)
 		EventTask.delay([event.id])
