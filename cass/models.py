@@ -47,7 +47,7 @@ class BetPlacement(Model):
 	event_id = columns.Integer(required=True, index=True)
 
 	member_status = columns.Text(required=False)
-	status = columns.Text(required=True, primary_key=True, index=True)
+	status = columns.Text(required=True, index=True)
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 	

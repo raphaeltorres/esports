@@ -10,6 +10,7 @@ from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
 from math import floor
+from cass.models import BetPlacement
 
 class MemberAccountSerializer(serializers.ModelSerializer):
 
@@ -105,17 +106,13 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				result = row.get('value')
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
-				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'), status='confirmed')
+				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'), status='confirmed').allow_filtering()
 
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
 				allow_handicap = odd.bet_type.allow_handicap
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
 				for bt in bet_odds:
-					try:
-						settlement = BetSettlement.objects.get(bet=bt.bet_id)
-					except ObjectDoesNotExist:
-						settlement = BetSettlement()
 
 					if odd.market_option == 'map':
 						if odd.bet_type.name.lower() == 'winner':
@@ -133,14 +130,14 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									winner = "draw"
 
 								if bt.bet_selection_type == winner:
-									settlement.result = 'win'
+									bt.result = 'win'
 								else:
-									settlement.result = 'loss'
+									bt.result = 'loss'
 						else:
 							if bt.bet_selection_type == odd.bet_selection_won:
-								settlement.result = 'win'
+								bt.result = 'win'
 							else:
-								settlement.result = 'loss'
+								bt.result = 'loss'
 
 					elif odd.market_option == 'match':	
 						if row.get('result_type') == 'Scoreline':
@@ -186,19 +183,18 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 										winner = 'odd'
 
 							if bt.bet_selection_type == winner:
-								settlement.result = 'win'
+								bt.result = 'win'
 							else:
-								settlement.result = 'loss'
+								bt.result = 'loss'
 
 						elif row.get('result_type') == 'Proposition':
 							if bt.bet_selection_type == result:
-								settlement.result = 'win'
+								bt.result = 'win'
 							else:
-								settlement.result = 'loss'
+								bt.result = 'loss'
 
-					settlement.bet = bt
-					settlement.save()
 					bt.status = 'settled'
+					bt.settlement_date_created = datetime.now()
 					bt.save()
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
@@ -219,7 +215,12 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			odds = instance.event.odds_event.all()
 
 			for row in odds:
-				row.odd_bets.filter(status='settled').update(status='confirmed')
+				bets = BetPlacement.objects.filter(odds_id=row.id, status='settled').allow_filtering()
+				for rw in bets:
+					rw.status = 'confirmed'
+					rw.result = None
+					rw.settlement_date_created = None
+					rw.save()
 
 			instance.settlement_status = 'Opened'
 			instance.save()
