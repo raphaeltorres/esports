@@ -3,7 +3,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework import authentication, exceptions 
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import TokenExpiry
-import time, datetime
+import time, datetime, re
 from rest_framework.exceptions import ParseError
 from django.contrib.auth.models import AnonymousUser
 from partner.models import Partner,PartnerAccount
@@ -49,6 +49,12 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
 
         token_clean = token.replace(" ", "")
 
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
+        if not uuid_patern.match(token_clean.replace("Token","")):
+            error = {'token' : ['Token is invalid.']}
+            raise ParseError({'detail' :  error })
+
         try:
             partner = Partner.objects.get(auth_token=token_clean.replace("Token",""))
         except ObjectDoesNotExist:
@@ -66,6 +72,10 @@ class PartnerAuthentication(authentication.BaseAuthentication):
             raise ParseError({'detail' :  error })
 
         token_clean = token.replace(" ", "")
+
+        if not uuid_patern.match(token_clean.replace("Token","")):
+            error = {'token' : ['Token is invalid.']}
+            raise ParseError({'detail' :  error })
 
         try:
             partner = PartnerAccount.objects.get(token=token_clean.replace("Token",""))
