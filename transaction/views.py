@@ -9,6 +9,7 @@ from .serializer import *
 from .filters import *
 from datetime import datetime
 from esports.authentication import *
+from rest_framework import serializers
 
 class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -86,10 +87,27 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     List all of transactions
     """
     model = Transaction
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (GameTokenAuthentication, )
     serializer_class = TransactionSerializer
     queryset = Transaction.objects.all()
 
+    def create(self, request):
+        response = {}
+        data = request.data
+        operator_id = data.get('operator_id',False)
+
+        if operator_id:
+            if operator_id != request.user.id:
+                response['errors'] = {'operator_id' : ['operator_id is invalid.']}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+                
+        serializer = TransactionSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """

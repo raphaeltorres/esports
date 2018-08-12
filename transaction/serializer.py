@@ -1,7 +1,8 @@
+from datetime import datetime,tzinfo,timedelta
 from rest_framework import serializers
 from django.db.models import Sum
 from .models import *
-from datetime import datetime,tzinfo,timedelta
+from partner.models import Partner, PartnerAccount
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -56,8 +57,10 @@ class TransferStatusSerializer(serializers.ModelSerializer):
 
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
-	currency = serializers.CharField(required=False)
+	currency = serializers.CharField(required=False, default='RMB')
 	amount = serializers.FloatField(required=True)
+	member = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
+	operator_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Partner.objects.all())
 
 	class Meta:
 		model = Transaction
@@ -68,10 +71,13 @@ class TransactionSerializer(serializers.ModelSerializer):
 	def validate(self, data):
 		member = data.get("member")
 		operator_id = data.get("operator_id")
-		currency = data.get("currency", "gameGold")
+		currency = data.get("currency")
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")
 		amount = data.get("amount")
+
+		if member.id != operator_id.id:
+			raise serializers.ValidationError({'member': 'Member doesn\'t exist in partner.'})
 
 		if transaction_type == 'withdraw':
 
@@ -80,7 +86,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 				balance = x.get('balance_sum')
 
 			if amount > balance:
-				raise serializers.ValidationError({'Withdraw': 'Insufficient Funds.'})
+				raise serializers.ValidationError({'withdraw': 'Insufficient Funds.'})
 
 		return data
 
@@ -89,7 +95,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 		member = data.get("member")
 		operator_id = data.get("operator_id")
-		currency = data.get("currency", "gameGold")
+		currency = data.get("currency")
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")
 		amount = data.get("amount")
