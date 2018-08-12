@@ -724,13 +724,14 @@ class OddsSerializer(serializers.ModelSerializer):
 		mtsp = market_profile.get_market_profile_setting(spread, bet_type.short_name, mtsp_g)
 		
 		odds = validated_data.get('odds', False)
+		base_spread = validated_data.get('base_spread')
 
 		if spread == 'without_spread':
 			print(">>>without")
 			print(mtsp)
 		elif spread == 'with_spread':
 			print(">>>with")
-			b = float(mtsp.get('mtsp')['base_spread']) / 100
+			b = float(base_spread) / 100
 			h = float(odds['home'])
 			a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 			validated_data['odds']['away'] = a
@@ -745,6 +746,8 @@ class OddsSerializer(serializers.ModelSerializer):
 		mtsp = market_profile.get_market_profile_setting(spread, instance.bet_type.short_name, mtsp_g)
 
 		odds = validated_data.get('odds', False)
+		base_spread = validated_data.get('base_spread', instance.base_spread)
+		print(base_spread)
 
 		old_odds = json.dumps(instance.odds)
 
@@ -765,7 +768,7 @@ class OddsSerializer(serializers.ModelSerializer):
 
 			else:
 				if spread == 'with_spread' and bool(mtsp):
-					b = float(mtsp.get('mtsp')['base_spread']) / 100
+					b = float(base_spread) / 100
 
 					for row in odds:
 						if row in home:
