@@ -93,15 +93,8 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
 
     def create(self, request):
         response = {}
-        data = request.data
-        operator_id = data.get('operator_id',False)
 
-        if operator_id:
-            if operator_id != request.user.id:
-                response['errors'] = {'operator_id' : ['operator_id is invalid.']}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
-                
-        serializer = TransactionSerializer(data=data)
+        serializer = TransactionSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
