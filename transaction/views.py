@@ -97,6 +97,7 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         operator_id = data.get('operator_id',False)
 
         if operator_id:
+            print('{}{}'.format(operator_id, request.user.id))
             if operator_id != request.user.id:
                 response['errors'] = {'operator_id' : ['operator_id is invalid.']}
                 return Response(response, status=status.HTTP_400_BAD_REQUEST)
