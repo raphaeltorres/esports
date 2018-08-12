@@ -80,11 +80,9 @@ class TransactionSerializer(serializers.ModelSerializer):
 			raise serializers.ValidationError({'member': 'Member doesn\'t exist in partner.'})
 
 		if transaction_type == 'withdraw':
-			
-			balance_sum = Balance.objects.filter(member=member).annotate(balance_sum=Sum('balance')).values('balance_sum')
-			for x in balance_sum:
-				balance = x.get('balance_sum')
 
+			balance = member.wallet_balance
+	
 			if amount > balance:
 				raise serializers.ValidationError({'withdraw': 'Insufficient Funds.'})
 
