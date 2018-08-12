@@ -61,6 +61,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 	amount = serializers.FloatField(required=True)
 	member = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
 	operator_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Partner.objects.all())
+	transaction_type = serializers.ChoiceField(required=True, choices=TRANSACTION_TYPE_OPTION) 
 
 	class Meta:
 		model = Transaction
@@ -72,7 +73,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		return {
 			'transaction_type' : obj.transaction_type,
 			'operator_id' : obj.operator_id.id,
-			'amount' : obj.member.partner_account.id,
+			'amount' : obj.amount,
 			'currency' : obj.currency,
 			'reference_no' : obj.reference_no
 		}
@@ -122,7 +123,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		}
 		balance = Balance.objects.create(**balance_param)
 
-		return data
+		return transaction
 
 class BalanceSerializer(serializers.Serializer):
 	member_id = serializers.IntegerField(source="member")
