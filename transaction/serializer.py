@@ -68,6 +68,15 @@ class TransactionSerializer(serializers.ModelSerializer):
 					'description', 'currency', 'amount', 'reference_no', 
 					'date_created', 'date_last_edited')
 
+	def to_representation(self, obj):
+		return {
+			'transaction_type' : obj.transaction_type,
+			'operator_id' : obj.operator_id.id,
+			'amount' : obj.member.partner_account.id,
+			'currency' : obj.currency,
+			'reference_no' : obj.reference_no
+		}
+
 	def validate(self, data):
 		member = data.get("member")
 		operator_id = data.get("operator_id")
@@ -82,7 +91,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		if transaction_type == 'withdraw':
 
 			balance = member.wallet_balance
-	
+
 			if amount > balance:
 				raise serializers.ValidationError({'withdraw': 'Insufficient Funds.'})
 
