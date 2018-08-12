@@ -76,11 +76,11 @@ class TransactionSerializer(serializers.ModelSerializer):
 		transaction_type = data.get("transaction_type")
 		amount = data.get("amount")
 
-		if member.id != operator_id.id:
+		if member.partner_account.id != operator_id.id:
 			raise serializers.ValidationError({'member': 'Member doesn\'t exist in partner.'})
 
 		if transaction_type == 'withdraw':
-
+			
 			balance_sum = Balance.objects.filter(member=member).annotate(balance_sum=Sum('balance')).values('balance_sum')
 			for x in balance_sum:
 				balance = x.get('balance_sum')
