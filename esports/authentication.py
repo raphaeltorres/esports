@@ -73,6 +73,8 @@ class PartnerAuthentication(authentication.BaseAuthentication):
 
         token_clean = token.replace(" ", "")
 
+        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
         if not uuid_patern.match(token_clean.replace("Token","")):
             error = {'token' : ['Token is invalid.']}
             raise ParseError({'detail' :  error })
