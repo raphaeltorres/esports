@@ -489,7 +489,8 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 				# 'reference_no' : obj.reference_no,
 				'competition_name' : obj.odd.event.competition.name,
 				'event_name' : obj.odd.event.name,
-				'game_market_name' : obj.odd.game_market_name
+				'game_market_name' : obj.odd.game_market_name,
+				'transaction_type' : obj.transaction_type
 			})
 
 			if obj.bet_id is not None:

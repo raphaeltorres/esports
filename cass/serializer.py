@@ -198,10 +198,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.country = 'NA'
 			validated_data['country'] = bets.country
 
-
 		market_rules = odds_data.apply_market_rules(bets)
-
+		
 		bets.odds_id = validated_data.get('odds_id')
+		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
+		bets.handicap = handicap_odds
 
 		bets.save()
 
@@ -216,6 +217,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		partner_account = obj['partner_account_data']
 
 		serializer = BetOddsSerializer(odds_data)
+		srl = serializer.data
+
+		srl.pop('handicap_value')
+		srl.update({'handicap_value' : obj['bets'].handicap })
 
 		data = {
 			'bet_id' : str(obj['bets'].id),
@@ -237,7 +242,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'partner_code' : partner_account.partner_account.partner_code,
 			'potential_winning' : obj['bets'].winnings,
 			'country' : obj['country'],
-			'odds' : serializer.data
+			'odds' : srl
 		}
 		return data
 
@@ -269,7 +274,8 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],
 				'country' : row['country'],
-				'odds' :  round(row['other_odds'],2)
+				'handicap_value': row['handicap'],
+				'odds' :  round(row['odds'],2)
 			})
     		counter = counter + 1
 
