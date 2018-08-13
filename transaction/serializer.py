@@ -117,7 +117,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		balance_param = {
 			"transaction_id": transaction,
 			"member": member,
-			"operator_id": operator_id,
+			"operator_id": operator_id.id,
 			"currency": currency,
 			"balance": bal_amount
 		}
