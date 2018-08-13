@@ -830,9 +830,9 @@ class OddsSerializer(serializers.ModelSerializer):
 		return instance
 
 	def to_representation(self, obj):
-		return {
+		odds_data =  {
 			"id": obj.id,
-			"odds": obj.odds,
+			"odds" : {},
 			"event_id": obj.event.id,
 			"bet_type_id": obj.bet_type.id,
 			"handicap_from": obj.handicap_from,
@@ -852,6 +852,11 @@ class OddsSerializer(serializers.ModelSerializer):
 			'base_spread' : obj.base_spread,
 			'max_bet_weightage' : obj.max_bet_weightage
 		}
+
+		for i,j in enumerate(obj.odds):
+			odds_data['odds'].update({j : obj.odds[j] })
+
+		return odds_data
 
 
 class ResultProcessingSerializer(serializers.ModelSerializer):
