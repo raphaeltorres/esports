@@ -107,14 +107,14 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
     List all of balance
     """
     model = Balance
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (GameTokenAuthentication, )
     serializer_class = BalanceSerializer
     queryset = Balance.objects.all()
 
     def list(self, request):
     	member_id = request.query_params.get('member', False)
     	# queryset = Balance.objects.filter(member=member_id).aggregate(Sum('balance'))
-    	queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+    	queryset = Balance.objects.filter(member__partner_account__id=request.user.id).values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
 
     	if member_id:
             queryset = queryset.filter(member__member_code=member_id)
