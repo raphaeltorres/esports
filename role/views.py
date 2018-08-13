@@ -39,7 +39,7 @@ class AuthUserViewSet(viewsets.ViewSet):
 
             user = authenticate(username=username, password=password)
             if user is not None:
-                expiry_date = datetime.now() + timedelta(minutes=30)
+                expiry_date = datetime.now() + timedelta(hours=24)
                 
                 try: 
                     token = user.auth_token
