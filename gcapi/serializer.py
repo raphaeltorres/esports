@@ -486,7 +486,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 			data.update({'reference_no' : obj.transaction_id})
 		else:
 			data.update({
-				'reference_no' : obj.reference_no,
+				# 'reference_no' : obj.reference_no,
 				'competition_name' : obj.odd.event.competition.name,
 				'event_name' : obj.odd.event.name,
 				'game_market_name' : obj.odd.game_market_name
