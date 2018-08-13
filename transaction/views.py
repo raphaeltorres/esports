@@ -106,44 +106,55 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
     """
     List all of balance
     """
-    model = Balance
+    model = PartnerAccount
     authentication_classes = (GameTokenAuthentication, )
-    serializer_class = BalanceSerializer
-    queryset = Balance.objects.all()
+    serializer_class = PartnerBalanceSerializer
+    queryset = PartnerAccount.objects.all()
 
     def list(self, request):
-    	member_id = request.query_params.get('member', False)
-    	# queryset = Balance.objects.filter(member=member_id).aggregate(Sum('balance'))
-    	queryset = Balance.objects.filter(member__partner_account__id=request.user.id).values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+        member_id = request.query_params.get('member', False)
+        queryset = PartnerAccount.objects.filter(partner_account__id=request.user.id)
 
-    	if member_id:
-            queryset = queryset.filter(member__member_code=member_id)
-    
-    	serializer = BalanceSerializer(queryset, many=True)
-    	return Response(serializer.data, status=status.HTTP_200_OK)
+        if member_id:
+            queryset = queryset.filter(member_code=member_id)
+        
+        serializer = PartnerBalanceSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    # def list(self, request):
+    # 	member_id = request.query_params.get('member', False)
+    # 	# queryset = Balance.objects.filter(member=member_id).aggregate(Sum('balance'))
+    # 	queryset = Balance.objects.filter(member__partner_account__id=request.user.id).values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+
+    # 	if member_id:
+    #         queryset = queryset.filter(member__member_code=member_id)
+
+    # 	serializer = BalanceSerializer(queryset, many=True)
+    # 	return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GCBalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all of balance
     """
-    model = Balance
+    model = PartnerAccount
     authentication_classes = (PartnerAuthentication, )
-    serializer_class = BalanceSerializer
-    queryset = Balance.objects.all()
+    serializer_class = PartnerBalanceSerializer
+    queryset = PartnerAccount.objects.all()
 
     def list(self, request):
         member_id = request.query_params.get('member', False)
-        queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
-
-        partner_account = queryset.filter(member=request.user.id).first()
+        #queryset = Balance.objects.values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
+        queryset = PartnerAccount.objects.filter(id=request.user.id)
+        partner_account = queryset.first()
 
         if not partner_account:
             partner_account_balance = {
-                "member_id": request.user.id,
+                "member_id": request.user.member_code,
                 "operator": request.user.partner_account.id,
                 "currency_id": request.user.partner_account.currency,
                 "balance": request.user.wallet_balance
             }
             return Response(partner_account_balance, status=status.HTTP_200_OK)
-        serializer = BalanceSerializer(partner_account, many=False)
+        serializer = PartnerBalanceSerializer(partner_account, many=False)
         return Response(serializer.data, status=status.HTTP_200_OK)
+       

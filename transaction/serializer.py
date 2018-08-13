@@ -125,8 +125,22 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 		return transaction
 
+class PartnerBalanceSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerAccount
+		fields = ('id',)
+
+	def to_representation(self, obj):
+		return {
+			'operator_id' : obj.partner_account.id,
+			'member_id' : obj.member_code,
+			'currency' : obj.partner_account.currency,
+			'balance'  : obj.wallet_balance
+		}
+
 class BalanceSerializer(serializers.Serializer):
-	member_id = serializers.IntegerField(source="member")
+	member_id = serializers.CharField(source="member")
 	operator = serializers.IntegerField(source="operator_id")
 	currency_id = serializers.CharField(source="currency")
 	balance = serializers.FloatField(source="balances")
