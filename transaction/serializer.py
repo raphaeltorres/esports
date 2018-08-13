@@ -38,7 +38,7 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 			'member_code' : obj.member.member_code,
 			'currency' : obj.currency,
 			'transaction_type' : 'IN' if obj.transaction_type == 'deposit' else 'OUT',
-			'transaction_date' : (timedelta(hours=8) + obj.date_created).strftime('%m/%d/%Y %H:%M:%S'),
+			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
 			'amount' : obj.amount,
 			'status' : obj.status,
 			'balance' : final_balance
@@ -54,6 +54,21 @@ class TransferStatusSerializer(serializers.ModelSerializer):
 		fields = ('transaction_id', 'transaction_type', 'operator_id', 'member',
 					'description', 'currency', 'amount', 'reference_no', 'status',
 					'date_created', 'date_last_edited')
+
+	def to_representation(self, obj):
+
+		return {
+			'transaction_id' : obj.transaction_id,
+			'transaction_type' : obj.transaction_type,
+			'reference_no' : obj.reference_no,
+			'operator_id' : obj.operator_id,
+			'member_code' : obj.member.member_code,
+			'currency' : obj.currency,
+			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
+			'amount' : obj.amount,
+			'status' : obj.status,
+			'member_code' : obj.member.member_code 
+		}
 
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
