@@ -296,15 +296,16 @@ class Odds(ChangesMixin, models.Model):
 		}
 
 		for i,j in enumerate(self.odds):
-			if self.bet_type.category == 'WS':
-				handicap_odds = self.odds[j]
+			odds_data['data'].update({j : self.odds[j] })
+			# if self.bet_type.category == 'WS':
+			# 	handicap_odds = self.odds[j]
 
-				if handicap_odds < 0:
-					odds_data['data'].update({j : round(1+(1/abs(self.odds[j])),2)})
-				else:
-					odds_data['data'].update({j : 1+self.odds[j]})
-			else:
-				odds_data['data'].update({j : self.odds[j] })
+			# 	if handicap_odds < 0:
+			# 		odds_data['data'].update({j : round(1+(1/abs(self.odds[j])),2)})
+			# 	else:
+			# 		odds_data['data'].update({j : 1+self.odds[j]})
+			# else:
+			# 	odds_data['data'].update({j : self.odds[j] })
 		
 		odds = requests.post(url, json=odds_data)
 		odds_push = requests.post(url, json=frontend)
