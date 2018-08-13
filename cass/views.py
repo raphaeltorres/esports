@@ -126,6 +126,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         start_date = request.query_params.get('date_from', False)
         end_date = request.query_params.get('date_to', False)
         wager_no = request.query_params.get('wager_no', False)
+        event_id = request.query_params.get('event_id', False)
 
         queryset = BetPlacement.objects.filter(status="confirmed")
 
@@ -140,6 +141,9 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
 
         if wager_no:
             queryset = queryset.filter(id=wager_no)
+
+        if event_id:
+            queryset = queryset.filter(event_id=event_id).allow_filtering()
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
