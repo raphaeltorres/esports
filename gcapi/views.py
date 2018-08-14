@@ -129,7 +129,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 }
 
                 headers = {'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'}
-                r = requests.post(str(partner.callback), headers=headers, data={'token' : partner_member_token}).json()
+                r = requests.post(str(partner.callback), headers=headers, data={'token' : 'cba914be-e799-49a7-8874-4584c8cb8ccb'})
                 
                 print(r)
 
