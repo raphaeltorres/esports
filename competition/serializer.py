@@ -767,6 +767,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				instance.status = 'closed'
 
 			else:
+				print('asdads')
 				if spread == 'with_spread' and bool(mtsp):
 					b = float(base_spread) / 100
 

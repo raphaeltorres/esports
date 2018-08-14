@@ -141,10 +141,12 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_account=partner,
                         member_code=json_data['loginName'])
 
+                    token = obj.token
+
                     if created:
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
-
-                    print(obj)
+                        token = partner_token.token
+                    return Response({'token' : token}, status=status.HTTP_200_OK)
 
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
