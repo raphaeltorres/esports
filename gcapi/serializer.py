@@ -479,7 +479,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 			'transaction_type' : obj.transaction_type,
 			'currency' : obj.currency,
 			'amount' : obj.amount,
-			'date_created' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S")
+			'date_created' : obj.date_created
 		}
 
 		if obj.transaction_type == 'deposit' or obj.transaction_type == 'withdraw':
@@ -501,9 +501,15 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 					'status' : obj.bet.status })
 			else:
 				bet = BetPlacement.get(id=obj.reference_no)
+
+				result = 'N/A'
+				if bet.result:
+					result = bet.winnings if bet.result == 'win' else -(bet.bet_amount)
+
 				data.update({
 					'bet_selection': bet.bet_selection_type,
 					'odds' : math.floor(float(bet.odds)*100)/100,
 					'handicap' : obj.odd.odds_handicap[bet.bet_selection_type] if obj.odd.odds_handicap else None,
-					'status' : bet.status })
+					'status' : bet.status,
+					'earnings' : result })
 		return data
