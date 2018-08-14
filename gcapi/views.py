@@ -16,7 +16,7 @@ from competition.models import Event, Odds
 from partner.models import *
 from transaction.models import *
 from .serializer import *
-import datetime, requests
+import datetime, requests,json
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
