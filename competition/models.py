@@ -131,6 +131,12 @@ class Zone(tzinfo):
          return self.name
 
 class EventQuerySet(models.query.QuerySet):	
+	def filter(self, **kwargs):
+		event = super().filter(**kwargs)
+		ids = list(event.values_list('id', flat=True))
+		EventTask.delay(ids)
+		return super().filter(**kwargs)
+
 	def get(self, **kwargs): 
 		event = super().get(**kwargs)
 		EventTask.delay([event.id])
@@ -445,11 +451,10 @@ class Odds(ChangesMixin, models.Model):
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
 	if not created:
-
 		if 'status' in instance.changes():
 			odds_socket = instance.odds_socket
 			print(odds_socket)
-		
+
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	# odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
