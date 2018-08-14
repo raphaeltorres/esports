@@ -741,9 +741,9 @@ class OddsSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 		market_profile = instance.event.competition.market_profile
 		spread = instance.bet_type.bet_category
-		mtsp_g = instance.event.competition.market_profile.mtsp
+		# mtsp_g = instance.event.competition.market_profile.mtsp
 	
-		mtsp = market_profile.get_market_profile_setting(spread, instance.bet_type.short_name, mtsp_g)
+		# mtsp = market_profile.get_market_profile_setting(spread, instance.bet_type.short_name, mtsp_g)
 
 		odds = validated_data.get('odds', False)
 		base_spread = validated_data.get('base_spread', instance.base_spread)
@@ -767,8 +767,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				instance.status = 'closed'
 
 			else:
-				print('asdads')
-				if spread == 'with_spread' and bool(mtsp):
+				if spread == 'with_spread':
 					b = float(base_spread) / 100
 
 					for row in odds:
@@ -788,7 +787,6 @@ class OddsSerializer(serializers.ModelSerializer):
 				else:
 					for row in odds:
 						instance.odds[row] = odds.get(row)
-
 
 		instance.event = validated_data.get('event', instance.event)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
