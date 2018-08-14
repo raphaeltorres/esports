@@ -401,10 +401,11 @@ class Odds(ChangesMixin, models.Model):
 		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
 		if bet_amount >= auto_pause_amount_trigger and bet_amount < max_bet:
 			odds_id.status = 'pause'
+			jump_point = 1
 
 		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
 			odds_id.status = 'pause'
-			# jump_point = jump_maxbet
+			jump_point = jump_maxbet
 			print("trace3")
 
 		print("trigger_times: {}".format(trigger_times))
