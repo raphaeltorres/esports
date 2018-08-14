@@ -135,8 +135,8 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
                 
                 if r.status_code == 200:
-                    json_data = json.loads(r.json())
-                    print(json_data)
+                    json_data = r.json()
+                    print(json_data['loginName'])
 
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
