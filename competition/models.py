@@ -140,7 +140,6 @@ class EventQuerySet(models.query.QuerySet):
 		event = super().all(**kwargs)
 		ids = list(event.values_list('id', flat=True))
 		EventTask.delay(ids)
-
 		return super().all(**kwargs)
 
 class EventManager(models.Manager.from_queryset(EventQuerySet)):
