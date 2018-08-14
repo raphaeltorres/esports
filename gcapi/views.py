@@ -148,6 +148,9 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         token = partner_token.token
                     return Response({'token' : token}, status=status.HTTP_200_OK)
 
+                else:
+                    return Response({'token': 'Invalid Token'}, status=status.HTTP_401_UNAUTHORIZED)
+
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
                 response = {'errors' : 'Token is invalid.'}
