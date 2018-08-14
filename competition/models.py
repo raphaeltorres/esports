@@ -358,8 +358,8 @@ class Odds(ChangesMixin, models.Model):
 			
 		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
-		grand_max_bet = general_settings.get('grand_max_bet', None)
-		grand_payout = general_settings.get('grand_payout', None)
+		grand_max_bet = odds_id.event.max_bet #general_settings.get('grand_max_bet', None)
+		grand_payout = odds_id.event.max_payout #general_settings.get('grand_payout', None)
 		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
 		max_bet = grand_max_bet * max_bet_weightage
 		spread = base_spread
