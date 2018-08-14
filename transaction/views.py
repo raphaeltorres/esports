@@ -82,6 +82,28 @@ class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     filter_class = TransferStatusFilter
 
 
+class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all of transactions
+    """
+    model = Transaction
+    authentication_classes = (GameTokenAuthentication, )
+    serializer_class = TransferStatusSerializer
+    queryset = Transaction.objects.all()
+    filter_class = TransferStatusFilter
+
+    def list(self, request):
+        reference_no = request.query_params.get('reference_no', False)
+
+        queryset = Transaction.objects.filter(member__partner_account__id=request.user.id).order_by('-date_created')
+
+        if reference_no:
+            queryset = queryset.filter(reference_no=reference_no)
+
+        serializer = TransferStatusSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all of transactions

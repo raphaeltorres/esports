@@ -99,6 +99,7 @@ router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-
 router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
 router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch')
 
+router.register(r'spi/transfer-status', transaction.SPITransferStatusViewSet,'spi-transfer-status')
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
 
 urlpatterns = [
