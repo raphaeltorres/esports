@@ -367,6 +367,7 @@ class Odds(ChangesMixin, models.Model):
 		jump_maxbet = round(spread * 0.7)
 		print("================================")
 		print(odds_id.id)
+		print("spread: {}".format(spread))
 		print("grand_max_bet: {}".format(grand_max_bet))
 		print("max_bet_weightage: {}".format(max_bet_weightage))
 		print("bet_amount: {}".format(bet_amount))
