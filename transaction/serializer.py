@@ -94,8 +94,8 @@ class TransactionSerializer(serializers.ModelSerializer):
 		}
 
 	def validate(self, data):
-		member = PartnerAccount.objects.get(member_code=data.get("member"))
 		operator_id = data.get("operator_id")
+		member = PartnerAccount.objects.get(member_code=data.get("member"), partner_account=operator_id)
 		currency = data.get("currency")
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")
@@ -114,7 +114,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		return data
 
 	def create(self, data):
-		data.update({'member' : PartnerAccount.objects.get(member_code=data.get('member'))})
+		data.update({'member' : PartnerAccount.objects.get(member_code=data.get('member'), partner_account=data.get("operator_id"))})
 		transaction = Transaction.objects.create(**data)
 
 		member = data.get("member")
