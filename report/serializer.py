@@ -7,7 +7,41 @@ from datetime import datetime
 from cass.models import *
 from math import floor
 
-class WagerEnquirySerializer(serializers.ModelSerializer):
+class WagerEnquirySerializer(serializers.BaseSerializer):
+    id = serializers.CharField(source="bet_id")
+
+    def to_representation(self, obj):
+    	data = []
+
+    	counter = 1
+
+    	for row in obj:
+    		data.append({
+    			'id' : counter,
+    			'bet_id' : row['id'],
+				'partner' : row['partner_name'],
+				'member_code' : row['member_code'],
+				'ip_address' : row['ip_address'],
+				'event_name' : row['event_name'],
+				'competition_name' :row['competition_name'],
+				'game_type_name' : row['game_type_name'],
+				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
+				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
+				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
+				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
+				'datetime' : row['date_created'],
+				'result' : row['result'] if row['result'] else 'pending settlement',
+				'game_market_name' : row['game_market_name'],
+				'competition_short_name' : row['competition_short_name'],
+				'bet_selection' : row['bet_selection_type'],
+				'country' : row['country'],
+				'handicap_value': row['handicap'],
+				'odds' :  round(row['odds'],2)
+			})
+    	counter = counter + 1
+    	return data
+
+class WagerEnquirySerializer2(serializers.ModelSerializer):
 
 	class Meta:
 		model = Bets
