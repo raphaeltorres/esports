@@ -136,7 +136,15 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 
                 if r.status_code == 200:
                     json_data = r.json()
-                    print(json_data['loginName'])
+
+                    obj, created = PartnerAccount.objects.get_or_create(
+                        partner_account=partner,
+                        member_code=json_data['loginName'])
+
+                    if created:
+                        partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
+
+                    print(obj)
 
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
