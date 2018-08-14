@@ -838,6 +838,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			"handicap_to": obj.handicap_to,
 			"event_name": obj.event.name,
 			"game_market_name": obj.game_market_name,
+			"market_option": obj.market_option,
 			"market_option" : obj.market_option,
 			"lock_bets": obj.lock_bets,
 			# "total_bets_home": obj.total_bets_home,
