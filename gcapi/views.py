@@ -135,7 +135,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
                 
                 if r.status_code == 200:
-                    if r:
+                    if not r:
                         json_data = r.json()
 
                         obj, created = PartnerAccount.objects.get_or_create(
