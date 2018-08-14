@@ -74,7 +74,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
 	currency = serializers.CharField(required=False, default='RMB')
 	amount = serializers.FloatField(required=True)
-	member = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
+	member = serializers.ChoiceField(required=True, choices=PartnerAccount.objects.values_list('member_code', flat=True))
 	operator_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Partner.objects.all())
 	transaction_type = serializers.ChoiceField(required=True, choices=TRANSACTION_TYPE_OPTION) 
 
@@ -94,7 +94,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		}
 
 	def validate(self, data):
-		member = data.get("member")
+		member = PartnerAccount.objects.get(member_code=data.get("member"))
 		operator_id = data.get("operator_id")
 		currency = data.get("currency")
 		description = data.get("description")
@@ -114,6 +114,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		return data
 
 	def create(self, data):
+		data.update({'member' : PartnerAccount.objects.get(member_code=data.get('member'))})
 		transaction = Transaction.objects.create(**data)
 
 		member = data.get("member")
