@@ -372,6 +372,7 @@ class Odds(ChangesMixin, models.Model):
 		print("bet_amount: {}".format(bet_amount))
 		print("max_bet: {}".format(max_bet))
 		print("market_option: {}".format(odds_id.market_option))
+		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
 		print("================================")
 
 		if not grand_max_bet:
