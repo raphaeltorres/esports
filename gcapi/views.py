@@ -16,7 +16,7 @@ from competition.models import Event, Odds
 from partner.models import *
 from transaction.models import *
 from .serializer import *
-import datetime
+import datetime, requests
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -109,6 +109,36 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         transactions = Transaction.objects.filter(member=request.user.id).order_by('-date_created')
         serializer = GCTransactionSerializer(transactions, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class GameLaunchV2ViewSet(viewsets.GenericViewSet):
+    model = Transaction
+    serializer_class = GCTransactionSerializer
+    queryset = Transaction.objects.all().order_by('-date_created')
+
+    def list(self, request):
+        request_params = request.query_params
+        token = request_params.get('token', False)
+        partner_member_token = request_params.get('partner_member_token', False)
+
+        if token and partner_member_token:
+            try:
+                partner = Partner.objects.get(auth_token=token)
+                response = {
+                    'operator_id' : partner.id,
+                    'callback' : str(partner.callback)
+                }
+
+                headers = {'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'}
+                r = requests.post(partner.callback, headers=headers, data={'token' : partner_member_token})
+                print(r.status_code)
+
+                return Response(response, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'Token is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            response = {'errors' : 'token and partner_member_token parameter is required.'}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class GameLaunchViewSet(viewsets.GenericViewSet):
     model = Transaction

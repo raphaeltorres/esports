@@ -98,6 +98,7 @@ router.register(r'game-client/wallet', transaction.GCBalanceViewSet,'gc-wallet')
 router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-placement')
 router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
 router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch')
+router.register(r'game-client/v2/game-launch', gcapi.GameLaunchV2ViewSet,'game-launch2')
 
 router.register(r'spi/transfer-status', transaction.SPITransferStatusViewSet,'spi-transfer-status')
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
@@ -113,5 +114,5 @@ urlpatterns = [
     url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
     url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
     url(r'^gameclient/place-bet$', gameclient.place_bet, name='place-bet'),
-    
+
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
