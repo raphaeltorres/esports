@@ -424,13 +424,13 @@ class Odds(ChangesMixin, models.Model):
 		h = new_odds1
 		b = float(spread) / 100
 		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-		# print("=================================")
-		# print("odds: {}".format(odds))
-		# print("odds: {}".format(obj.odds[bet_selection_type]))
-		# print("jump_point: {}".format((jump_point/100)))
-		# print("new_odds1: {}".format(new_odds1))
-		# print("new_odds2: {}".format(new_odds2))
-		# print("=================================")
+		print("=================================")
+		print("odds: {}".format(odds))
+		print("odds: {}".format(obj.odds[bet_selection_type]))
+		print("jump_point: {}".format((jump_point/100)))
+		print("new_odds1: {}".format(new_odds1))
+		print("new_odds2: {}".format(new_odds2))
+		print("=================================")
 
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
