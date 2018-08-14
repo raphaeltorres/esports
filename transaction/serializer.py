@@ -38,7 +38,7 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 			'member_code' : obj.member.member_code,
 			'currency' : obj.currency,
 			'transaction_type' : 'IN' if obj.transaction_type == 'deposit' else 'OUT',
-			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
+			'transaction_date' : obj.date_created,
 			'amount' : obj.amount,
 			'status' : obj.status,
 			'balance' : final_balance
@@ -64,7 +64,7 @@ class TransferStatusSerializer(serializers.ModelSerializer):
 			'operator_id' : obj.operator_id,
 			'member_code' : obj.member.member_code,
 			'currency' : obj.currency,
-			'transaction_date' : obj.date_created.strftime('%m/%d/%Y %H:%M:%S'),
+			'transaction_date' : obj.date_created,
 			'amount' : obj.amount,
 			'status' : obj.status,
 			'member_code' : obj.member.member_code 

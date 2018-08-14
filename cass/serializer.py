@@ -74,7 +74,7 @@ class BetsSerializer(serializers.BaseSerializer):
 			'event_id' : obj['event_id'],
 			'member_status' : obj['member_status'],
 			'status' : obj['status'],
-			'settlement_date_created' : obj['settlement_date_created'],
+			'settlement_date_created' : str(obj['settlement_date_created']),
 			'date_created' : obj['date_created']
 		}
 
@@ -225,7 +225,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		data = {
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
-			'bet_datetime' : obj['bets'].date_created.strftime("%m/%d/%Y %H:%M:%S"),
+			'bet_datetime' : str(obj['bets'].date_created),
 			'member_code' : partner_account.member_code,
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
@@ -268,7 +268,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
 				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
 				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
-				'datetime' : row['date_created'].strftime("%m/%d/%Y %H:%M:%S"),
+				'datetime' : row['date_created'],
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],

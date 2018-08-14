@@ -254,7 +254,7 @@ class CancelledBetsSerializer(serializers.ModelSerializer):
 			'stake-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'earnings-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'earnings-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
-			'datetime' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S")
+			'datetime' : obj.date_created
 		}
 
 
@@ -430,7 +430,7 @@ class BetSerializer(serializers.ModelSerializer):
 		return {
 			'bet_id' : obj.bet_id.hashid,
 			'odds_id' : obj.odds_id.id,
-			'bet_datetime' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S"),
+			'bet_datetime' : obj.date_created,
 			'member_code' : obj.partner_account.member_code,
 			'game_type_name' : obj.odds_id.event.competition.game_type.name,
 			'event_name' : obj.odds_id.event.name,
@@ -507,7 +507,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'category' : obj.category.category_name if obj.category else None,
 			'remarks' : obj.remarks,
 			'member_code' : obj.member_code,
-			'date_created' : (timedelta(hours=8) + obj.date_created).strftime('%m/%d/%Y %H:%M:%S'),
+			'date_created' : obj.date_created,
 			'status' : obj.status,
 			'account_color' : account_color,
 			'token' : obj.token
