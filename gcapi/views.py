@@ -135,21 +135,22 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
                 
                 if r.status_code == 200:
-                    if not r:
-                        json_data = r.json()
 
-                        obj, created = PartnerAccount.objects.get_or_create(
-                            partner_account=partner,
-                            member_code=json_data['loginName'])
+                    json_data = r.json()
 
-                        token = obj.token
-
-                        if created:
-                            partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
-                            token = partner_token.token
-                        return Response({'token' : token}, status=status.HTTP_200_OK)
-                    else:
+                    if not json_data:
                         return Response({'errors' : 'Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+                    obj, created = PartnerAccount.objects.get_or_create(
+                        partner_account=partner,
+                        member_code=json_data['loginName'])
+
+                    token = obj.token
+
+                    if created:
+                        partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
+                        token = partner_token.token
+                    return Response({'token' : token}, status=status.HTTP_200_OK)
 
                 return Response(response, status=status.HTTP_200_OK)
             except ObjectDoesNotExist:
