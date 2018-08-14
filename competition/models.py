@@ -361,6 +361,9 @@ class Odds(ChangesMixin, models.Model):
 		grand_max_bet = odds_id.event.max_bet #general_settings.get('grand_max_bet', None)
 		grand_payout = odds_id.event.max_payout #general_settings.get('grand_payout', None)
 		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
+		print("================================")
+		print(grand_max_bet, max_bet_weightage)
+		print("================================")
 		max_bet = grand_max_bet * max_bet_weightage
 		spread = base_spread
 		jump_trigger = round(max_bet / 10)
