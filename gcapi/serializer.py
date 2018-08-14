@@ -21,13 +21,13 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 		odds = {
 			'game_type_name' : obj.competition.game_type.name,
 			'game_market_name' : winner_odds.bet_type.name.upper(),
-			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
-			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
 			'num_markets' : obj.odds_event.all().count()
@@ -49,10 +49,10 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 		winner_odds = obj.odds_event.filter(market_option="match").first()
 
 		odds = {
-			'game_logo' :  settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'game_logo' :  settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
-			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'stream_url' : obj.competition.live_stream,
 			'event_id' : obj.id,
 			'event_date' : obj.event_date,
@@ -61,9 +61,9 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'game_market_name' : winner_odds.bet_type.name.upper(),
 			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
 			'num_markets' : obj.odds_event.all().count()
@@ -85,10 +85,10 @@ class LiveEventSerializer(serializers.ModelSerializer):
 		winner_odds = obj.odds_event.filter(market_option="match").first()
 
 		odds = {
-			'game_logo' :  settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'game_logo' :  settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
-			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'stream_url' : obj.competition.live_stream,
 			'event_id' : obj.id,
 			'event_date' : obj.event_date,
@@ -98,9 +98,9 @@ class LiveEventSerializer(serializers.ModelSerializer):
 			'game_market_name' : winner_odds.bet_type.name.upper(),
 			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
 			'num_markets' : obj.odds_event.all().count()
@@ -132,9 +132,9 @@ class EventSerializer(serializers.ModelSerializer):
 			'game_type_id' : obj.competition.game_type.id,
 			'game_type_name' : obj.competition.game_type.name,
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'stream_url' : obj.competition.live_stream,
 			'num_markets' : obj.odds_event.all().count(),
 			'result_header' : {
@@ -206,14 +206,14 @@ class ResEventSerializer(serializers.ModelSerializer):
 			'event_closed_date' : obj.event_closed_date,
 			'game_type_id' : obj.competition.game_type.id,
 			'game_type_name' : obj.competition.game_type.name,
-			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
-			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+			'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
 		}
 
@@ -252,14 +252,14 @@ class ResultEventSerializer(serializers.ModelSerializer):
 			'event_closed_date' : obj.event_closed_date,
 			'game_type_name' : obj.competition.game_type.name,
 			'game_type_id' : obj.competition.game_type.id,
-			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
-			'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+			'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'result_header' : {
 				'home': int(scoreline[0]),
 				'away' : int(scoreline[1])
@@ -404,9 +404,9 @@ class GameSerializer(serializers.ModelSerializer):
 					'competition_date' : row.start_date.strftime("%Y-%m-%d %H:%M:%S") if row.start_date else None,
 					'game_type_id' : obj.id, 
 					'home' : event.home_participant.name,
-					'home_logo' : settings.BASE_URL + settings.MEDIA_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
+					'home_logo' : settings.S3_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
 					'away' : event.away_participant.name,
-					'away_logo:' : settings.BASE_URL + settings.MEDIA_URL + str(event.away_participant.participant_logo) if event.away_participant.participant_logo else None
+					'away_logo:' : settings.S3_URL + str(event.away_participant.participant_logo) if event.away_participant.participant_logo else None
 				}
 
 				for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
@@ -419,7 +419,7 @@ class GameSerializer(serializers.ModelSerializer):
 			'id' : obj.id,
 			'name' : obj.name,
 			'short_name' : obj.short_name,
-			'game_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.game_logo) if obj.game_logo else None,
+			'game_logo' : settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
 			'events' : event_data,
 			'event_count' : event_count
 		}
@@ -433,7 +433,7 @@ class GameAdsSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		return {
 			'id' : obj.id,
-			'image_url' : settings.BASE_URL + settings.MEDIA_URL + str(obj.ads_image) if obj.ads_image else None,
+			'image_url' : settings.S3_URL + str(obj.ads_image) if obj.ads_image else None,
 			'link_url' : obj.ads_url
 		}
 

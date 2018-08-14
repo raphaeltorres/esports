@@ -197,6 +197,7 @@ STATIC_ROOT = os.path.join(PROJECT_ROOT, 'static/')
 
 MEDIA_ROOT = os.path.join(BASE_DIR,'media')
 MEDIA_URL = '/media/'
+S3_URL = 'https://s3-ap-southeast-1.amazonaws.com/esports-game-client-assets/media/'
 
 BOOTSTRAP_ADMIN_SIDEBAR_MENU = False
 
