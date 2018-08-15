@@ -365,7 +365,7 @@ class Odds(ChangesMixin, models.Model):
 
 		# Calculate based on max payout, what is the max allowed bet amount
 		allowed_bet_amount = max_payout / (odds-1)
-		print("max_bet_amount1: {}".format(max_bet_amount)))
+		print("max_bet_amount1: {}".format(max_bet_amount))
 
 		# If allowed bet amount is smaller than max bet amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
