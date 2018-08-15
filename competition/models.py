@@ -383,11 +383,14 @@ class Odds(ChangesMixin, models.Model):
 		trigger_times = int(bet_amount / jump_trigger)
 
 		if bet_amount >= max_bet_amount:
+			print("trace1")
 			jump_point = jump_maxbet
 
 		elif bet_amount >= jump_trigger:
+			print("trace2")
 			jump_point = trigger_times
 		else:
+			print("trace3")
 			jump_point = round(bet_amount / jump_trigger)
 
 		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
@@ -395,10 +398,16 @@ class Odds(ChangesMixin, models.Model):
 		if bet_amount >= auto_pause_amount_trigger and bet_amount < max_bet:
 			odds_id.status = 'pause'
 			jump_point = 1
+			print("trace4")
 
 		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
+			print("trace5")
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
+
+		print("=================================")
+		print("jump_point: {}".format(jump_point))
+		print("=================================")
 
 		# new_odds = odds - (jump_point/100)
 		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
