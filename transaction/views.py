@@ -4,7 +4,7 @@ from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ParseError
-from partner.models import PartnerAccount
+from partner.models import PartnerAccount, PartnerToken
 from .serializer import *
 from .filters import *
 from datetime import datetime
@@ -116,6 +116,16 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     def create(self, request):
         response = {}
 
+        member = request.data.get('member')
+
+        if member:
+            obj, created = PartnerAccount.objects.get_or_create(partner_account=request.user,member_code=member)
+            if created:
+                partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
+                token = partner_token.token
+        else:
+            return Response({'errors' : {'member' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+
         serializer = TransactionSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -142,17 +152,6 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
         
         serializer = PartnerBalanceSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
-    # def list(self, request):
-    # 	member_id = request.query_params.get('member', False)
-    # 	# queryset = Balance.objects.filter(member=member_id).aggregate(Sum('balance'))
-    # 	queryset = Balance.objects.filter(member__partner_account__id=request.user.id).values('member','operator_id','currency').annotate(balances=Sum('balance')).order_by('member')
-
-    # 	if member_id:
-    #         queryset = queryset.filter(member__member_code=member_id)
-
-    # 	serializer = BalanceSerializer(queryset, many=True)
-    # 	return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GCBalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
