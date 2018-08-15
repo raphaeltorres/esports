@@ -319,6 +319,7 @@ class Odds(ChangesMixin, models.Model):
 
 
 	def apply_market_rules(self, obj):
+		print("apply_market_rules")
 		odds_id = obj.odds_id
 		odds = self.convert_to_float_3f(obj.odds)
 		bet_amount = self.convert_to_float_2f(obj.bet_amount)
