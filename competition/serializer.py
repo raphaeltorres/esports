@@ -822,9 +822,12 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		instance.save()
 		
+		if 0 in instance.odds.values():
+			instance.status = 'closed'
+			instance.save()
+
 		if json.loads(old_odds) != instance.odds:
 			odds_socket = instance.odds_socket
-			print(odds_socket)
 
 		return instance
 
