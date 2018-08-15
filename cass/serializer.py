@@ -199,6 +199,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			validated_data['country'] = bets.country
 
 		market_rules = odds_data.apply_market_rules(bets)
+		print('market rules: {}'.format(market_rules))
 		
 		bets.odds_id = validated_data.get('odds_id')
 		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
@@ -212,7 +213,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		return validated_data
 
 	def to_representation(self, obj):
-		odds_data = obj['odds_data']
+		odds_data = Odds.objects.get(pk=obj['bets'].odds_id)
 		bet_selection_type = obj['bet_selection_type']
 		partner_account = obj['partner_account_data']
 
