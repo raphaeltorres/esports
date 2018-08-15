@@ -319,7 +319,6 @@ class Odds(ChangesMixin, models.Model):
 
 
 	def apply_market_rules(self, obj):
-		print("apply_market_rules")
 		odds_id = obj.odds_id
 		odds = self.convert_to_float_3f(obj.odds)
 		bet_amount = self.convert_to_float_2f(obj.bet_amount)
@@ -339,71 +338,60 @@ class Odds(ChangesMixin, models.Model):
 		if not bet_selection_type:
 			return {'errors': 'The bet_selection_type field is required.'}
 
-		try:
-			odds_id = Odds.objects.get(pk=odds_id.id)
-		except ObjectDoesNotExist:
-			return {"errors": "Odds id is invalid."}
-
 		if not bet_selection_type in [k for k in odds_id.odds]:
 			return {"errors": "Invalid bet_selection_type."}
 
-		# print("market_option: {}".format(odds_id.market_option))
-		# print("bet_type_name: {}".format(odds_id.bet_type_name))
-		# print("market_type_name: {}".format(odds_id.market_type_name))
-
+		# If market option is map or round, get max bet weightage from general settings
 		if odds_id.market_option == 'round' or odds_id.market_option == 'map':
 			gen_max_bet_weightage = 'map_round_{}'.format(odds_id.bet_type_name).lower()
 			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
 		else:
+			# Gets max bet weightage from bet type
 			max_bet_weightage = odds_id.bet_type.max_bet_weightage
 
 		if not max_bet_weightage:
 			return {'errors': 'Max Bet Weightage is not set.'}
 			
+		# Get base spread from odds. if empty, get from bet type
 		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
-		grand_max_bet = odds_id.event.max_bet #general_settings.get('grand_max_bet', None)
-		grand_payout = odds_id.event.max_payout #general_settings.get('grand_payout', None)
 		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
-		max_bet = grand_max_bet * max_bet_weightage
+		max_bet_amount = odds_id.event.max_bet
+		max_payout = odds_id.event.max_payout
+		max_bet = max_bet_amount * max_bet_weightage # Max bet per bet type
 		spread = base_spread
 		jump_trigger = round(max_bet / 10)
 		jump_maxbet = round(spread * 0.7)
-		print("================================")
-		print(odds_id.id)
-		print("spread: {}".format(spread))
-		print("grand_max_bet: {}".format(grand_max_bet))
-		print("max_bet_weightage: {}".format(max_bet_weightage))
-		print("bet_amount: {}".format(bet_amount))
-		print("max_bet: {}".format(max_bet))
-		print("market_option: {}".format(odds_id.market_option))
-		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
-		print("================================")
 
-		if not grand_max_bet:
-			return {'errors': 'Grand Max Bet not found. Check the general settings'}
+		# Calculate based on max payout, what is the max allowed bet amount
+		allowed_bet_amount = max_payout / (odds-1)
 
-		if not grand_max_bet:
-			return {'errors': 'Grand Payout not found. Check the general settings'}
+		# If allowed bet amount is smaller than max bet amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
+		if allowed_bet_amount < max_bet_amount
+		    max_bet_amount = allowed_bet_amount​
+
+		if not max_bet_amount:
+			return {'errors': 'Max bet amount not found. Please check the settings'}
+
+		if not max_bet_amount:
+			return {'errors': 'Max payout not found. Please check the settings'}
 
 		if not auto_pause_percent_trigger:
 			return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
 
-		# check bet amount how many times it triggers
+		# Check bet amount how many times it triggers
 		trigger_times = int(bet_amount / jump_trigger)
 
-		if bet_amount >= grand_max_bet:
+		if bet_amount >= max_bet_amount:
 			jump_point = jump_maxbet
-			print("trace1")
 
 		elif bet_amount >= jump_trigger:
-			jump_point = trigger_times #(jump_trigger / 10)
-			print("trace2")
+			jump_point = trigger_times
 		else:
 			jump_point = round(bet_amount / jump_trigger)
-			print("trace3")
 
 		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
+
 		if bet_amount >= auto_pause_amount_trigger and bet_amount < max_bet:
 			odds_id.status = 'pause'
 			jump_point = 1
@@ -411,11 +399,6 @@ class Odds(ChangesMixin, models.Model):
 		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
-			print("trace3")
-
-		print("trigger_times: {}".format(trigger_times))
-		print("jump_trigger: {}".format(jump_trigger))
-		print("jump_point: {}".format(jump_point))
 
 		# new_odds = odds - (jump_point/100)
 		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
@@ -427,31 +410,18 @@ class Odds(ChangesMixin, models.Model):
 		if bet_selection_type in home:
 			participant_type = 'home'
 			odds_id.total_bets_home.append(bet_amount)
-			print("total_bets_home: {}".format(odds_id.total_bets_home))
 
 		elif bet_selection_type in away:
 			participant_type = 'away'
 			odds_id.total_bets_away.append(bet_amount)
-			print("total_bets_away: {}".format(odds_id.total_bets_away))
 
 		elif bet_selection_type in draw:
 			participant_type = 'draw'
 			odds_id.total_bets_draw.append(bet_amount)
-			print("total_bets_draw: {}".format(odds_id.total_bets_draw))
-
-		# print("grand_max_bet: {}".format(grand_max_bet))
-		# print("grand_payout: {}".format(grand_payout))
-		# print("max_bet: {}".format(max_bet))
-		# print("odds: {}".format(odds))
-		# print("new_odds: {}".format(new_odds))
-		# print("jump_point: {}".format(jump_point))
-		# print("bet_selection_type: {}".format(bet_selection_type))
-		# print("spread: {}".format(spread))
-		# print("jump_trigger: {}".format(jump_trigger))
-		# print("jump_maxbet: {}".format(jump_maxbet))
 
 		# after all the calculations, save the odds_id
 		odds_id.save()
+		return odds_id
 
 
 	def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
@@ -472,13 +442,6 @@ class Odds(ChangesMixin, models.Model):
 		h = new_odds1
 		b = float(spread) / 100
 		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-		# print("=================================")
-		# print("odds: {}".format(odds))
-		# print("odds: {}".format(obj.odds[bet_selection_type]))
-		# print("jump_point: {}".format((jump_point/100)))
-		# print("new_odds1: {}".format(new_odds1))
-		# print("new_odds2: {}".format(new_odds2))
-		# print("=================================")
 
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
