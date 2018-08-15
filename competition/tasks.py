@@ -31,3 +31,8 @@ class EventTask(Task):
 			# 	odds_event.status = 'resulting'
 			# 	odds_event.save()
 			# 	socket = odds_event.odds_socket
+
+class CompetitionTask(Task):
+
+	def run(self, *args, **kwargs):
+		print('asdadsasa')

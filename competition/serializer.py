@@ -216,7 +216,7 @@ class EventSerializer(serializers.ModelSerializer):
 		validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S')
 
 		audit = AuditLogs.esport_audit_logs(event.name, 'Create', 'Event', 'Event', validated_data)
-
+		
 		return event
 
 	def update(self, instance, validated_data):

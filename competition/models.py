@@ -130,26 +130,26 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-class EventQuerySet(models.query.QuerySet):	
-	# def filter(self, **kwargs):
-	# 	event = super().filter(**kwargs)
-	# 	ids = list(event.values_list('id', flat=True))
-	# 	EventTask.delay(ids)
-	# 	return super().filter(**kwargs)
+# class EventQuerySet(models.query.QuerySet):	
+# 	# def filter(self, **kwargs):
+# 	# 	event = super().filter(**kwargs)
+# 	# 	ids = list(event.values_list('id', flat=True))
+# 	# 	EventTask.delay(ids)
+# 	# 	return super().filter(**kwargs)
 
-	def get(self, **kwargs): 
-		event = super().get(**kwargs)
-		EventTask.delay([event.id])
-		return super().get(**kwargs)
+# 	def get(self, **kwargs): 
+# 		event = super().get(**kwargs)
+# 		EventTask.delay([event.id])
+# 		return super().get(**kwargs)
 
-	def all(self, **kwargs):
-		event = super().all(**kwargs)
-		ids = list(event.values_list('id', flat=True))
-		EventTask.delay(ids)
-		return super().all(**kwargs)
+# 	def all(self, **kwargs):
+# 		event = super().all(**kwargs)
+# 		ids = list(event.values_list('id', flat=True))
+# 		EventTask.delay(ids)
+# 		return super().all(**kwargs)
 
-class EventManager(models.Manager.from_queryset(EventQuerySet)):
-    pass
+# class EventManager(models.Manager.from_queryset(EventQuerySet)):
+#     pass
 
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
@@ -172,7 +172,7 @@ class Event(ChangesMixin, models.Model):
 	max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
-	objects = EventManager()
+	# objects = EventManager()
 
 	class Meta:
 		db_table = "event"
