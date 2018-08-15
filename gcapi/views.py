@@ -55,7 +55,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = EventSerializer
-    queryset = Event.objects.all().order_by('event_date')
+    queryset = Event.objects.filter(status=True, odds_event__status__in=["open","pause"]).order_by('event_date').distinct()
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
