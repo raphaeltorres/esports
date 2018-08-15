@@ -130,7 +130,7 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-# class EventQuerySet(models.query.QuerySet):	
+class EventQuerySet(models.query.QuerySet):	
 # 	def filter(self, **kwargs):
 # 		event = super().filter(**kwargs)
 # 		ids = list(event.values_list('id', flat=True))
