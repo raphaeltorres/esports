@@ -368,7 +368,7 @@ class Odds(ChangesMixin, models.Model):
 
 		# If allowed bet amount is smaller than max bet amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
-		    max_bet_amount = allowed_bet_amount​
+			max_bet_amount = allowed_bet_amount​
 
 		if not max_bet_amount:
 			return {'errors': 'Max bet amount not found. Please check the settings'}
