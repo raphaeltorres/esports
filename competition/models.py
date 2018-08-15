@@ -406,6 +406,7 @@ class Odds(ChangesMixin, models.Model):
 			jump_point = jump_maxbet
 
 		print("=================================")
+		print("max_bet_amount: {}".format(max_bet_amount))
 		print("jump_point: {}".format(jump_point))
 		print("=================================")
 
