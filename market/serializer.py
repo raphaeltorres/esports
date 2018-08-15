@@ -169,6 +169,8 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			except:
 				pass
 
+		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
+
 		market_data = {
 			'odds_id' : obj.id,
 			'market_option' : obj.market_option,
@@ -177,7 +179,8 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'lock_bets': obj.lock_bets,
 			'handicap' : False if not handicap else handicap,
 			'status' : obj.status,
-			'selection': obj.bet_type_selection,
+			# 'selection': obj.bet_type_selection
+			'selection' : [],
 			'market_type_name' : obj.market_type_name,
 			'market_type_short_name' : obj.market_type_short_name,
 			'handicap_from' : obj.handicap_from,
@@ -187,10 +190,9 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'base_spread' : obj.base_spread
 		}
 
-		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
-
 		for st in bet_selection_type:
 			selection_type_name = st.bet_selection_type_details.name.lower()
+			market_data['selection'].append(selection_type_name)
 
 			if selection_type_name in h:
 				total_bets = obj.total_bets_home
@@ -607,10 +609,6 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 		for row in bet_type.bet_selection_type.filter(selected=True):
 			odds_data[row.bet_selection_type_details.name.lower()] = float(0.00)
 
-		# event = validated_data.get('event')
-		# event.in_play_trigger = False
-		# event.save()
-
 		validated_data['game_market_name'] = validated_data.get('market_type_name')
 		validated_data['odds'] = odds_data
 		
@@ -622,51 +620,6 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 		audit = AuditLogs.esport_audit_logs(odds.id, 'Create', 'odds', 'odds', validated_data)
 
 		return odds
-
-class CalculationSerializer(serializers.Serializer):
-	odds = serializers.DecimalField(required=True, max_digits=5, decimal_places=3)
-	bet_amount = serializers.DecimalField(required=True, max_digits=5, decimal_places=2)
-	market_type_id = serializers.IntegerField(required=True)
-	market_profile_id = serializers.IntegerField(required=True)
-
-	def validate(self, data):
-		odds = data.get('odds')
-		bet_amt = data.get('bet_amount')
-		market_type_id = data.get('market_type_id')
-		market_profile_id = data.get('market_profile_id')
-
-		market_type = MarketType.objects.get(pk=market_type_id)
-		market_profile = MarketProfileSetting.objects.get(pk=market_profile_id)
-
-		markettype_shortname = market_type.short_name
-
-		if market_type.bet_type.category == 'WO':
-			spread = 'without_spread'
-		elif market_type.bet_type.category == 'WS':
-			spread = 'with_spread'
-
-		mtsp = market_profile.mtsp
-		mtsp_spread = mtsp.get(spread)
-
-		mtsp_settings = [row.get('mtsp') for row in mtsp_spread if row.get('market_type') == markettype_shortname][0]
-		
-		# without spread
-		wo_max_payout = mtsp_settings.get('max_payout')
-		wo_min_bet_multiplier = mtsp_settings.get('min_bet_multiplier')
-		wo_selection_trigger_payout_tier1 = mtsp_settings.get('selection_trigger_payout_tier1')
-		wo_selection_trigger_payout_tier2 = mtsp_settings.get('selection_trigger_payout_tier2')
-		wo_selection_trigger_payout_tier3 = mtsp_settings.get('selection_trigger_payout_tier3')
-		wo_selection_auto_odds_change_percent_tier1 = mtsp_settings.get('selection_auto_odds_change_percent_tier1')
-		wo_selection_auto_odds_change_percent_tier2 = mtsp_settings.get('selection_auto_odds_change_percent_tier2')
-		wo_selection_auto_odds_change_percent_tier3 = mtsp_settings.get('selection_auto_odds_change_percent_tier3')
-
-		if (bet_amt * odds) > wo_max_payout:
-			raise serializers.ValidationError({'detail': 'Adjust maximum bet amount'}) 
-
-		return data
-
-
-
 
 
 
