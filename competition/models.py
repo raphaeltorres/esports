@@ -355,6 +355,9 @@ class Odds(ChangesMixin, models.Model):
 			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
 		else:
 			max_bet_weightage = odds_id.bet_type.max_bet_weightage
+
+		if not max_bet_weightage:
+			return {'errors': 'Max Bet Weightage is not set.'}
 			
 		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
