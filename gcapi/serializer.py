@@ -119,7 +119,7 @@ class EventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
-		event_odds = obj.odds_event.all()
+		event_odds = obj.odds_event.filter(status__in=['open','pause'])
 		score = obj.scoreline
 		scoreline = score.split(':')
 
