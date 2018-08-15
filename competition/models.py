@@ -314,6 +314,8 @@ class Odds(ChangesMixin, models.Model):
 		
 		odds = requests.post(url, json=odds_data)
 		odds_push = requests.post(url, json=frontend)
+
+		print(odds_data)
 	
 		return odds.json()
 
