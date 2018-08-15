@@ -26,8 +26,8 @@ class EventTask(Task):
 
 	def run(self, ids, *args, **kwargs):
 		events = self._model('Event').objects.filter(id__in=ids)
-		GMT = Zone(8,False,'GMT')
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+		# GMT = Zone(8,False,'GMT')
+		now = datetime.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play_trigger=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
