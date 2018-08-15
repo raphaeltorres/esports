@@ -539,7 +539,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 		
 		validated_data['partner_account'] = instance.partner_account.id
-		validated_data['category'] = instance.category.id
+		validated_data['category'] = instance.category.id if instance.category else None
 
 		audit = AuditLogs.esport_audit_logs(instance.partner_account.name, 'Update', 'PartnerAccount', 'PartnerAccount', validated_data)
 		if instance.changes():

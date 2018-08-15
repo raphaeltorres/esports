@@ -81,6 +81,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     remarks = models.CharField(max_length=255, null=True, blank=True, help_text="Partners user member code.")
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     token = models.CharField(max_length=255, null=True, blank=True)
+    freeze = models.BooleanField(default=False)
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:

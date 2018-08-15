@@ -30,6 +30,7 @@ from report import views as report
 from transaction import views as transaction
 from gcapi import views as gcapi
 from cass import views as cass
+from spi import views as spi
 
 class OptionalSlashRouter(routers.DefaultRouter):
 
@@ -101,6 +102,9 @@ router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch
 router.register(r'game-client/v2/game-launch', gcapi.GameLaunchV2ViewSet,'game-launch2')
 
 router.register(r'spi/transfer-status', transaction.SPITransferStatusViewSet,'spi-transfer-status')
+router.register(r'spi/partner-account-freeze', spi.FreezePartnerAccountViewSet,'partner-account-freeze')
+router.register(r'spi/partner-account-logout', spi.LogoutPartnerAccountViewSet,'partner-account-logout')
+
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
 
 urlpatterns = [

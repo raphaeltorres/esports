@@ -261,3 +261,4 @@ class PartnerTokenViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = PartnerTokenSerializer
     queryset = PartnerToken.objects.all()
+
