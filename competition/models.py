@@ -426,14 +426,17 @@ class Odds(ChangesMixin, models.Model):
 		if bet_selection_type in home:
 			participant_type = 'home'
 			odds_id.total_bets_home.append(bet_amount)
+			print("total_bets_home: {}".format(odds_id.total_bets_home))
 
 		elif bet_selection_type in away:
 			participant_type = 'away'
 			odds_id.total_bets_away.append(bet_amount)
+			print("total_bets_away: {}".format(odds_id.total_bets_away))
 
 		elif bet_selection_type in draw:
 			participant_type = 'draw'
 			odds_id.total_bets_draw.append(bet_amount)
+			print("total_bets_draw: {}".format(odds_id.total_bets_draw))
 
 		# print("grand_max_bet: {}".format(grand_max_bet))
 		# print("grand_payout: {}".format(grand_payout))
