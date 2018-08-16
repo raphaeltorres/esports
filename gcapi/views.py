@@ -135,6 +135,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 if r.status_code == 200:
 
                     json_data = r.json()
+                    print(json_data)
 
                     if not json_data:
                         return Response({'errors' : 'Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
