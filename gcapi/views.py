@@ -131,7 +131,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 headers = {'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'}
                 
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
-                print(r)
+                print(r.status_code)
                 if r.status_code == 200:
 
                     json_data = r.json()
