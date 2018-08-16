@@ -8,7 +8,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
 from django.db.models import Q
-import re
+import re, collections
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -834,9 +834,12 @@ class OddsSerializer(serializers.ModelSerializer):
 		return instance
 
 	def to_representation(self, obj):
+		odds = obj.odds
+		sort_odds = collections.OrderedDict(reversed(sorted(odds.items(), key=lambda t: t[0]))) if obj.bet_type.short_name != 'OU' else collections.OrderedDict(sorted(odds.items(), key=lambda t: t[0]))
+		
 		odds_data =  {
 			"id": obj.id,
-			"odds" : {},
+			"odds" : sort_odds,
 			"event_id": obj.event.id,
 			"bet_type_id": obj.bet_type.id,
 			"handicap_from": obj.handicap_from,
@@ -857,9 +860,6 @@ class OddsSerializer(serializers.ModelSerializer):
 			'base_spread' : obj.base_spread,
 			'max_bet_weightage' : obj.max_bet_weightage
 		}
-
-		for i,j in enumerate(obj.odds):
-			odds_data['odds'].update({j : obj.odds[j] })
 
 		return odds_data
 

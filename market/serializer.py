@@ -44,7 +44,6 @@ class EventOddsSerializer(serializers.ModelSerializer):
 			'odds' : serializers.data
 		}
 
-
 class MarketStraightDetailSerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -179,8 +178,6 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'lock_bets': obj.lock_bets,
 			'handicap' : False if not handicap else handicap,
 			'status' : obj.status,
-			# 'selection': obj.bet_type_selection
-			'selection' : [],
 			'market_type_name' : obj.market_type_name,
 			'market_type_short_name' : obj.market_type_short_name,
 			'handicap_from' : obj.handicap_from,
@@ -190,9 +187,11 @@ class MarketOddSerializer(serializers.ModelSerializer):
 			'base_spread' : obj.base_spread
 		}
 
+		odds_selection = []
+
 		for st in bet_selection_type:
 			selection_type_name = st.bet_selection_type_details.name.lower()
-			market_data['selection'].append(selection_type_name)
+			odds_selection.append(selection_type_name)
 
 			if selection_type_name in h:
 				total_bets = obj.total_bets_home
@@ -220,6 +219,8 @@ class MarketOddSerializer(serializers.ModelSerializer):
 					'total_bets_draw': 0,
 					'number_bets_draw': 0
 			})
+
+		market_data.update({'selection' : reversed(sorted(odds_selection)) if obj.bet_type.short_name.lower() != 'ou' else sorted(odds_selection)})
 
 		return market_data
 
