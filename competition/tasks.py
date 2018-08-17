@@ -10,7 +10,8 @@ class EventTask(Task):
 		return apps.get_model('competition', model_name)
 
 	def run(self, ids, *args, **kwargs):
-		events = self._model('Event').objects.filter(id__in=ids)
+		# events = self._model('Event').objects.filter(id__in=ids)
+		events = self._model('Event').objects.all()
 		now = datetime.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play_trigger=False):
@@ -25,12 +26,11 @@ class EventTask(Task):
 
 		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
 			event_closed_date = res.event_closed_date.strftime("%Y%m%d%H%M%S")
-			res.odds_event.all().update(status='resulting')
-			
-			# for odds_event in res.odds_event.all():
-			# 	odds_event.status = 'resulting'
-			# 	odds_event.save()
-			# 	socket = odds_event.odds_socket
+			# res.odds_event.all().update(status='resulting')
+			for odds_event in res.odds_event.all():
+				odds_event.status = 'resulting'
+				odds_event.save()
+				socket = odds_event.odds_socket
 
 class CompetitionTask(Task):
 

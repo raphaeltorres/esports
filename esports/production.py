@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'bootstrap3',
     'bootstrap_admin',
     'django_cassandra_engine',
+    'django_celery_beat',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
