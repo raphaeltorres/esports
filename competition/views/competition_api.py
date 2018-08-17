@@ -10,6 +10,7 @@ from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from competition.models import *
 from ..serializer import *
@@ -138,6 +139,33 @@ class PlaceBetViewSet(viewsets.GenericViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a event.
+    """
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = EventSerializer
+    queryset = Event.objects.all().order_by('order_number')
+
+    def retrieve(self, request, pk):
+        response = {}
+        try:
+            event = Event.objects.get(pk=pk)
+            for row in event.odds_event.exclude(market_option='match'):
+                if sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0:
+                   row.status = 'resulting'
+                else:
+                    row.status = 'closed'
+                row.save()
+
+            event.odds_event.filter(market_option='match').update(status='resulting')
+            serializer = EventSerializer(event)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            return Response({'event' : 'Event not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 

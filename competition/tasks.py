@@ -4,6 +4,18 @@ from celery.registry import tasks
 from datetime import datetime,tzinfo,timedelta
 from django.apps import apps
 
+class Zone(tzinfo):
+    def __init__(self,offset,isdst,name):
+        self.offset = offset
+        self.isdst = isdst
+        self.name = name
+    def utcoffset(self, dt):
+        return timedelta(hours=self.offset) + self.dst(dt)
+    def dst(self, dt):
+            return timedelta(hours=1) if self.isdst else timedelta(0)
+    def tzname(self,dt):
+         return self.name
+
 class EventTask(Task):
 
 	def _model(self, model_name):
@@ -16,7 +28,6 @@ class EventTask(Task):
 
 		for row in events.filter(in_play_trigger=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-
 			if not row.in_play_trigger:
 				if (event_date < now):
 					in_play_status = 'pause' if row.in_play else 'closed'
@@ -32,6 +43,36 @@ class EventTask(Task):
 				odds_event.status = 'resulting'
 				odds_event.save()
 				socket = odds_event.odds_socket
+
+class EventResultTask(Task):
+
+	def _model(self, model_name):
+		return apps.get_model('competition', model_name)
+
+	def run(self, *args, **kwargs):
+		events = self._model('Event').objects.all()
+		GMT = Zone(8,False,'GMT')
+		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+
+		for row in events.filter(in_play=False):
+			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
+			if (event_date < now):
+				for odds in row.odds_event.exclude(market_option='match'):
+					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
+						odds.status = 'resulting'
+					else:
+						odds.status = 'closed'
+						odds.save()
+				row.odds_event.filter(market_option='match').update(status='resulting')
+
+		for row in events.filter(in_play=True, event_closed_date__lte=datetime.now(GMT)):
+			for odds in row.odds_event.exclude(market_option='match'):
+					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
+						odds.status = 'resulting'
+					else:
+						odds.status = 'closed'
+					odds.save()
+			row.odds_event.filter(market_option='match').update(status='resulting')
 
 class CompetitionTask(Task):
 
