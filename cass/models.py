@@ -80,7 +80,7 @@ class BetPlacement(Model):
             'currency' : 'RMB',
             'amount' : self.bet_amount,
             'reference_no' : self.id,
-            'odd' : Odds.objects.get(pk=self.odds_id)
+            # 'odd' : Odds.objects.get(pk=self.odds_id)
         })
 
 		balance = Balance.objects.create(**{
