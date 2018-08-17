@@ -10,6 +10,7 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
+import math
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -97,7 +98,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bet_amount = data.get('bet_amount', False)
 		odd = data.get('odds', False)
 		ip_address = data.get('ip_address', False)
-		bet_selection_type = data.get('bet_selection_type', False) 
+		bet_selection_type = data.get('bet_selection_type', False)
 
 		errors = {}
 
@@ -145,6 +146,13 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			errors.update({'odds': ['This field is required.'] })
 
 		if bet_amount:
+			# if odds: 
+			# 	max_bet = odds.event.max_bet
+			# 	max_payout = odds.event.max_payout
+			# 	euro_odds = math.floor((1+(1/abs(odd)))*100)/100 if odd < 0 else math.floor((1+odd)*100)/100
+			# 	allowed_max_bet_based_on_max_payout = max_payout / (euro_odds - 1)
+			# 	if allowed_max_bet_based_on_max_payout < max_bet:
+
 			if bet_amount < min_bet_requied.setting_value:
 				errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
 		else:
@@ -207,8 +215,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		market_rules = odds_data.apply_market_rules(bets)
 
-		# if 'errors' in market_rules:
-		# 	raise serializers.ValidationError(market_rules)
+		if isinstance(market_rules,dict):
+			if 'errors' in market_rules:
+				raise serializers.ValidationError(market_rules)
 		
 		bets.odds_id = validated_data.get('odds_id')
 		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None

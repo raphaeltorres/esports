@@ -364,10 +364,12 @@ class Odds(ChangesMixin, models.Model):
 		allowed_bet_amount = max_payout / (euro_odds-1)
 		print("max_bet_amount1: {}".format(max_bet_amount))
 		print("max_payout: {}".format(max_payout))
+		print("euro_odds: {}".format(euro_odds))
+		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
 
 		# If allowed bet amount is smaller than max bet amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
-			print("allowed_bet_amount: {}".format(allowed_bet_amount))
+			print("allowed_bet_amountasdf: {}".format(allowed_bet_amount))
 			max_bet_amount = allowed_bet_amount
 
 		if not max_bet_amount:
@@ -383,6 +385,7 @@ class Odds(ChangesMixin, models.Model):
 		trigger_times = int(bet_amount / jump_trigger)
 
 		if bet_amount >= max_bet_amount:
+			return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
 			print("trace1")
 			jump_point = jump_maxbet
 
@@ -405,10 +408,10 @@ class Odds(ChangesMixin, models.Model):
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
 
-		print("=================================")
-		print("max_bet_amount: {}".format(max_bet_amount))
-		print("jump_point: {}".format(jump_point))
-		print("=================================")
+		# print("=================================")
+		# print("max_bet_amount: {}".format(max_bet_amount))
+		# print("jump_point: {}".format(jump_point))
+		# print("=================================")
 
 		# new_odds = odds - (jump_point/100)
 		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
