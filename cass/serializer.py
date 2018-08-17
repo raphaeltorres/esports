@@ -206,9 +206,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			validated_data['country'] = bets.country
 
 		market_rules = odds_data.apply_market_rules(bets)
-		
-		if market_rules['errors']:
-			print(market_rules)
+		print(market_rules)
+		if market_rules['error']:
 			errors.update({'market_rules': 'asdasdsa' })
 			raise serializers.ValidationError(errors)
 
