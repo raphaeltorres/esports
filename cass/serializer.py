@@ -206,11 +206,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			validated_data['country'] = bets.country
 
 		market_rules = odds_data.apply_market_rules(bets)
-		print(market_rules)
-		if market_rules['error']:
-			errors.update({'market_rules': 'asdasdsa' })
-			raise serializers.ValidationError(errors)
 
+		if 'errors' in market_rules:
+			raise serializers.ValidationError(market_rules)
+		
 		bets.odds_id = validated_data.get('odds_id')
 		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
 		bets.handicap = handicap_odds
@@ -221,11 +220,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		validated_data['odd_data'] = market_rules
 		bets.deduct_wallet(partner_account_data, odds_data)
 
-
-		print(market_rules)
-
-		# if market_rules.odds[bets.bet_selection_type] != bets.odds:
-		# 	market_rules.odds_socket
+		if market_rules.odds[bets.bet_selection_type] != bets.odds:
+			market_rules.odds_socket
 
 		return validated_data
 
