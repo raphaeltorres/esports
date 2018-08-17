@@ -238,7 +238,7 @@ class Odds(ChangesMixin, models.Model):
 		self.bet_result_type = self.bet_type.result_type
 		self.bet_type_selection = [row.bet_selection_type_details.name.lower() for row in self.bet_type.bet_selection_type.filter(selected=True)]
 		# self.base_spread = self.bet_type.base_spread
-		self.max_bet_weightage = self.bet_type.max_bet_weightage
+		# self.max_bet_weightage = self.bet_type.max_bet_weightage
 		return self.save()
 
 	@property
