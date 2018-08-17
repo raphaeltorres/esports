@@ -66,7 +66,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
-			'num_markets' : obj.odds_event.all().count()
+			'num_markets' : obj.odds_event.filter(status='open').count()
 		}
 
 		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
