@@ -804,7 +804,8 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
 		instance.game_market_name = validated_data.get('game_market_name', instance.game_market_name)
 		instance.base_spread = validated_data.get('base_spread', instance.base_spread)
-
+		instance.max_bet_weightage = validated_data.get('max_bet_weightage', instance.max_bet_weightage)
+		
 		audit_data = {
 			'event' : instance.event.id,
 			'lock_bets' : instance.lock_bets,
