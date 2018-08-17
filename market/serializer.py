@@ -39,7 +39,6 @@ class EventOddsSerializer(serializers.ModelSerializer):
 			'participant_home' : obj.home_participant.name,
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
-			'live_stream' : obj.live_stream,
 			'scoreline' : obj.scoreline,
 			'num_markets' : odd_event.count(),
 			'odds' : serializers.data
@@ -129,7 +128,6 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 			'participant_home' : obj.home_participant.name,
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
-			'live_stream' : obj.live_stream,
 			'scoreline' : obj.scoreline,
 			'num_markets' : odd_event.count(),
 			'odds' : serializers.data
@@ -207,12 +205,12 @@ class MarketOddSerializer(serializers.ModelSerializer):
 				if selection_type_name in obj.odds:
 					market_data.update({
 						selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
-						'total_bets_{}'.format(selection_type_name): sum(total_bets),
+						'total_bets_{}'.format(selection_type_name): obj.millify(sum(total_bets)),
 						'number_bets_{}'.format(selection_type_name): len(total_bets)
 					})
 			except:
 				market_data.update({
-					'total_bets_draw' : sum(total_bets_draw),
+					'total_bets_draw' : obj.millify(sum(total_bets_draw)),
 					'total_bets_draw' : len(total_bets_draw)
 				})
 

@@ -288,7 +288,7 @@ class BetOddsSerializer(serializers.ModelSerializer):
 			odds_data.update({
 				rw : obj.odds[rw],
 				'number_bets_{}'.format(rw): len(total_bets),
-				'total_bets_{}'.format(rw): sum(total_bets)
+				'total_bets_{}'.format(rw): obj.millify(sum(total_bets))
 			})
 
 		return odds_data

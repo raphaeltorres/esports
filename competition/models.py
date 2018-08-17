@@ -225,6 +225,11 @@ class Odds(ChangesMixin, models.Model):
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
 
+	def millify(self,n):
+		n = float(n)
+		millnames = ['','K',' M','B','T']
+		millidx = max(0,min(len(millnames)-1,int(math.floor(0 if n == 0 else math.log10(abs(n))/3))))
+		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
 
 	@property
 	def odds_update(self):
@@ -291,7 +296,7 @@ class Odds(ChangesMixin, models.Model):
 			fe_data.update({
 				rw : self.odds[rw],
 				'number_bets_{}'.format(rw): len(total_bets),
-				'total_bets_{}'.format(rw): sum(total_bets)
+				'total_bets_{}'.format(rw): self.millify(sum(total_bets))
 			})
 
 		frontend = {
@@ -302,21 +307,10 @@ class Odds(ChangesMixin, models.Model):
 
 		for i,j in enumerate(self.odds):
 			odds_data['data'].update({j : self.odds[j] })
-			# if self.bet_type.category == 'WS':
-			# 	handicap_odds = self.odds[j]
-
-			# 	if handicap_odds < 0:
-			# 		odds_data['data'].update({j : round(1+(1/abs(self.odds[j])),2)})
-			# 	else:
-			# 		odds_data['data'].update({j : 1+self.odds[j]})
-			# else:
-			# 	odds_data['data'].update({j : self.odds[j] })
 		
 		odds = requests.post(url, json=odds_data)
 		odds_push = requests.post(url, json=frontend)
 
-		print(odds.json())
-	
 		return odds.json()
 
 
