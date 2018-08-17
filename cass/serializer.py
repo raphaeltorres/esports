@@ -84,7 +84,7 @@ min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').firs
 
 class PlaceBetSerializer(serializers.BaseSerializer):
 	partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
-	odd_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
+	# odd_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Odds.objects.all())
 	bet_amount = serializers.FloatField(required=True)
 	ip_address = serializers.IPAddressField(required=True)
 	status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
