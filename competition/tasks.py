@@ -27,7 +27,7 @@ class EventTask(Task):
 					row.in_play_trigger = True
 					row.save()
 
-		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=now).distinct():
+		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=datetime.now()).distinct():
 			for odds_event in res.odds_event.all():
 				odds_event.status = 'resulting'
 				odds_event.save()
