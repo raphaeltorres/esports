@@ -9,7 +9,7 @@ class EventTask(Task):
 	def _model(self, model_name):
 		return apps.get_model('competition', model_name)
 
-	def run(self, ids, *args, **kwargs):
+	def run(self, *args, **kwargs):
 		# events = self._model('Event').objects.filter(id__in=ids)
 		events = self._model('Event').objects.all()
 		now = datetime.now().strftime("%Y%m%d%H%M%S")
