@@ -216,8 +216,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		validated_data['odd_data'] = market_rules
 		bets.deduct_wallet(partner_account_data, odds_data)
 
-		if market_rules.odds[bets.bet_selection_type] != bets.odds:
-			market_rules.odds_socket
+
+		print(market_rules)
+
+		# if market_rules.odds[bets.bet_selection_type] != bets.odds:
+		# 	market_rules.odds_socket
 
 		return validated_data
 
