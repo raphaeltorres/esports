@@ -20,7 +20,7 @@ class EventTask(Task):
 			if not row.in_play_trigger:
 				if (event_date < now):
 					in_play_status = 'pause' if row.in_play else 'closed'
-					for odds_event in res.odds_event.all():
+					for odds_event in row.odds_event.all():
 						odds_event.status = in_play_status
 						odds_event.save()
 						socket = odds_event.odds_socket
