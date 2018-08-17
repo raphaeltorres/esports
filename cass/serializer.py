@@ -206,7 +206,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			validated_data['country'] = bets.country
 
 		market_rules = odds_data.apply_market_rules(bets)
-
+		print(market_rules)
+		
 		if 'errors' in market_rules:
 			raise serializers.ValidationError(market_rules)
 		
@@ -219,7 +220,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		validated_data['bets'] = bets
 		validated_data['odd_data'] = market_rules
 		bets.deduct_wallet(partner_account_data, odds_data)
-		
+
 		return validated_data
 
 	def to_representation(self, obj):
