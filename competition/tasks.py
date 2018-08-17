@@ -24,6 +24,8 @@ class EventTask(Task):
 						odds_event.status = in_play_status
 						odds_event.save()
 						socket = odds_event.odds_socket
+					row.in_play_trigger = True
+					row.save()
 
 		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=now).distinct():
 			for odds_event in res.odds_event.all():
