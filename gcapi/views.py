@@ -128,12 +128,10 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                     'callback' : str(partner.callback)
                 }
 
-                headers = {
-                    'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'
-                }
+                headers = {'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'}
                 
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
-                
+
                 if r.status_code == 200:
 
                     json_data = r.json()
@@ -151,8 +149,9 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
                     return Response({'token' : token}, status=status.HTTP_200_OK)
-
-                return Response(response, status=status.HTTP_200_OK)
+                elif r.status_code == 500:
+                    return Response({'errors' : 'Problem with the operators callback.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response({'errors' : 'Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
             except ObjectDoesNotExist:
                 response = {'errors' : 'Token is invalid.'}
                 return Response(response, status=status.HTTP_400_BAD_REQUEST)

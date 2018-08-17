@@ -120,6 +120,9 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
 
         if member:
             obj, created = PartnerAccount.objects.get_or_create(partner_account=request.user,member_code=member)
+
+            if obj.freeze:
+                return Response({'errors' : {'member' : ['Account is freezed. Withdraw is not allowed.']}}, status=status.HTTP_403_FORBIDDEN)
             if created:
                 partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                 token = partner_token.token

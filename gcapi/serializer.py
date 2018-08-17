@@ -90,6 +90,7 @@ class LiveEventSerializer(serializers.ModelSerializer):
 			'competition_name' : obj.competition.name,
 			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'stream_url' : obj.competition.live_stream,
+			'live_stream' : obj.live_stream,
 			'event_id' : obj.id,
 			'event_date' : obj.event_date,
 			'event_closed_date' : obj.event_closed_date,
