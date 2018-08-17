@@ -27,8 +27,7 @@ class EventTask(Task):
 
 		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
 			event_closed_date = res.event_closed_date.strftime("%Y%m%d%H%M%S")
-			if (event_closed_date > now):
-				# res.odds_event.all().update(status='resulting')
+			if (event_closed_date < now):
 				for odds_event in res.odds_event.all():
 					odds_event.status = 'resulting'
 					odds_event.save()
