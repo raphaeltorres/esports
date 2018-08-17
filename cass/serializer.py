@@ -122,7 +122,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if odds_id:
 			try:
 				odds = Odds.objects.get(pk=odds_id)
-				print(odds)
 				data['odds_data'] = odds
 
 				if odds.status == 'new' or odds.status == 'pause':
@@ -208,9 +207,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		market_rules = odds_data.apply_market_rules(bets)
 
-		print(market_rules)
-		# if 'errors' in market_rules:
-		# 	raise serializers.ValidationError(market_rules)
+		if 'errors' in market_rules:
+			raise serializers.ValidationError(market_rules)
 		
 		bets.odds_id = validated_data.get('odds_id')
 		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
