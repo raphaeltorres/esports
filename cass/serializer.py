@@ -1,6 +1,7 @@
 from django.db.models.functions import Lower
 from rest_framework import serializers
 from competition.models import Odds
+from game.models import GameSettings
 from partner.models import PartnerAccount
 from bet.models import BetSelectionTypeDetail
 from cass.models import BetPlacement
@@ -37,6 +38,7 @@ class BetsSerializer(serializers.BaseSerializer):
 
 		if instance.status == 'confirmed':
 			instance.status = validated_data.get('status', instance.status)
+			instance.return_balance
 
 		if errors:
 			raise serializers.ValidationError({'errors' : errors})
@@ -77,6 +79,8 @@ class BetsSerializer(serializers.BaseSerializer):
 			'settlement_date_created' : str(obj['settlement_date_created']),
 			'date_created' : obj['date_created']
 		}
+
+min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
 
 class PlaceBetSerializer(serializers.BaseSerializer):
 	partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
@@ -140,7 +144,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if not odd:
 			errors.update({'odds': ['This field is required.'] })
 
-		if not bet_amount:
+		if bet_amount:
+			if bet_amount < min_bet_requied.setting_value:
+				errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
+		else:
 			errors.update({'bet_amount': ['This field is required.'] })
 
 		if not bet_selection_type:

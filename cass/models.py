@@ -3,6 +3,8 @@ from cassandra.util import uuid_from_time, datetime_from_uuid1
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from transaction.models import *
+from partner.models import PartnerAccount
+from competition.models import Odds
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -65,6 +67,30 @@ class BetPlacement(Model):
 		potential_winning = math.floor(float(self.bet_amount) * float(self.other_odds))*100/100
 
 		return potential_winning
+
+	@property
+	def return_balance(self):
+		partner_account = PartnerAccount.objects.get(pk=self.partner_account)
+
+		transaction = Transaction.objects.create(**{
+			'operator_id' : partner_account.partner_account.id,
+			'member' : partner_account,
+			'transaction_type' : 'cancel',
+			'description' : 'Cancel Bet',
+            'currency' : 'RMB',
+            'amount' : self.bet_amount,
+            'reference_no' : self.id,
+            'odd' : Odds.objects.get(pk=self.odds_id)
+        })
+
+		balance = Balance.objects.create(**{
+			"transaction_id": transaction,
+			"member": partner_account,
+        	"operator_id": partner_account.partner_account.id,
+        	"currency": 'RMB',
+        	"balance": self.bet_amount})
+
+		print('return cancelled bets')
 
 	def deduct_wallet(self, partner_account, odds):
 		transaction = Transaction.objects.create(**{

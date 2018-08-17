@@ -13,9 +13,9 @@ TRANSACTION_TYPE_OPTION = (
     ('withdraw', 'withdraw'),
     ('deposit', 'deposit'),
     ('bet', 'bet'),
+    ('cancel','cancel'),
     ('win', 'win')
 )
-
 
 class Transaction(models.Model):
 	transaction_id = models.AutoField(primary_key=True)
