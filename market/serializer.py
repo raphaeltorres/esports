@@ -136,38 +136,38 @@ class MarketOddSerializer(serializers.ModelSerializer):
 
 		odds_selection = []
 
-		for st in bet_selection_type:
-			selection_type_name = st.bet_selection_type_details.name.lower()
-			odds_selection.append(selection_type_name)
+		# for st in bet_selection_type:
+		# 	selection_type_name = st.bet_selection_type_details.name.lower()
+		# 	odds_selection.append(selection_type_name)
 
-			if selection_type_name in h:
-				total_bets = obj.total_bets_home
+		# 	if selection_type_name in h:
+		# 		total_bets = obj.total_bets_home
 
-			if selection_type_name in a:
-				total_bets = obj.total_bets_away
+		# 	if selection_type_name in a:
+		# 		total_bets = obj.total_bets_away
 			
-			if selection_type_name in d:
-				total_bets_draw = obj.total_bets_draw
-			try:
-				if selection_type_name in obj.odds:
-					market_data.update({
-						selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
-						'total_bets_{}'.format(selection_type_name): obj.millify(sum(total_bets)),
-						'number_bets_{}'.format(selection_type_name): len(total_bets)
-					})
-			except:
-				market_data.update({
-					'total_bets_draw' : obj.millify(sum(total_bets_draw)),
-					'total_bets_draw' : len(total_bets_draw)
-				})
+		# 	if selection_type_name in d:
+		# 		total_bets_draw = obj.total_bets_draw
+		# 	try:
+		# 		if selection_type_name in obj.odds:
+		# 			market_data.update({
+		# 				selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
+		# 				'total_bets_{}'.format(selection_type_name): obj.millify(sum(total_bets)),
+		# 				'number_bets_{}'.format(selection_type_name): len(total_bets)
+		# 			})
+		# 	except:
+		# 		market_data.update({
+		# 			'total_bets_draw' : obj.millify(sum(total_bets_draw)),
+		# 			'total_bets_draw' : len(total_bets_draw)
+		# 		})
 
-			if selection_type_name == 'home':
-				market_data.update({
-					'total_bets_draw': 0,
-					'number_bets_draw': 0
-			})
+		# 	if selection_type_name == 'home':
+		# 		market_data.update({
+		# 			'total_bets_draw': 0,
+		# 			'number_bets_draw': 0
+		# 	})
 
-		market_data.update({'selection' : reversed(sorted(odds_selection)) if obj.bet_type.short_name.lower() != 'ou' else sorted(odds_selection)})
+		# market_data.update({'selection' : reversed(sorted(odds_selection)) if obj.bet_type.short_name.lower() != 'ou' else sorted(odds_selection)})
 
 		return market_data
 
