@@ -8,6 +8,8 @@ from role.models import *
 from django.dispatch import receiver
 from django.utils import timezone
 from datetime import datetime,tzinfo,timedelta
+from django.db import connection
+from bet.models import BetType
 from .tasks import *
 
 TEAM_PLAYER_OPTIONS = (
@@ -130,27 +132,6 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-# class EventQuerySet(models.query.QuerySet):	
-# 	# def filter(self, **kwargs):
-# 	# 	event = super().filter(**kwargs)
-# 	# 	ids = list(event.values_list('id', flat=True))
-# 	# 	EventTask.delay(ids)
-# 	# 	return super().filter(**kwargs)
-
-# 	def get(self, **kwargs): 
-# 		event = super().get(**kwargs)
-# 		EventTask.delay([event.id])
-# 		return super().get(**kwargs)
-
-# 	def all(self, **kwargs):
-# 		event = super().all(**kwargs)
-# 		ids = list(event.values_list('id', flat=True))
-# 		EventTask.delay(ids)
-# 		return super().all(**kwargs)
-
-# class EventManager(models.Manager.from_queryset(EventQuerySet)):
-#     pass
-
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
@@ -172,7 +153,6 @@ class Event(ChangesMixin, models.Model):
 	max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
-	# objects = EventManager()
 
 	class Meta:
 		db_table = "event"
@@ -181,6 +161,109 @@ class Event(ChangesMixin, models.Model):
 
 	def __str__(self):
 		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
+
+	def frange(self, x, y, jump):
+		while x < y:
+			yield x
+			x += jump
+
+	def millify(self,n):
+		n = float(n)
+		millnames = ['','K',' M','B','T']
+		millidx = max(0,min(len(millnames)-1,int(math.floor(0 if n == 0 else math.log10(abs(n))/3))))
+		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
+
+	def event_odds(self, market_option=[]):
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
+
+		cursor = connection.cursor()
+		cursor.execute("SELECT * FROM competition_odds where event_id={} and market_option IN ('{}')".format(self.id, "','".join(market_option)))
+		desc = cursor.description
+		odds_data = []
+		
+		for row in cursor.fetchall():
+			raw = dict(zip([col[0] for col in desc], row))
+			
+			bet = BetType.objects.get(pk=raw.get('bet_type_id'))
+			bet_selection_type = bet.bet_selection_type.filter(selected=True)
+
+			handicap = False
+			interval = raw.get('interval')
+			handicap_from = raw.get('handicap_from')
+			handicap_to = raw.get('handicap_to')
+
+			if interval !='NA' and (handicap_from != 0 and handicap_to != 0):
+
+				try:
+					hf = float(handicap_from)
+					ht = float(handicap_to)
+					interval = float(interval)
+
+					handcap = list(self.frange(hf, ht, interval))
+					if handcap[-1] < ht:
+						handcap.append(ht)
+
+					handicap = [x for x in handcap if not x.is_integer()]
+				except:
+					pass
+
+			market_data = {
+				'odds_id' : raw.get('id'),
+				'market_option' : raw.get('market_option'),
+				'game_market_name' : raw.get('game_market_name') if raw.get('game_market_name') else raw.get('market_type_name'),
+				'market_name' : raw.get('market_type_name'),
+				'status' : raw.get('status'),
+				'lock_bets':raw.get('lock_bets'),
+				'market_type_name' : raw.get('market_type_name'),
+				'market_type_short_name' : raw.get('market_type_short_name'),
+				'handicap_from' : raw.get('handicap_from'),
+				'handicap_to' : raw.get('handicap_to'),
+				'handicap_value' : raw.get('handicap'),
+				'interval' : raw.get('interval'),
+				'base_spread' : raw.get('base_spread'),
+				'handicap' : False if not handicap else handicap
+			}
+
+			odds_selection = []
+
+			for st in bet_selection_type:
+				selection_type_name = st.bet_selection_type_details.name.lower()
+				odds_selection.append(selection_type_name)
+
+				if selection_type_name in h:
+					total_bets = json.loads(raw.get('total_bets_home'))
+
+				if selection_type_name in a:
+					total_bets = json.loads(raw.get('total_bets_away'))
+
+				if selection_type_name in d:
+					total_bets_draw = json.loads(raw.get('total_bets_draw'))
+
+				try:
+					odds = json.loads(raw.get('odds'))
+					if selection_type_name in odds:
+						market_data.update({
+							selection_type_name : "%.2f" % round(odds[selection_type_name], 2),
+							'total_bets_{}'.format(selection_type_name): self.millify(sum(total_bets)),
+							'number_bets_{}'.format(selection_type_name): len(total_bets)
+						})
+				except:
+					market_data.update({
+						'total_bets_draw' : self.millify(sum(total_bets_draw)),
+						'total_bets_draw' : len(total_bets_draw)
+					})
+
+				if selection_type_name == 'home':
+					market_data.update({
+						'total_bets_draw': 0,
+						'number_bets_draw': 0
+				})
+			market_data.update({'selection' : reversed(sorted(odds_selection)) if bet.short_name.lower() != 'ou' else sorted(odds_selection)})
+			odds_data.append(market_data)
+
+		return odds_data
 
 class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
@@ -476,6 +559,20 @@ class Odds(ChangesMixin, models.Model):
 
 	def convert_to_float_3f(self, value):
 		return float(math.floor(value* 10 ** 3) / 10 ** 3)
+
+@receiver(models.signals.post_save, sender=BetType)
+def bet_odds_update(sender, instance, created, *args, **kwargs):
+	if not created:
+		odds = Odds.objects.filter(bet_type=instance)
+		bet_selection_type =  instance.bet_selection_type.filter(selected=True)
+	
+		odds.update(
+			bet_type_name=instance.short_name,
+			bet_category=instance.category,
+			bet_result_type=instance.result_type,
+			bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
+			# base_spread=instance.base_spread,
+			max_bet_weightage=instance.max_bet_weightage)
 
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):

@@ -51,8 +51,7 @@ class EventResultTask(Task):
 
 	def run(self, *args, **kwargs):
 		events = self._model('Event').objects.all()
-		GMT = Zone(8,False,'GMT')
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
+		now = datetime.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
@@ -69,7 +68,7 @@ class EventResultTask(Task):
 					res.save()
 
 
-		for row in events.filter(in_play=True, event_closed_date__lte=datetime.now(GMT)):
+		for row in events.filter(in_play=True, event_closed_date__lte=datetime.now()):
 			for odds in row.odds_event.exclude(market_option='match'):
 					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
 						odds.status = 'resulting'
