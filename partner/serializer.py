@@ -193,6 +193,28 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							else:
 								bt.result = 'loss'
 
+					if bt.result == 'win':
+						partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
+
+						transaction = Transaction.objects.create(**{
+							'operator_id' : partner_account.partner_account.id,
+							'member' : partner_account,
+							'transaction_type' : 'win',
+							'description' : 'Winnings',
+							'currency' : 'RMB',
+							'amount' : bt.winnings,
+							'reference_no' : bt.id,
+							'odd' : Odds.objects.get(pk=bt.odds_id)
+						})
+						
+						balance = Balance.objects.create(**{
+							"transaction_id": transaction,
+							"member": partner_account,
+							"operator_id": partner_account.partner_account.id,
+							"currency": 'RMB',
+							"balance": bt.winnings
+						})
+
 					bt.status = 'settled'
 					bt.settlement_date_created = datetime.now()
 					bt.save()
@@ -216,7 +238,21 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 			for row in odds:
 				bets = BetPlacement.objects.filter(odds_id=row.id, status='settled').allow_filtering()
+
 				for rw in bets:
+					try:
+						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type='win')
+						balance = transaction.balance_transaction.balance
+
+						transaction.description = 'Unsettle winnings'
+						transaction.transaction_type = 'unsettle'
+						transaction.amount = 0
+						transaction.balance_transaction.balance = 0
+						transaction.balance_transaction.save()
+						transaction.save()
+					except ObjectDoesNotExist:
+						pass
+					
 					rw.status = 'confirmed'
 					rw.result = None
 					rw.settlement_date_created = None

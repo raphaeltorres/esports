@@ -106,7 +106,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     queryset = Transaction.objects.all().order_by('-date_created')
 
     def list(self, request):
-        transactions = Transaction.objects.filter(member=request.user.id).order_by('-date_created')
+        transactions = Transaction.objects.filter(member=request.user.id).exclude(transaction_type='unsettle').order_by('-date_created')
         serializer = GCTransactionSerializer(transactions, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
