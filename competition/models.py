@@ -407,6 +407,7 @@ class Odds(ChangesMixin, models.Model):
 
 		if bet_amount == max_bet:
 			print("trace5")
+			print("max_bet: {}".format(max_bet))
 			jump_point = jump_maxbet
 
 		# print("=================================")
