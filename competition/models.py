@@ -362,7 +362,8 @@ class Odds(ChangesMixin, models.Model):
 		# Calculate based on max payout, what is the max allowed bet amount
 		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
 		allowed_bet_amount = max_payout / (euro_odds-1)
-		print("max_bet_amount1: {}".format(max_bet_amount))
+		print("max_bet_amount: {}".format(max_bet_amount))
+		print("max_bet_weightage: {}".format(max_bet_weightage))
 		print("max_payout: {}".format(max_payout))
 		print("euro_odds: {}".format(euro_odds))
 		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
