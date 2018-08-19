@@ -176,7 +176,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		odds_data = []
 
 		for row in odd_event:
-			odds_data.update({
+			odds_data.append({
 				'odds_id' : row.id,
 				'market_option' : row.market_option,
 				'game_market_name' : row.game_market_name if row.game_market_name else row.market_type_name,
