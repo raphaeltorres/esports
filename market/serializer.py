@@ -16,13 +16,8 @@ class EventOddsSerializer(serializers.ModelSerializer):
 		fields = ('id', )
 
 	def to_representation(self, obj):
-
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-		num_maps = obj.competition.game_profile.num_maps
-
-		odd_event = obj.odds_event.all().exclude(market_option='match')
-
-		serializers = MarketOddSerializer(odd_event, many=True)
+		serializers = MarketOddSerializer(obj.odds_event.exclude(market_option='match'), many=True)
 
 		return {
 			'event_id' : obj.id,
@@ -34,8 +29,6 @@ class EventOddsSerializer(serializers.ModelSerializer):
 			'game_type_name' : obj.competition.game_type.name,
 			'market_profile' : None,
 			'market_profile_id' : None,
-			# 'market_profile' : obj.competition.market_profile.name,
-			# 'market_profile_id' : obj.competition.market_profile.id,
 			'participant_home' : obj.home_participant.name,
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
@@ -58,7 +51,6 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		odd_event = obj.odds_event.all()
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-		num_maps = obj.competition.game_profile.num_maps
 
 		serializers = MarketOddSerializer(odd_event, many=True)
 
@@ -79,194 +71,128 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 			'num_markets' : odd_event.count(),
 			'odds' : serializers.data
 		}
-		
+
 class MarketOddSerializer(serializers.ModelSerializer):
-    
-    class Meta:
-        model = Odds
-        fields = ('id', )
+	
+	class Meta:
+		model = Odds
+		fields = ('id', )
 
-    def frange(self, x, y, jump):
-        while x < y:
-            yield x
-            x += jump
+	def frange(self, x, y, jump):
+		while x < y:
+			yield x
+			x += jump
 
-    def to_representation(self, obj):
-        h = ['home', 'odd', 'over', 'yes']
-        a = ['away', 'even', 'under', 'no']
-        d = ['draw']
-        
+	def to_representation(self, obj):
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
+		
+		handicap = False
 
-        market_data = {
-            'odds_id' : obj.id,
-            'market_option' : obj.market_option,
-            'game_market_name' : obj.game_market_name if obj.game_market_name else obj.market_type_name,
-            'market_name' : obj.market_type_name,
-            'lock_bets': obj.lock_bets,
-            'status' : obj.status,
-            'market_type_name' : obj.market_type_name,
-            'market_type_short_name' : obj.market_type_short_name,
-            'handicap_from' : obj.handicap_from,
-            'handicap_to' : obj.handicap_to,
-            'interval' : obj.interval,
-            'base_spread' : obj.base_spread
-        }
+		if obj.interval !='NA' and (obj.handicap_from != 0 and obj.handicap_to != 0):
+			handicap_from = obj.handicap_from
+			handicap_to = obj.handicap_to
 
-        return market_data
+			try:
+				hf = float(handicap_from)
+				ht = float(handicap_to)
+				interval = float(obj.interval)
+
+				handcap = list(self.frange(hf, ht, interval))
+				if handcap[-1] < ht:
+					handcap.append(ht)
+
+				handicap = [x for x in handcap if not x.is_integer()]
+			except:
+				pass
+
+		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
+
+		market_data = {
+			'odds_id' : obj.id,
+			'market_option' : obj.market_option,
+			'game_market_name' : obj.game_market_name if obj.game_market_name else obj.market_type_name,
+			'market_name' : obj.market_type_name,
+			'lock_bets': obj.lock_bets,
+			'handicap' : False if not handicap else handicap,
+			'status' : obj.status,
+			'market_type_name' : obj.market_type_name,
+			'market_type_short_name' : obj.market_type_short_name,
+			'handicap_from' : obj.handicap_from,
+			'handicap_to' : obj.handicap_to,
+			'handicap_value' : obj.handicap,
+			'interval' : obj.interval,
+			'base_spread' : obj.base_spread
+		}
+
+		odds_selection = []
+
+		for st in bet_selection_type:
+			selection_type_name = st.bet_selection_type_details.name.lower()
+			odds_selection.append(selection_type_name)
+
+			if selection_type_name in h:
+				total_bets = obj.total_bets_home
+
+			if selection_type_name in a:
+				total_bets = obj.total_bets_away
+			
+			if selection_type_name in d:
+				total_bets_draw = obj.total_bets_draw
+			try:
+				if selection_type_name in obj.odds:
+					market_data.update({
+						selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
+						'total_bets_{}'.format(selection_type_name): obj.millify(sum(total_bets)),
+						'number_bets_{}'.format(selection_type_name): len(total_bets)
+					})
+			except:
+				market_data.update({
+					'total_bets_draw' : obj.millify(sum(total_bets_draw)),
+					'total_bets_draw' : len(total_bets_draw)
+				})
+
+			if selection_type_name == 'home':
+				market_data.update({
+					'total_bets_draw': 0,
+					'number_bets_draw': 0
+			})
+
+		market_data.update({'selection' : reversed(sorted(odds_selection)) if obj.bet_type.short_name.lower() != 'ou' else sorted(odds_selection)})
+
+		return market_data
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
-    class Meta:
-        model = Event
-        fields = ('id', )
+	class Meta:
+		model = Event
+		fields = ('id', )
 
-    def to_representation(self, obj):
-        odd_event = obj.odds_event.filter(market_option='match')
-        game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-        num_maps = obj.competition.game_profile.num_maps
+	def to_representation(self, obj):
+		odd_event = obj.odds_event.filter(market_option='match')
+		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
+		num_maps = obj.competition.game_profile.num_maps
 
-        serializers = MarketOddSerializer(odd_event, many=True)
+		serializers = MarketOddSerializer(odd_event, many=True)
 
-        return {
-            'event_id' : obj.id,
-            'event_name' : obj.name,
-            'event_date' : obj.event_date,
-            'scoreline' : obj.scoreline,
-            'competition_id' : obj.competition.id,
-            'competition' : obj.competition.name,
-            'game_type_id' : obj.competition.game_type.id,
-            'game_type_name' : obj.competition.game_type.name,
-            'market_profile' : None,
-            'market_profile_id' : None,
-            'participant_home' : obj.home_participant.name,
-            'participant_away' : obj.away_participant.name,
-            'stream_url' : obj.competition.live_stream,
-            'num_markets' : odd_event.count(),
-            'odds' : serializers.data
-        }
-
-# class MarketOddSerializer(serializers.ModelSerializer):
-	
-# 	class Meta:
-# 		model = Odds
-# 		fields = ('id', )
-
-# 	def frange(self, x, y, jump):
-# 		while x < y:
-# 			yield x
-# 			x += jump
-
-# 	def to_representation(self, obj):
-# 		h = ['home', 'odd', 'over', 'yes']
-# 		a = ['away', 'even', 'under', 'no']
-# 		d = ['draw']
-		
-# 		handicap = False
-
-# 		if obj.bet_type.allow_handicap and (obj.handicap_from != 0 and obj.handicap_to != 0):
-# 			handicap_from = obj.handicap_from
-# 			handicap_to = obj.handicap_to
-
-# 			try:
-# 				hf = float(handicap_from)
-# 				ht = float(handicap_to)
-# 				interval = float(obj.interval)
-
-# 				handcap = list(self.frange(hf, ht, interval))
-# 				if handcap[-1] < ht:
-# 					handcap.append(ht)
-
-# 				handicap = [x for x in handcap if not x.is_integer()]
-# 			except:
-# 				pass
-
-# 		bet_selection_type = obj.bet_type.bet_selection_type.filter(selected=True)
-
-# 		market_data = {
-# 			'odds_id' : obj.id,
-# 			'market_option' : obj.market_option,
-# 			'game_market_name' : obj.game_market_name if obj.game_market_name else obj.market_type_name,
-# 			'market_name' : obj.market_type_name,
-# 			'lock_bets': obj.lock_bets,
-# 			'handicap' : False if not handicap else handicap,
-# 			'status' : obj.status,
-# 			'market_type_name' : obj.market_type_name,
-# 			'market_type_short_name' : obj.market_type_short_name,
-# 			'handicap_from' : obj.handicap_from,
-# 			'handicap_to' : obj.handicap_to,
-# 			'handicap_value' : obj.handicap,
-# 			'interval' : obj.interval,
-# 			'base_spread' : obj.base_spread
-# 		}
-
-# 		odds_selection = []
-
-# 		# for st in bet_selection_type:
-# 		# 	selection_type_name = st.bet_selection_type_details.name.lower()
-# 		# 	odds_selection.append(selection_type_name)
-
-# 		# 	if selection_type_name in h:
-# 		# 		total_bets = obj.total_bets_home
-
-# 		# 	if selection_type_name in a:
-# 		# 		total_bets = obj.total_bets_away
-			
-# 		# 	if selection_type_name in d:
-# 		# 		total_bets_draw = obj.total_bets_draw
-# 		# 	try:
-# 		# 		if selection_type_name in obj.odds:
-# 		# 			market_data.update({
-# 		# 				selection_type_name : "%.2f" % round(obj.odds[selection_type_name], 2),
-# 		# 				'total_bets_{}'.format(selection_type_name): obj.millify(sum(total_bets)),
-# 		# 				'number_bets_{}'.format(selection_type_name): len(total_bets)
-# 		# 			})
-# 		# 	except:
-# 		# 		market_data.update({
-# 		# 			'total_bets_draw' : obj.millify(sum(total_bets_draw)),
-# 		# 			'total_bets_draw' : len(total_bets_draw)
-# 		# 		})
-
-# 		# 	if selection_type_name == 'home':
-# 		# 		market_data.update({
-# 		# 			'total_bets_draw': 0,
-# 		# 			'number_bets_draw': 0
-# 		# 	})
-
-# 		# market_data.update({'selection' : reversed(sorted(odds_selection)) if obj.bet_type.short_name.lower() != 'ou' else sorted(odds_selection)})
-
-# 		return market_data
-
-# class MarketStraightSerializer(serializers.ModelSerializer):
-
-# 	class Meta:
-# 		model = Event
-# 		fields = ('id', )
-
-# 	def to_representation(self, obj):
-# 		# odd_event = obj.odds_event.filter(market_option='match')
-# 		odd_event = Odds.objects.filter()
-# 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-# 		num_maps = obj.competition.game_profile.num_maps
-
-# 		serializers = MarketOddSerializer(odd_event, many=True)
-
-# 		return {
-# 			'event_id' : obj.id,
-# 			'event_name' : obj.name,
-# 			'event_date' : obj.event_date,
-# 			'scoreline' : obj.scoreline,
-# 			'competition_id' : obj.competition.id,
-# 			'competition' : obj.competition.name,
-# 			'game_type_id' : obj.competition.game_type.id,
-# 			'game_type_name' : obj.competition.game_type.name,
-# 			'market_profile' : None,
-# 			'market_profile_id' : None,
-# 			'participant_home' : obj.home_participant.name,
-# 			'participant_away' : obj.away_participant.name,
-# 			'stream_url' : obj.competition.live_stream,
-# 			'num_markets' : odd_event.count(),
-# 			'odds' : serializers.data
-# 		}
+		return {
+			'event_id' : obj.id,
+			'event_name' : obj.name,
+			'event_date' : obj.event_date,
+			'scoreline' : obj.scoreline,
+			'competition_id' : obj.competition.id,
+			'competition' : obj.competition.name,
+			'game_type_id' : obj.competition.game_type.id,
+			'game_type_name' : obj.competition.game_type.name,
+			'market_profile' : None,
+			'market_profile_id' : None,
+			'participant_home' : obj.home_participant.name,
+			'participant_away' : obj.away_participant.name,
+			'stream_url' : obj.competition.live_stream,
+			'num_markets' : odd_event.count(),
+			'odds' : serializers.data
+		}
 
 class MarketTypeSerializer(serializers.ModelSerializer):
 	
