@@ -239,7 +239,7 @@ class Event(ChangesMixin, models.Model):
 					total_bets = json.loads(raw.get('total_bets_away'))
 
 				if selection_type_name in d:
-					total_bets_draw = json.loads(raw.get('total_bets_draw'))
+					total_bets = json.loads(raw.get('total_bets_draw'))
 
 				try:
 					odds = json.loads(raw.get('odds'))
@@ -251,8 +251,8 @@ class Event(ChangesMixin, models.Model):
 						})
 				except:
 					market_data.update({
-						'total_bets_draw' : self.millify(sum(total_bets_draw)),
-						'total_bets_draw' : len(total_bets_draw)
+						'total_bets_draw' : self.millify(sum(total_bets)),
+						'total_bets_draw' : len(total_bets)
 					})
 
 				if selection_type_name == 'home':

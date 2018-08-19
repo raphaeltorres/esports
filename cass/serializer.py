@@ -40,6 +40,31 @@ class BetsSerializer(serializers.BaseSerializer):
 		if instance.status == 'confirmed':
 			instance.status = validated_data.get('status', instance.status)
 			instance.return_balance
+			odds = Odds.objects.get(pk=instance.odds_id)
+			h = ['home', 'odd', 'over', 'yes']
+			a = ['away', 'even', 'under', 'no']
+			d = ['draw']
+			
+			if instance.bet_selection_type in h:
+				total_bets = odds.total_bets_home
+				i = total_bets.index(instance.bet_amount)
+				del total_bets[i]
+				odds.total_bets_home = total_bets
+				odds.save()
+
+			if instance.bet_selection_type in a:
+				total_bets = odds.total_bets_away
+				i = total_bets.index(instance.bet_amount)
+				del total_bets[i]
+				odds.total_bets_away = total_bets
+				odds.save()
+
+			if instance.bet_selection_type in d:
+				total_bets = total_bets_draw
+				i = total_bets.index(instance.bet_amount)
+				del total_bets[i]
+				odds.total_bets_draw = total_bets
+				odds.save()
 
 		if errors:
 			raise serializers.ValidationError({'errors' : errors})
