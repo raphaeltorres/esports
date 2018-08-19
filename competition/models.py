@@ -410,6 +410,7 @@ class Odds(ChangesMixin, models.Model):
 			print("trace5")
 			print("max_bet: {}".format(max_bet))
 			print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+			print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
 			jump_point = jump_maxbet
 
 		# print("=================================")
