@@ -30,6 +30,8 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
+			'max_bet' : obj.max_bet,
+			'max_payout' : obj.max_payout,
 			'num_markets' : obj.odds_event.all().count()
 		}
 
@@ -66,6 +68,8 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
+			'max_bet' : obj.max_bet,
+			'max_payout' : obj.max_payout,
 			'num_markets' : obj.odds_event.filter(status='open').count()
 		}
 
@@ -136,6 +140,8 @@ class EventSerializer(serializers.ModelSerializer):
 			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'max_bet' : obj.max_bet,
+			'max_payout' : obj.max_payout,
 			'stream_url' : obj.competition.live_stream,
 			'num_markets' : obj.odds_event.all().count(),
 			'result_header' : {
