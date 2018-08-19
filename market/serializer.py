@@ -173,8 +173,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		odd_event = obj.odds_event.filter(market_option='match')
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
 		num_maps = obj.competition.game_profile.num_maps
-		odds_data = []
-		
+	
 		serializers = MarketOddSerializer(odd_event, many=True)
 
 		return {
@@ -192,7 +191,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
 			'num_markets' : odd_event.count(),
-			'odds' : odds_data
+			'odds' : serializers.data
 		}
 
 class MarketTypeSerializer(serializers.ModelSerializer):
