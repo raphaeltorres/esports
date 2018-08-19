@@ -173,34 +173,31 @@ class MarketOddSerializer(serializers.ModelSerializer):
 
 class MarketStraightSerializer(serializers.ModelSerializer):
 
-	class Meta:
-		model = Event
-		fields = ('id', )
+    class Meta:
+        model = Event
+        fields = ('id', )
 
-	def to_representation(self, obj):
-		odd_event = obj.odds_event.filter(market_option='match')
-		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-		num_maps = obj.competition.game_profile.num_maps
+    def to_representation(self, obj):
+        odd_event = obj.odds_event.filter(market_option='match')
+        game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
+        num_maps = obj.competition.game_profile.num_maps
 
-		serializers = MarketOddSerializer(odd_event, many=True)
-
-		return {
-			'event_id' : obj.id,
-			'event_name' : obj.name,
-			'event_date' : obj.event_date,
-			'scoreline' : obj.scoreline,
-			'competition_id' : obj.competition.id,
-			'competition' : obj.competition.name,
-			'game_type_id' : obj.competition.game_type.id,
-			'game_type_name' : obj.competition.game_type.name,
-			'market_profile' : None,
-			'market_profile_id' : None,
-			'participant_home' : obj.home_participant.name,
-			'participant_away' : obj.away_participant.name,
-			'stream_url' : obj.competition.live_stream,
-			'num_markets' : odd_event.count(),
-			'odds' : serializers.data
-		}
+        return {
+            'event_id' : obj.id,
+            'event_name' : obj.name,
+            'event_date' : obj.event_date,
+            'scoreline' : obj.scoreline,
+            'competition_id' : obj.competition.id,
+            'competition' : obj.competition.name,
+            'game_type_id' : obj.competition.game_type.id,
+            'game_type_name' : obj.competition.game_type.name,
+            'market_profile' : None,
+            'market_profile_id' : None,
+            'participant_home' : obj.home_participant.name,
+            'participant_away' : obj.away_participant.name,
+            'stream_url' : obj.competition.live_stream,
+            'num_markets' : odd_event.count()
+        }
 
 class MarketTypeSerializer(serializers.ModelSerializer):
 	
