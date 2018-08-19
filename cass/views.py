@@ -100,7 +100,8 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             #return error if data didn't passed the serialization.
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            response['errors'] = serializer.errors
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class CancelledBetsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]

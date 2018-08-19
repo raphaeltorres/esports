@@ -14,8 +14,8 @@ BET_OPTION_STATUS = (
 
 class BetPlacement(Model):
 	__table_name__ = 'bets'
+	
 	id = columns.UUID(primary_key=True, default=uuid.uuid4)
-	# bet_id = columns.TimeUUID(primary_key=True,clustering_order='DESC', default=uuid_from_time(datetime.datetime.now()))
 	bet_selection_type = columns.Text(required=True)
 	ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
 	country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
