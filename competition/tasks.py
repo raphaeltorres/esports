@@ -63,7 +63,11 @@ class EventResultTask(Task):
 					else:
 						odds.status = 'closed'
 						odds.save()
-				row.odds_event.filter(market_option='match').update(status='resulting')
+				
+				for res in row.odds_event.filter(market_option='match'):
+					res.status = 'resulting'
+					res.save()
+
 
 		for row in events.filter(in_play=True, event_closed_date__lte=datetime.now(GMT)):
 			for odds in row.odds_event.exclude(market_option='match'):
@@ -72,7 +76,10 @@ class EventResultTask(Task):
 					else:
 						odds.status = 'closed'
 					odds.save()
-			row.odds_event.filter(market_option='match').update(status='resulting')
+			
+			for res in row.odds_event.filter(market_option='match'):
+					res.status = 'resulting'
+					res.save()
 
 class CompetitionTask(Task):
 
