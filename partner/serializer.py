@@ -510,7 +510,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'date_created' : obj.date_created,
 			'status' : obj.status,
 			'account_color' : account_color,
-			'token' : obj.token
+			'token' : obj.token,
+			'wallet_balance' : obj.wallet_balance
 		}
 
 
