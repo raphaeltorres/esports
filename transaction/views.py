@@ -117,25 +117,36 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         response = {}
 
         member = request.data.get('member')
+        operator_id = request.data.get('operator_id')
+
+        if operator_id:
+            if operator_id != request.user.id:
+                return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
 
         if member:
             obj, created = PartnerAccount.objects.get_or_create(partner_account=request.user,member_code=member)
 
             if obj.freeze:
                 return Response({'errors' : {'member' : ['Account is freezed. Withdraw is not allowed.']}}, status=status.HTTP_403_FORBIDDEN)
+            
             if created:
                 partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                 token = partner_token.token
-        else:
-            return Response({'errors' : {'member' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = TransactionSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        response['errors'] = serializer.errors
-        #return error if data didn't passed the serialization.
-        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            request.data['member'] = obj.member_code
+            request.data['operator_id'] = obj.partner_account.id
+
+            serializer = TransactionSerializer(data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            response['errors'] = serializer.errors
+            #return error if data didn't passed the serialization.
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'errors' : {'member' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+
 
 class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
