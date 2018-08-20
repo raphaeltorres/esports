@@ -30,13 +30,14 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
-			'max_bet_amount' : winner_odds.max_bet_amount,
+			# 'max_bet_amount' : winner_odds.max_bet_amount,
 			'num_markets' : obj.odds_event.all().count()
 		}
 
-		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
-			selection =  bet_selection.bet_selection_type_details.name.lower()
-			odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
+		if winner_odds:
+			for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
+				selection =  bet_selection.bet_selection_type_details.name.lower()
+				odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
 
 		return odds
 
