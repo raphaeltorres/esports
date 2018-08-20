@@ -373,8 +373,7 @@ class Odds(ChangesMixin, models.Model):
 				'handicap' : self.handicap,
 				'market_option' : self.market_option,
 				'odds_id' : self.id,
-				'status' : self.status,
-				'max_bet_amount' : self.max_bet_amount
+				'status' : self.status
 			} 
 		}
 
