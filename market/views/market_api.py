@@ -103,7 +103,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.all().order_by('competition__name','event_date')
+        queryset = Event.objects.all().order_by('competition__name','-event_date')
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)

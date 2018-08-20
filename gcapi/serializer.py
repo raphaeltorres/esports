@@ -16,7 +16,7 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
-		winner_odds = obj.odds_event.filter(market_option="match").first()
+		winner_odds = obj.odds_event.filter(status='open', market_option="match").first()
 
 		odds = {
 			'game_type_name' : obj.competition.game_type.name,
@@ -47,7 +47,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
-		winner_odds = obj.odds_event.filter(market_option="match").first()
+		winner_odds = obj.odds_event.filter(status='open', market_option="match").first()
 
 		odds = {
 			'game_logo' :  settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
