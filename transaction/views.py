@@ -154,6 +154,11 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
                 serializer.save()
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             response['errors'] = serializer.errors
+
+            for row in serializer.errors:
+                if 'Ensure this value is greater than or equal to 1.' in serializer.errors[row]:
+                    return Response({'errors' : { row : serializer.errors[row]}},status=status.HTTP_409_CONFLICT)
+
             #return error if data didn't passed the serialization.
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
         return Response({'errors' : {'member' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
