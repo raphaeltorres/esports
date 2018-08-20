@@ -4,7 +4,7 @@ from rest_framework import authentication, exceptions
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import TokenExpiry
 import time, datetime, re
-from rest_framework.exceptions import ParseError
+from rest_framework.exceptions import ParseError, NotAuthenticated
 from django.contrib.auth.models import AnonymousUser
 from partner.models import Partner,PartnerAccount
 
@@ -45,7 +45,7 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
 
         if not token or 'Token' not in token:
             error = {'token' : ['Token must be provided in HTTP_AUTHORIZATION.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
 
         token_clean = token.replace(" ", "")
 
@@ -53,13 +53,13 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
         
         if not uuid_patern.match(token_clean.replace("Token","")):
             error = {'token' : ['Token is invalid.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
 
         try:
             partner = Partner.objects.get(auth_token=token_clean.replace("Token",""))
         except ObjectDoesNotExist:
             error = {'token' : ['Token is invalid.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
             
         return (partner, None)
 
@@ -69,7 +69,7 @@ class PartnerAuthentication(authentication.BaseAuthentication):
         
         if not token or 'Token' not in token:
             error = {'token' : ['Token must be provided in HTTP_AUTHORIZATION.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
 
         token_clean = token.replace(" ", "")
 
@@ -77,12 +77,12 @@ class PartnerAuthentication(authentication.BaseAuthentication):
         
         if not uuid_patern.match(token_clean.replace("Token","")):
             error = {'token' : ['Token is invalid.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
 
         try:
             partner = PartnerAccount.objects.get(token=token_clean.replace("Token",""))
         except ObjectDoesNotExist:
             error = {'token' : ['Token is invalid.']}
-            raise ParseError({'detail' :  error })
+            raise NotAuthenticated({'detail' :  error })
             
         return (partner, None)
