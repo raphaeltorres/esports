@@ -67,7 +67,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'odds_id' : winner_odds.id,
 			'status' : winner_odds.status,
-			'max_bet_amount' : winner_odds.max_bet_amount,
+			# 'max_bet_amount' : winner_odds.max_bet_amount,
 			'num_markets' : obj.odds_event.filter(status='open').count()
 		}
 
@@ -185,7 +185,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
 				'selection_option' : odds_data,
 				'map_option' : map_option,
-				'max_bet_amount' : odds.max_bet_amount,
+				# 'max_bet_amount' : odds.max_bet_amount,
 			}
 
 			event_data['odds'].append(odds)		
