@@ -183,7 +183,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 			'participant_away' : obj.away_participant.name,
 			'stream_url' : obj.competition.live_stream,
 			'num_markets' : obj.odds_event.all().count(),
-			'odds' : obj.event_odds(['match'])
+			'odds' : obj.event_odds(['match','map', 'round'])
 		}
 
 class MarketTypeSerializer(serializers.ModelSerializer):
