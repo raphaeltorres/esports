@@ -120,7 +120,7 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         operator_id = request.data.get('operator_id')
 
         if operator_id:
-            if operator_id != request.user.id:
+            if int(operator_id) != request.user.id:
                 return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
         else:
             return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
