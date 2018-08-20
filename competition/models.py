@@ -315,6 +315,27 @@ class Odds(ChangesMixin, models.Model):
 		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
 
 	@property
+	def max_bet_amount(self):
+		max_bet = self.event.max_bet
+
+		if self.market_option == 'match':
+			# Gets max bet weightage from bet type
+			max_bet_weightage = self.bet_type.max_bet_weightage
+		else:
+			# If market option is map or round, get max bet weightage from general settings
+			general_settings = {}
+			gs = GameSettings.objects.all()
+
+			for x in gs:
+				general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+
+			gen_max_bet_weightage = 'map_round_{}'.format(self.bet_type_name).lower()
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
+
+		max_bet_amount = max_bet * max_bet_weightage
+		return max_bet_amount
+
+	@property
 	def odds_update(self):
 		self.bet_type_name = self.bet_type.short_name
 		self.bet_category = self.bet_type.category
