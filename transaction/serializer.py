@@ -90,7 +90,8 @@ class TransactionSerializer(serializers.ModelSerializer):
 			'operator_id' : obj.operator_id.id,
 			'amount' : obj.amount,
 			'currency' : obj.currency,
-			'reference_no' : obj.reference_no
+			'reference_no' : obj.reference_no,
+			'balance' : obj.balance_transaction.member.wallet_balance
 		}
 
 	def validate(self, data):
