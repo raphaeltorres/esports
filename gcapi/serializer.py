@@ -28,8 +28,8 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 			'participant_away' : obj.away_participant.name,
 			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
 			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
-			'odds_id' : winner_odds.id,
-			'status' : winner_odds.status,
+			'odds_id' : winner_odds.id if winner_odds else None,
+			'status' : winner_odds.status if winner_odds else None,
 			# 'max_bet_amount' : winner_odds.max_bet_amount,
 			'num_markets' : obj.odds_event.all().count()
 		}
