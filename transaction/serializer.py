@@ -73,7 +73,7 @@ class TransferStatusSerializer(serializers.ModelSerializer):
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
 	currency = serializers.CharField(required=False, default='RMB')
-	amount = serializers.FloatField(required=True)
+	amount = serializers.FloatField(required=True, min_value=1)
 	member = serializers.ChoiceField(required=True, choices=PartnerAccount.objects.values_list('member_code', flat=True))
 	operator_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Partner.objects.all())
 	transaction_type = serializers.ChoiceField(required=True, choices=TRANSACTION_TYPE_OPTION) 
