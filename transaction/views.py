@@ -129,16 +129,27 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
             obj, created = PartnerAccount.objects.get_or_create(partner_account=request.user,member_code=member)
 
             if obj.freeze:
-                return Response({'errors' : {'member' : ['Account is freezed. Withdraw is not allowed.']}}, status=status.HTTP_403_FORBIDDEN)
+                return Response({'errors' : {'member' : ['Account is freezed. Withdraw is not allowed.']}}, status=status.HTTP_409_CONFLICT)
             
             if created:
                 partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                 token = partner_token.token
 
-            request.data['member'] = obj.member_code
-            request.data['operator_id'] = obj.partner_account.id
+            data = {
+                "member": obj.member_code,
+                "operator_id": obj.partner_account.id,
+                "amount": request.data.get('amount'),
+                "reference_no": request.data.get('reference_no'),
+                "transaction_type": request.data.get("transaction_type")
+            }
+            if request.data.get("description"):
+                data.update({"description": request.data.get("description")})
+            if request.data.get("currency"):
+                data.update({"currency": request.data.get("currency")})
+            # request.data['member'] = obj.member_code
+            # request.data['operator_id'] = obj.partner_account.id
 
-            serializer = TransactionSerializer(data=request.data)
+            serializer = TransactionSerializer(data=data)
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
