@@ -267,7 +267,7 @@ class Event(ChangesMixin, models.Model):
 
 class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
+	event = models.ForeignKey(Event, db_index=True, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
 	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
 	market_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market type name.")
 	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
