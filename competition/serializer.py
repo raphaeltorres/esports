@@ -270,6 +270,7 @@ class EventSerializer(serializers.ModelSerializer):
 			"home_participant_name": obj.home_participant.name,
 			"away_participant_id": obj.away_participant.id,
 			"away_participant_name": obj.away_participant.name,
+			"bet_type_name": obj.bet_type_name,
 			"name": obj.name,
 			"description": obj.description,
 			"live_stream" : obj.live_stream,
