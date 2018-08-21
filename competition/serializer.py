@@ -1085,7 +1085,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			print("CREATELANG")
 			try:
 				event = data.get('event')
-				odds = Odds.objects.filter(event=event.id, status='resulting')
+				odds = Odds.objects.filter(event=event.id)
 				can_settle = True
 				
 				for row in odds:
