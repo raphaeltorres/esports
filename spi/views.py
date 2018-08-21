@@ -40,8 +40,8 @@ class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         if operator_id:
             if int(operator_id) != request.user.id:
                 return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
-            else:
-                return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
 
         queryset = Transaction.objects.filter(member__partner_account__id=request.user.id).order_by('-date_created')
 
@@ -66,8 +66,8 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
             if operator_id:
                 if int(operator_id) != request.user.id:
                     return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
-                else:
-                    return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
             
             partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
             serializer = FreezeSerializer(partner_account, data=request.data)
@@ -93,8 +93,8 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
             if operator_id:
                 if int(operator_id) != request.user.id:
                     return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
-                else:
-                    return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+            else:
+                return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
 
             partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
             PartnerToken.objects.create(** {'partner_account' : partner_account})
