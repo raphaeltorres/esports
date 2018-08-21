@@ -104,6 +104,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 class EventSerializer(serializers.ModelSerializer):
 	in_play = serializers.BooleanField(required=False, default=False)
 	in_play_trigger = serializers.BooleanField(required=False, default=False)
+	event_closed_date =  serializers.DateTimeField(required=False)
 
 	class Meta:
 		model = Event
@@ -199,8 +200,6 @@ class EventSerializer(serializers.ModelSerializer):
 				'max_bet_weightage' : row.market_type.bet_type.max_bet_weightage,
 				'game_type_id' : event.competition.game_type.id,
 				'game_type_name' : event.competition.game_type.name,
-				# 'market_profile_name' : event.competition.market_profile.name,
-				# 'market_profile_id' : event.competition.market_profile.id,
 				'participant_home_name' : event.home_participant.name,
 				'participant_away_name' : event.away_participant.name,
 				'competition_stream_url' : event.competition.live_stream
@@ -213,11 +212,9 @@ class EventSerializer(serializers.ModelSerializer):
 		validated_data['home_participant'] = event.home_participant.id
 		validated_data['away_participant'] = event.away_participant.id
 		validated_data['event_date'] = event.event_date.strftime('%Y-%m-%d %H:%M:%S')
-		validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S')
+		validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
 		audit = AuditLogs.esport_audit_logs(event.name, 'Create', 'Event', 'Event', validated_data)
-
-
 
 		return event
 
