@@ -50,35 +50,30 @@ class EventResultTask(Task):
 		return apps.get_model('competition', model_name)
 
 	def run(self, *args, **kwargs):
-		events = self._model('Event').objects.all()
+		events = self._model('Event').objects.filter(in_play_trigger=False)
 		now = datetime.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
-				for odds in row.odds_event.exclude(market_option='match'):
+				for odds in row.odds_event.all():
 					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
 						odds.status = 'resulting'
+						odds.save()
 					else:
 						odds.status = 'closed'
 						odds.save()
-				
-				for res in row.odds_event.filter(market_option='match'):
-					res.status = 'resulting'
-					res.save()
+				row.in_play_trigger=True
+				row.save()
 
-
-		for row in events.filter(in_play=True, event_closed_date__lte=datetime.now()):
-			for odds in row.odds_event.exclude(market_option='match'):
-					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
-						odds.status = 'resulting'
-					else:
-						odds.status = 'closed'
+		for in_play_true in events.filter(in_play=True):
+			event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
+			if (event_date < now):
+				for odds in in_play_true.odds_event.all():
+					odds.status = 'pause'
 					odds.save()
-			
-			for res in row.odds_event.filter(market_option='match'):
-					res.status = 'resulting'
-					res.save()
+				in_play_true.in_play_trigger=True
+				in_play_true.save()
 
 class CompetitionTask(Task):
 

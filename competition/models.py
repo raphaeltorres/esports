@@ -610,7 +610,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 	if not created:
 		if 'status' in instance.changes():
 			odds_socket = instance.odds_socket
-			print(odds_socket)
+			# print(odds_socket)
 
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)

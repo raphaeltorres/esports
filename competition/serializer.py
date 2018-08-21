@@ -207,7 +207,6 @@ class EventSerializer(serializers.ModelSerializer):
 
 			odds = Odds.objects.create(**odds)
 
-
 		validated_data['competition'] = event.competition.id
 		validated_data['home_participant'] = event.home_participant.id
 		validated_data['away_participant'] = event.away_participant.id
@@ -234,6 +233,12 @@ class EventSerializer(serializers.ModelSerializer):
 		instance.scoreline = validated_data.get('scoreline', instance.scoreline)
 		instance.max_bet = validated_data.get('max_bet', instance.max_bet)
 		instance.max_payout = validated_data.get('max_payout', instance.max_payout)
+
+		if validated_data.get('event_date'):
+			event_date = instance.event_date.strftime("%Y%m%d%H%M%S")
+			now = datetime.now().strftime("%Y%m%d%H%M%S")
+			if (event_date > now):
+				instance.in_play_trigger = False
 	
 		validated_data['competition'] = instance.competition.id
 		validated_data['home_participant'] = instance.home_participant.id
