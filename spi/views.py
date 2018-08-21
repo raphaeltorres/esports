@@ -24,7 +24,7 @@ from esports.authentication import *
 from rest_framework.permissions import AllowAny
 import re
 
-class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
     List all of transactions
     """
@@ -35,7 +35,7 @@ class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixi
 
     def list(self, request):
         reference_no = request.query_params.get('reference_no', False)
-        operator_id = request.data.get('operator_id')
+        operator_id = request.query_params.get('operator_id')
 
         if operator_id:
             if int(operator_id) != request.user.id:
@@ -61,7 +61,7 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
     def create(self, request, *args, **kwargs):
         try:
             member = request.data.get('member')
-            operator_id = request.data.get('operator_id')
+            operator_id = request.query_params.get('operator_id')
             
             if operator_id:
                 if int(operator_id) != request.user.id:
@@ -88,7 +88,7 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
     def create(self, request, *args, **kwargs):
         try:
             member = request.data.get('member')
-            operator_id = request.data.get('operator_id')
+            operator_id = request.query_params.get('operator_id')
             
             if operator_id:
                 if int(operator_id) != request.user.id:
