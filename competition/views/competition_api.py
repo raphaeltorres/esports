@@ -161,7 +161,10 @@ class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
                     row.status = 'closed'
                 row.save()
 
-            event.odds_event.filter(market_option='match').update(status='resulting')
+            for match in event.odds_event.filter(market_option='match'):
+                match.status = 'resulting'
+                match.save()
+
             serializer = EventSerializer(event)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
