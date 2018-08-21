@@ -1284,19 +1284,31 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 			result_json = []
 
-			for row in results:
-				odds = obj.odds_event.filter(id=row['odds_id'],status='resulting').first()
+			odds_event = obj.odds_event.filter(status='resulting')
 
-				row.update({
-					'game_market_name' : odds.game_market_name if odds.game_market_name is not None else odds.market_type_name,
-					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
-					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
-					'bet_short_name' : odds.bet_type.short_name.upper(),
-					'value' : row['value']
-				})
-				
-				result_json.append(row)
+			for row in odds_event:
+				odds_search = next((item for item in results if item["odds_id"] == row.id), False)
+				if odds_search:
+					odds_search.update({
+						'game_market_name' : row.game_market_name if row.game_market_name is not None else row.market_type_name,
+						'selection' : [od.bet_selection_type_details.name.lower() for od in row.bet_type.bet_selection_type.filter(selected=True)],
+						'selection_won' : row.bet_selection_won if row.bet_selection_won else None,
+						'bet_short_name' : row.bet_type.short_name.upper(),
+						'value' : odds_search['value']
+					})
+					result_json.append(odds_search)
+				else:
+					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'proposition'
 
+					result_json.append({
+						"odds_id": row.id,
+						"game_market_name": row.game_market_name if row.game_market_name is not None else row.market_type_name,
+						"market_option" : row.market_option,
+						"result_type": result_type,
+						"selection_won" : row.bet_selection_won if row.bet_selection_won != "" else None,
+						"bet_short_name" : row.bet_type.short_name.upper(),
+						"value": None
+					})
 		except:
 			result_json = []
 			for row in obj.odds_event.filter(status='resulting'):

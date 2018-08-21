@@ -195,7 +195,6 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         if competition_id:
             queryset = queryset.filter(competition__id=competition_id)
         
-
         serializer = ListResultProcessingSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
