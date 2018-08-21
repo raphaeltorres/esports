@@ -18,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
-from transactions.serializer import TransferStatusSerializer
+from transaction.serializer import TransferStatusSerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
 from rest_framework.permissions import AllowAny
@@ -32,7 +32,6 @@ class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixi
     authentication_classes = (GameTokenAuthentication, )
     serializer_class = TransferStatusSerializer
     queryset = Transaction.objects.all()
-    filter_class = TransferStatusFilter
 
     def list(self, request):
         reference_no = request.query_params.get('reference_no', False)
@@ -59,26 +58,17 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
     serializer_class = FreezeSerializer
     queryset = PartnerAccount.objects.all()
 
-    def create(self, request, *args, **kwargs):
-    
-        try:
-        	member = request.data.get('member')
-            operator_id = request.data.get('operator_id')
-
-            if operator_id:
-                if int(operator_id) != request.user.id:
-                    return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
-                else:
-                    return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
-        	
-            partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
-        	serializer = FreezeSerializer(partner_account, data=request.data)
-        	if serializer.is_valid():
-        		serializer.save()
-        		return Response(serializer.data, status=status.HTTP_200_OK)
-        	return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        except ObjectDoesNotExist:
-        	return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
+    # def create(self, request, *args, **kwargs):
+    #     try:
+    #         member = request.data.get('member')
+    #         partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
+    #     	serializer = FreezeSerializer(partner_account, data=request.data)
+    #     	if serializer.is_valid():
+    #     		serializer.save()
+    #     		return Response(serializer.data, status=status.HTTP_200_OK)
+    #     	return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    #     except ObjectDoesNotExist:
+    #     	return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
 
 class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
 
@@ -87,22 +77,22 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
 	serializer_class = FreezeSerializer
 	queryset = PartnerAccount.objects.all()
 
-	def create(self, request, *args, **kwargs):
-		try:
-			member = request.data.get('member')
-            operator_id = request.data.get('operator_id')
+	# def create(self, request, *args, **kwargs):
+	# 	try:
+	# 		member = request.data.get('member')
+ #            operator_id = request.data.get('operator_id')
 
-            if operator_id:
-                if int(operator_id) != request.user.id:
-                    return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
-                else:
-                    return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
+ #            if operator_id:
+ #                if int(operator_id) != request.user.id:
+ #                    return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
+ #                else:
+ #                    return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
 
-			partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
-			PartnerToken.objects.create(** {'partner_account' : partner_account})
-			return Response({'message' : 'Member has been logout.'}, status=status.HTTP_200_OK)
-		except ObjectDoesNotExist:
-			return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
+	# 		partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
+	# 		PartnerToken.objects.create(** {'partner_account' : partner_account})
+	# 		return Response({'message' : 'Member has been logout.'}, status=status.HTTP_200_OK)
+	# 	except ObjectDoesNotExist:
+	# 		return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
 
 
         
