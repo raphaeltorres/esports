@@ -1085,7 +1085,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			print("CREATELANG")
 			try:
 				event = data.get('event')
-				odds = Odds.objects.filter(event=event.id)
+				odds = Odds.objects.filter(event=event.id, status='resulting')
 				can_settle = True
 				
 				for row in odds:
@@ -1285,7 +1285,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			result_json = []
 
 			for row in results:
-				odds = obj.odds_event.filter(id=row['odds_id']).first()
+				odds = obj.odds_event.filter(id=row['odds_id'],status='resulting').first()
 
 				row.update({
 					'game_market_name' : odds.game_market_name if odds.game_market_name is not None else odds.market_type_name,
