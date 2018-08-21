@@ -845,7 +845,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			"odds" : sort_odds,
 			"event_id": obj.event.id,
 			"bet_type_id": obj.bet_type.id,
-			"bet_type_name": obj.bet_type.name,
+			"bet_type_name": obj.bet_type.short_name,
 			"handicap_from": obj.handicap_from,
 			"handicap_to": obj.handicap_to,
 			"event_name": obj.event.name,
