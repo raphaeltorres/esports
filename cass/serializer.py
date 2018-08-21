@@ -152,15 +152,15 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 				# elif odds.status == 'closed' or odds.status == 'resulting':
 				elif odds.status == 'closed':
 					errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
+
+				if bet_selection_type not in odds.odds:
+					errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
+
+				if odd and not errors and bet_selection_type:
+					if odd != odds.odds[bet_selection_type]:
+						errors.update({'new_odds': [odds.odds[bet_selection_type]] })
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
-
-			if bet_selection_type not in odds.odds:
-				errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
-
-			if odd and not errors and bet_selection_type:
-				if odd != odds.odds[bet_selection_type]:
-					errors.update({'new_odds': [odds.odds[bet_selection_type]] })
 		else:
 			errors.update({'odds_id': ['This field is required.'] })
 
