@@ -159,7 +159,11 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
         queryset = PartnerAccount.objects.filter(partner_account__id=request.user.id)
 
         if member_id:
-            queryset = queryset.filter(member_code=member_id)
+            try:
+                member = queryset.filter(member_code=member_id).get()
+                queryset = queryset.filter(member_code=member_id)
+            except ObjectDoesNotExist:
+                return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
         
         serializer = PartnerBalanceSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
