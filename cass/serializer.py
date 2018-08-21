@@ -10,7 +10,7 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
-import math
+import math, datetime
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -245,7 +245,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.odds_id = validated_data.get('odds_id')
 		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
 		bets.handicap = handicap_odds
-
+		bets.date_created = datetime.datetime.now()
 		bets.save()
 
 		validated_data['bets'] = bets
