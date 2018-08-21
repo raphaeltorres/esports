@@ -11,6 +11,7 @@ from datetime import datetime,tzinfo,timedelta
 from django.db import connection
 from bet.models import BetType
 from .tasks import *
+import logging
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -529,7 +530,48 @@ class Odds(ChangesMixin, models.Model):
 		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
 		print("trigger_times: {}".format(trigger_times))
 		print("jump_point: {}".format(jump_point))
+		print("jump_trigger: {}".format(jump_trigger))
 		print("=================================")
+
+		for_log = """
+		=================================
+		REQUEST:
+		odds_id: {}
+		bet_amount: {}
+		odds: {}
+
+		RESPONSE:
+		max_bet_amount: {}
+		max_bet: {}
+		max_bet_weightage: {}
+		max_payout: {}
+		euro_odds: {}
+		allowed_bet_amount: {}
+		auto_pause_amount_trigger: {}
+		auto_pause_percent_trigger: {}
+		trigger_times: {}
+		jump_point: {}
+		jump_trigger: {}
+		=================================
+		""".format(
+				odds_id,
+				bet_amount,
+				odds,
+				max_bet_amount,
+				max_bet,
+				max_bet_weightage,
+				max_payout,
+				euro_odds,
+				allowed_bet_amount,
+				auto_pause_amount_trigger,
+				auto_pause_percent_trigger,
+				trigger_times,
+				jump_point,
+				jump_trigger
+			)
+
+		logging.basicConfig(filename='market_rules.log',level=logging.INFO, format='%(asctime)s %(message)s')
+		logging.info(for_log)
 
 		# new_odds = odds - (jump_point/100)
 		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
