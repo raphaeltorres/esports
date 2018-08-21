@@ -466,15 +466,11 @@ class Odds(ChangesMixin, models.Model):
 		# Calculate based on max payout, what is the max allowed bet amount
 		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
 		allowed_bet_amount = max_payout / (euro_odds-1)
-		print("max_bet_amount: {}".format(max_bet_amount))
-		print("max_bet_weightage: {}".format(max_bet_weightage))
-		print("max_payout: {}".format(max_payout))
-		print("euro_odds: {}".format(euro_odds))
-		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		
 
-		# If allowed bet amount is smaller than max bet amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
+		# If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
-			print("allowed_bet_amountasdf: {}".format(allowed_bet_amount))
+			print("old_max_bet_amount: {}".format(max_bet_amount))
 			max_bet_amount = allowed_bet_amount
 
 		if not max_bet_amount:
@@ -488,12 +484,12 @@ class Odds(ChangesMixin, models.Model):
 
 		# Check bet amount how many times it triggers
 		trigger_times = int(bet_amount / jump_trigger)
-		print("trigger_times: {}".format(trigger_times))
 
-		if bet_amount >= max_bet_amount:
-			return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+		if bet_amount > max_bet_amount:
 			print("trace1")
-			jump_point = jump_maxbet
+			print("if bet_amount > max_bet_amount")
+			return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+			# jump_point = jump_maxbet
 
 		elif bet_amount >= jump_trigger:
 			print("trace2")
@@ -518,24 +514,18 @@ class Odds(ChangesMixin, models.Model):
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
 
-		# if bet_amount >= auto_pause_amount_trigger:
-		# 	odds_id.status = 'pause'
-
-		# if bet_amount < max_bet:
-		# 	jump_point = 1
-		# 	print("trace4")
-
-		# if bet_amount == max_bet:
-		# 	print("trace5")
-		# 	print("max_bet: {}".format(max_bet))
-		# 	print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
-		# 	print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
-		# 	jump_point = jump_maxbet
-
-		# print("=================================")
-		# print("max_bet_amount: {}".format(max_bet_amount))
-		# print("jump_point: {}".format(jump_point))
-		# print("=================================")
+		print("=================================")
+		print("max_bet_amount: {}".format(max_bet_amount))
+		print("max_bet: {}".format(max_bet))
+		print("max_bet_weightage: {}".format(max_bet_weightage))
+		print("max_payout: {}".format(max_payout))
+		print("euro_odds: {}".format(euro_odds))
+		print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
+		print("trigger_times: {}".format(trigger_times))
+		print("jump_point: {}".format(jump_point))
+		print("=================================")
 
 		# new_odds = odds - (jump_point/100)
 		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
