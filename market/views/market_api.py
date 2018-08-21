@@ -73,7 +73,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketStraightSerializer
-    queryset = Event.objects.all().order_by('id')
+    queryset = Event.objects.filter(status=True).order_by('id')
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
@@ -103,7 +103,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.all().order_by('competition__name','event_date')
+        queryset = Event.objects.filter(status=True).order_by('competition__name','event_date')
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
@@ -126,12 +126,12 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketStraightSerializer
-    queryset = Event.objects.filter(event_date__gte=datetime.now()).order_by('id')
+    queryset = Event.objects.filter(status=True,event_date__gte=datetime.now()).order_by('id')
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
         try:
-            event = Event.objects.filter(event_date__gte=datetime.now()).get(pk=pk)
+            event = Event.objects.filter(status=True,event_date__gte=datetime.now()).get(pk=pk)
             serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
@@ -185,7 +185,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
     def retrieve(self, request, pk=None):
         try:
-            event = Event.objects.filter(event_date__lte=datetime.now()).get(pk=pk)
+            event = Event.objects.filter(status=True,event_date__lte=datetime.now()).get(pk=pk)
             serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
@@ -210,7 +210,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.filter(event_date__lte=datetime.now()).order_by('competition__name','event_date')
+        queryset = Event.objects.filter(status=True,event_date__lte=datetime.now()).order_by('competition__name','event_date')
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
