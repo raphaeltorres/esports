@@ -61,7 +61,9 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
     def create(self, request, *args, **kwargs):
         try:
             member = request.data.get('member')
-            operator_id = request.query_params.get('operator_id')
+            operator_id = request.data.get('operator_id')
+            print(member)
+            print(operator_id)
             
             if operator_id:
                 if int(operator_id) != request.user.id:
@@ -76,7 +78,7 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
                 return Response(serializer.data, status=status.HTTP_200_OK)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except ObjectDoesNotExist:
-        	return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
+        	return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
 
 class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
 
@@ -88,7 +90,7 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
     def create(self, request, *args, **kwargs):
         try:
             member = request.data.get('member')
-            operator_id = request.query_params.get('operator_id')
+            operator_id = request.data.get('operator_id')
             
             if operator_id:
                 if int(operator_id) != request.user.id:
@@ -100,7 +102,7 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
             PartnerToken.objects.create(** {'partner_account' : partner_account})
             return Response({'message' : 'Member has been logout.'}, status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
-            return Response({'errors' : {'member' : ['Invalid member.']}}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
 
 
         
