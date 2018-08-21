@@ -236,9 +236,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.country = 'NA'
 			validated_data['country'] = bets.country
 
-		print("CASS BET TYPE NAME: {}".format(bets.bet_type_name))
+		print("CASS BET TYPE NAME: {}".format(bets.odds.bet_type_name))
 
-		market_rules = odds_data.apply_market_rules(bets)
+		market_rules = odds_data.apply_market_rules(bets.odds_id.bet_type_name)
 
 		if isinstance(market_rules,dict):
 			if 'errors' in market_rules:
