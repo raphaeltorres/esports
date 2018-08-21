@@ -531,6 +531,8 @@ class Odds(ChangesMixin, models.Model):
 		print("trigger_times: {}".format(trigger_times))
 		print("jump_point: {}".format(jump_point))
 		print("jump_trigger: {}".format(jump_trigger))
+		print("market_option: {}".format(odds_id.market_option))
+		print("bet_type_name: {}".format(odds_id.bet_type_name))
 		print("=================================")
 
 		for_log = """
@@ -552,6 +554,8 @@ class Odds(ChangesMixin, models.Model):
 		trigger_times: {}
 		jump_point: {}
 		jump_trigger: {}
+		market_option: {}
+		bet_type_name: {}
 		=================================
 		""".format(
 				odds_id,
@@ -567,7 +571,9 @@ class Odds(ChangesMixin, models.Model):
 				auto_pause_percent_trigger,
 				trigger_times,
 				jump_point,
-				jump_trigger
+				jump_trigger,
+				odds_id.market_option,
+				odds_id.bet_type_name
 			)
 
 		logging.basicConfig(filename='market_rules.log',level=logging.INFO, format='%(asctime)s %(message)s')
