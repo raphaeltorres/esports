@@ -450,6 +450,7 @@ class Odds(ChangesMixin, models.Model):
 			max_bet_weightage = odds_id.bet_type.max_bet_weightage
 
 		if not max_bet_weightage:
+			print("market_option: {}".format(odds_id.market_option))
 			return {'errors': 'Max Bet Weightage is not set.'}
 			
 		# Get base spread from odds. if empty, get from bet type
