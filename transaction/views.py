@@ -160,8 +160,8 @@ class BalanceViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.Upda
 
         if member_id:
             try:
-                member = queryset.filter(member_code=member_id, member__partner_account__id=request.user.id).get()
-                queryset = queryset.filter(member_code=member_id, member__partner_account__id=request.user.id)
+                member = queryset.filter(member_code=member_id).get()
+                queryset = queryset.filter(member_code=member_id)
             except ObjectDoesNotExist:
                 return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
         
