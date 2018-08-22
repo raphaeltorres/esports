@@ -16,28 +16,30 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
+		odds = {}
 		winner_odds = obj.odds_event.filter(status='open', market_option="match").first()
-
-		odds = {
-			'game_type_name' : obj.competition.game_type.name,
-			'game_market_name' : winner_odds.bet_type.name.upper(),
-			'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
-			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
-			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
-			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
-			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
-			'odds_id' : winner_odds.id if winner_odds else None,
-			'status' : winner_odds.status if winner_odds else None,
-			'max_bet_amount' : winner_odds.max_bet_amount,
-			'num_markets' : obj.odds_event.all().count()
-		}
-
+		
 		if winner_odds:
-			for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
-				selection =  bet_selection.bet_selection_type_details.name.lower()
-				odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
+			odds = {
+				'game_type_name' : obj.competition.game_type.name,
+				'game_market_name' : winner_odds.bet_type.name.upper(),
+				'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+				'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
+				'participant_home' : obj.home_participant.name,
+				'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+				'participant_away' : obj.away_participant.name,
+				'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+				'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+				'odds_id' : winner_odds.id if winner_odds else None,
+				'status' : winner_odds.status if winner_odds else None,
+				'max_bet_amount' : winner_odds.max_bet_amount,
+				'num_markets' : obj.odds_event.all().count()
+			}
+
+			if winner_odds:
+				for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
+					selection =  bet_selection.bet_selection_type_details.name.lower()
+					odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
 
 		return odds
 
@@ -48,33 +50,35 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
+		odds = {}
 		winner_odds = obj.odds_event.filter(status='open', market_option="match").first()
 
-		odds = {
-			'game_logo' :  settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
-			'competition_id' : obj.competition.id,
-			'competition_name' : obj.competition.name,
-			'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
-			'stream_url' : obj.competition.live_stream,
-			'event_id' : obj.id,
-			'event_date' : obj.event_date,
-			'game_type_id' : obj.competition.game_type.id,
-			'game_type_name' : obj.competition.game_type.name,
-			'game_market_name' : winner_odds.bet_type.name.upper(),
-			'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
-			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
-			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
-			'odds_id' : winner_odds.id,
-			'status' : winner_odds.status,
-			'max_bet_amount' : winner_odds.max_bet_amount,
-			'num_markets' : obj.odds_event.filter(status='open').count()
-		}
+		if winner_odds:
+			odds = {
+				'game_logo' :  settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
+				'competition_id' : obj.competition.id,
+				'competition_name' : obj.competition.name,
+				'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
+				'stream_url' : obj.competition.live_stream,
+				'event_id' : obj.id,
+				'event_date' : obj.event_date,
+				'game_type_id' : obj.competition.game_type.id,
+				'game_type_name' : obj.competition.game_type.name,
+				'game_market_name' : winner_odds.bet_type.name.upper(),
+				'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
+				'participant_home' : obj.home_participant.name,
+				'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+				'participant_away' : obj.away_participant.name,
+				'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+				'odds_id' : winner_odds.id,
+				'status' : winner_odds.status,
+				'max_bet_amount' : winner_odds.max_bet_amount,
+				'num_markets' : obj.odds_event.filter(status='open').count()
+			}
 
-		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
-			selection =  bet_selection.bet_selection_type_details.name.lower()
-			odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
+			for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
+				selection =  bet_selection.bet_selection_type_details.name.lower()
+				odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
 
 		return odds
 
