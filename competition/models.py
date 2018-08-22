@@ -335,7 +335,7 @@ class Odds(ChangesMixin, models.Model):
 				bet_type_name = self.bet_type.short_name
 
 			gen_max_bet_weightage = 'map_round_{}'.format(bet_type_name).lower()
-			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage) if general_settings.get(gen_max_bet_weightage) else 0
 
 		print(self.id, max_bet,max_bet_weightage)
 		max_bet_amount = max_bet * max_bet_weightage
