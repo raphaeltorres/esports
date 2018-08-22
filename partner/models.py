@@ -65,8 +65,9 @@ class AccountCategory(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     category_name = models.CharField(max_length=255, help_text="Category name")
     color_code = models.CharField(max_length=50, null=True, blank=True, help_text="Category color code.")
+    multiplier = models.FloatField(default=0.0, null=True, blank=True, help_text="Multiplier value")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
-
+    
     class Meta:
         db_table = "account_category"
 
