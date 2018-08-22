@@ -52,7 +52,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		instance.short_name = validated_data.get('short_name', instance.short_name)
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.game_profile = validated_data.get('game_profile', instance.game_profile)
-		instance.market_profile = validated_data.get('market_profile', instance.market_profile)
+		#instance.market_profile = validated_data.get('market_profile', instance.market_profile)
 		instance.status = validated_data.get('status', instance.status)
 		instance.combo_bet = validated_data.get('combo_bet', instance.combo_bet)
 		instance.order_number = validated_data.get('order_number', instance.order_number)
@@ -63,7 +63,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 
 		validated_data['game_type'] = instance.game_type.id
 		validated_data['game_profile'] = instance.game_profile.id
-		validated_data['market_profile'] = instance.market_profile.id
+		#validated_data['market_profile'] = instance.market_profile.id
 		validated_data['start_date'] = instance.start_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('start_date', False) else None
 		validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
 		validated_data['competition_logo'] = None
