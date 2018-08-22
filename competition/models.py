@@ -670,4 +670,15 @@ class ResultProcessing(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
 
+@receiver(models.signals.post_save, sender=ResultProcessing)
+def update_scoreline(sender, instance, created, *args, **kwargs):
+	if not created:
+		odds_event = instance.event.odds_event.filter(market_option='match', bet_type__short_name='WIN').first()
+
+		if odds_event:
+			odds_search = next((item for item in instance.result if item["odds_id"] == odds_event.id), False)
+			if odds_search:
+				instance.event.scoreline = odds_search['value']
+				instance.event.save()
+
 	
