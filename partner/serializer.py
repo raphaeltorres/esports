@@ -61,7 +61,7 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = AccountCategory
-		fields = ('id','category_name','color_code')
+		fields = ('id','category_name','color_code', 'multiplier')
 
 	def create(self, validated_data):
 		category = AccountCategory.objects.create(**validated_data)
@@ -73,7 +73,8 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 		instance.category_name = validated_data.get('category_name', instance.category_name)
 		instance.color_code = validated_data.get('color_code', instance.color_code)
-		
+		instance.multiplier = validated_data.get('multiplier', instance.multiplier)
+
 		audit = AuditLogs.esport_audit_logs(instance.category_name, 'Update', 'AccountCategory', 'AccountCategory', validated_data)
 
 		if instance.changes():
