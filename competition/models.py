@@ -582,7 +582,10 @@ class Odds(ChangesMixin, models.Model):
 				odds_id.bet_type_name
 			)
 
-		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datetime.now()),level=logging.INFO, format='%(asctime)s %(message)s')
+		datenow = f"{datetime.now():%Y-%m-%d}"
+		print(datenow)
+
+		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 		logging.info(for_log)
 
 		# new_odds = odds - (jump_point/100)
