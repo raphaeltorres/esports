@@ -87,6 +87,7 @@ class PartnerAccount(ChangesMixin, models.Model):
 
     class Meta:
         db_table = "partner_account"
+        unique_together = ["partner_account", "member_code"]
 
     def __str__(self):
         return '{} {}'.format(self.partner_account.partner_code, self.member_code)
