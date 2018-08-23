@@ -1,0 +1,23 @@
+2018-08-23 10:44:25,991 
+		=================================
+		REQUEST:
+		odds_id: ODDS:91 VG.Flash vs BigTime Regal
+		bet_amount: 100.0
+		odds: 0.82
+
+		RESPONSE:
+		max_bet_amount: 20000.0
+		max_bet: 20000.0
+		max_bet_weightage: 1.0
+		max_payout: 20000.0
+		euro_odds: 1.81
+		allowed_bet_amount: 24691.36
+		auto_pause_amount_trigger: 16000.0
+		auto_pause_percent_trigger: 80.0
+		trigger_times: 0
+		jump_point: 0
+		jump_trigger: 2000
+		market_option: match
+		bet_type_name: SPYN
+		=================================
+		
