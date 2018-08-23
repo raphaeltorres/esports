@@ -12,6 +12,7 @@ from django.db import connection
 from bet.models import BetType
 from .tasks import *
 import logging
+from django.conf import settings
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -581,7 +582,7 @@ class Odds(ChangesMixin, models.Model):
 				odds_id.bet_type_name
 			)
 
-		logging.basicConfig(filename='market_rules.log',level=logging.INFO, format='%(asctime)s %(message)s')
+		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datetime.now()),level=logging.INFO, format='%(asctime)s %(message)s')
 		logging.info(for_log)
 
 		# new_odds = odds - (jump_point/100)
