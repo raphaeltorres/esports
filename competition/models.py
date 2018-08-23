@@ -582,7 +582,7 @@ class Odds(ChangesMixin, models.Model):
 				odds_id.bet_type_name
 			)
 
-		datenow = f"{datetime.now():%Y-%m-%d}"
+		datenow = datetime.now().strftime("%Y-%m-%d")
 		print(datenow)
 
 		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
