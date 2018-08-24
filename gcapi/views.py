@@ -142,12 +142,13 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
 
                     obj, created = PartnerAccount.objects.get_or_create(
                         partner_account=partner,
-                        member_code=json_data['loginName'],
-                        category=AccountCategory.objects.get(pk=1))
+                        member_code=json_data['loginName'])
 
                     token = obj.token
 
                     if created:
+                        obj.category = AccountCategory.objects.get(pk=1)
+                        obj.save()
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
                     return Response({'token' : token}, status=status.HTTP_200_OK)
