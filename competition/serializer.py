@@ -1341,10 +1341,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						odd_idx = odd_res_data.pop('index')
 						
 						rp.result[odd_idx]['odds_id'] = row.id
-						rp.result[odd_idx]['game_market_name'] = row.game_market_name,
-						rp.result[odd_idx]['market_option'] = row.game_market_name,
-						rp.result[odd_idx]['result_type'] = odds_result_search['result_type'],
-						rp.result[odd_idx]['value'] = odds_result_search['value'],
+						rp.result[odd_idx]['game_market_name'] = row.game_market_name
+						rp.result[odd_idx]['market_option'] = row.game_market_name
+						rp.result[odd_idx]['result_type'] = odds_result_search['result_type']
+						rp.result[odd_idx]['value'] = odds_result_search['value']
 					
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
 					
