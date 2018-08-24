@@ -1335,16 +1335,15 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							"result_type": odds_result_search['result_type'],
 							"value": odds_result_search['value']
 						})
-					else:
+					elif odds_search and odds_result_search:
 						odd_res = self.get_result_dict(rp_result, key='odds_id')
 						odd_res_data = odd_res.get(row.id)
 						odd_idx = odd_res_data.pop('index')
 						
-						rp.result[odd_idx]['odds_id'] = row.id
-						rp.result[odd_idx]['game_market_name'] = row.game_market_name
-						rp.result[odd_idx]['market_option'] = row.game_market_name
-						rp.result[odd_idx]['result_type'] = odds_result_search['result_type']
-						rp.result[odd_idx]['value'] = odds_result_search['value']
+						rp.result[odd_idx].update({
+							'result_type' : odds_result_search['result_type'],
+							'value' : odds_result_search['value']
+						})
 					
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
 					
