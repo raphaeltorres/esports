@@ -101,6 +101,7 @@ router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-
 router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
 router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch')
 router.register(r'game-client/v2/game-launch', gcapi.GameLaunchV2ViewSet,'game-launch2')
+router.register(r'game-client/bet-amount', gcapi.BetAmountViewSet,'gc-bet-amount')
 
 router.register(r'spi/transfer-status', spi.SPITransferStatusViewSet,'spi-transfer-status')
 router.register(r'spi/partner-account-freeze', spi.FreezePartnerAccountViewSet,'partner-account-freeze')

@@ -124,6 +124,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		odds = kwargs.get('odd') if kwargs.get('odd') else None
 		bet_amount = kwargs.get('bet_amount') if kwargs.get('bet_amount') else None
 		partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
+		print(partner_account.category)
 		category_multiplier = partner_account.category.multiplier if partner_account else None
 
 		market_option = obj.market_option

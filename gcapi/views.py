@@ -193,3 +193,34 @@ class GameLaunchViewSet(viewsets.GenericViewSet):
             response = {'errors' : 'Token parameters is required.'}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
+
+class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    model = Odds
+    # serializer_class = BetAmountSerializer
+    authentication_classes = (PartnerAuthentication, )
+    queryset = Odds.objects.all()
+
+    def retrieve(self, request, pk):
+        multiplier = request.user.category.multiplier
+        selection = request.query_params.get('selection')
+
+        res = {}
+
+        if not selection:
+            response = {'errors' : {'message': 'Please provide a selection.'}}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        else:
+
+            odds = Odds.objects.get(pk=pk)
+
+            if isinstance(odds.odds, dict):
+                selection_list = [*odds.odds]
+                
+                if selection not in selection_list:
+                    response = {'errors' : {'message': 'Invalid selection. Selections available: {}'.format(selection_list)}}
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+            res = {'allowed_bet_amount' : odds.allowed_bet_amount(pk, selection, multiplier)}
+
+        return Response(res, status=status.HTTP_200_OK)
+

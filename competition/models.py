@@ -316,6 +316,20 @@ class Odds(ChangesMixin, models.Model):
 		millidx = max(0,min(len(millnames)-1,int(math.floor(0 if n == 0 else math.log10(abs(n))/3))))
 		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
 
+	def euro_odds(self, odds):
+		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
+		return euro_odds
+
+	def allowed_bet_amount(self, odds_id, selection, multiplier):
+		max_payout = self.event.max_payout
+		odds = self.odds.get(selection)
+
+		# Calculate based on max payout, what is the max allowed bet amount
+		euro_odds = self.euro_odds(odds)
+		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+
+		return round(allowed_bet_amount * multiplier,2)
+
 	@property
 	def max_bet_amount(self):
 		max_bet = self.event.max_bet
@@ -475,7 +489,7 @@ class Odds(ChangesMixin, models.Model):
 		jump_maxbet = round(spread * 0.7)
 
 		# Calculate based on max payout, what is the max allowed bet amount
-		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
+		euro_odds = self.euro_odds(odds)
 		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
 		
 
