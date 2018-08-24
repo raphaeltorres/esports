@@ -1335,6 +1335,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							"result_type": odds_result_search['result_type'],
 							"value": odds_result_search['value']
 						})
+					else:
+						rp_result.append({
+							"odds_id": row.id,
+							"game_market_name": row.game_market_name,
+							"market_option" : row.market_option,
+							"result_type": odds_result_search['result_type'],
+							"value": odds_result_search['value']
+						})
 
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
 					
@@ -1356,12 +1364,18 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								home = float(home)
 								away = float(away)
 
-								if home > away:
-									winner = selection[0]
-								elif home < away:
-									winner = selection[1]
+								if ('even' or 'odd') in selection:
+									if (home+away) % 2 == 0:
+										winner = 'even'
+									else:
+										winner = 'odd'
 								else:
-									winner = "draw"
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
 
 							row.bet_selection_won = winner
 							row.save()
@@ -1431,13 +1445,18 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									else:
 										winner = "draw"
 							else:
-			
-								if home > away:
-									winner = selection[0]
-								elif home < away:
-									winner = selection[1]
+								if ('even' or 'odd') in selection:
+									if (home+away) % 2 == 0:
+										winner = 'even'
+									else:
+										winner = 'odd'
 								else:
-									winner = "draw"
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
 
 						elif result_type == 'Proposition':
 							winner = value
@@ -1521,12 +1540,18 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												else:
 													winner = "draw"
 										else:
-											if home > away:
-												winner = selection[0]
-											elif home < away:
-												winner = selection[1]
+											if ('even' or 'odd') in selection:
+												if (home+away) % 2 == 0:
+													winner = 'even'
+												else:
+													winner = 'odd'
 											else:
-												winner = "draw"
+												if home > away:
+													winner = selection[0]
+												elif home < away:
+													winner = selection[1]
+												else:
+													winner = "draw"
 									elif j.get('result_type') == 'P' or j.get('result_type') == 'Proposition':
 										result_type = 'Proposition'
 										winner = value
