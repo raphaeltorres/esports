@@ -76,9 +76,9 @@ class AccountCategory(ChangesMixin, models.Model):
 
 class PartnerAccount(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
+    partner_account = models.ForeignKey(Partner, db_index=True, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
     member_code = models.CharField(max_length=255, help_text="Partners user member code.")
-    category = models.ForeignKey(AccountCategory, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
+    category = models.ForeignKey(AccountCategory, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
     remarks = models.CharField(max_length=255, null=True, blank=True, help_text="Partners user member code.")
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     token = models.CharField(max_length=255, null=True, blank=True)
@@ -99,7 +99,7 @@ class PartnerAccount(ChangesMixin, models.Model):
 
 class PartnerToken(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    partner_account = models.ForeignKey(PartnerAccount, on_delete=models.CASCADE, related_name="partner_account_token", help_text="Partner Account Token")
+    partner_account = models.ForeignKey(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="partner_account_token", help_text="Partner Account Token")
     token = models.UUIDField(default=uuid.uuid4, editable=False)
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
@@ -117,7 +117,7 @@ def partner_account_token(sender, instance, created, *args, **kwargs):
 
 class PartnerAccountSetting(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    partner_account = models.OneToOneField(PartnerAccount, on_delete=models.CASCADE, related_name="partner_account_setting", help_text="Partner Account Settings")
+    partner_account = models.OneToOneField(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="partner_account_setting", help_text="Partner Account Settings")
     currency = models.ForeignKey(Currency, db_index=True, to_field="currency_code", related_name='account_setting_currency', on_delete=models.CASCADE, help_text="Account settings currency")
     max_stake = models.FloatField()
     max_bet_event = models.FloatField()
@@ -205,7 +205,7 @@ class BetSettlement(ChangesMixin, models.Model):
 
 class TokenExpiry(ChangesMixin, models.Model):
      id = models.AutoField(primary_key=True)
-     token_key = models.ForeignKey('authtoken.Token', to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
+     token_key = models.ForeignKey('authtoken.Token', db_index=True, to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
      expiry_date = models.DateTimeField(help_text="Date time the token will expire")
      date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 

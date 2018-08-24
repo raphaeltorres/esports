@@ -116,8 +116,8 @@ class BetOutcomeDetail(ChangesMixin, models.Model):
 
 class BetOutcome(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	bet_type = models.ForeignKey(BetType, related_name="bet_outcome", on_delete=models.DO_NOTHING, help_text="")
-	bet_outcome_details = models.ForeignKey(BetOutcomeDetail, on_delete=models.DO_NOTHING, related_name="selected_outcome_details", help_text="")
+	bet_type = models.ForeignKey(BetType, db_index=True, related_name="bet_outcome", on_delete=models.DO_NOTHING, help_text="")
+	bet_outcome_details = models.ForeignKey(BetOutcomeDetail, db_index=True, on_delete=models.DO_NOTHING, related_name="selected_outcome_details", help_text="")
 	selected = models.BooleanField(default=False)
 	
 	class Meta:
@@ -128,8 +128,8 @@ class BetOutcome(ChangesMixin, models.Model):
 
 class BetSelectionType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	bet_type = models.ForeignKey(BetType, related_name="bet_selection_type", on_delete=models.DO_NOTHING, help_text="")
-	bet_selection_type_details = models.ForeignKey(BetSelectionTypeDetail, on_delete=models.DO_NOTHING, related_name="selection_type_details", help_text="")
+	bet_type = models.ForeignKey(BetType, db_index=True, related_name="bet_selection_type", on_delete=models.DO_NOTHING, help_text="")
+	bet_selection_type_details = models.ForeignKey(BetSelectionTypeDetail, db_index=True, on_delete=models.DO_NOTHING, related_name="selection_type_details", help_text="")
 	handicap = models.CharField(max_length=3, db_index=True, null=True, blank=True, choices=HANDICAP_OPTIONS, help_text="Handicap")
 	selected = models.BooleanField(default=False)
 

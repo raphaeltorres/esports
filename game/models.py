@@ -38,7 +38,7 @@ class GameType(ChangesMixin, models.Model):
 
 class GameProfile(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	game_type = models.ForeignKey(GameType, on_delete=models.CASCADE, related_name="game_type_profile", help_text="Game profiles")
+	game_type = models.ForeignKey(GameType, db_index=True, on_delete=models.CASCADE, related_name="game_type_profile", help_text="Game profiles")
 	game_profile_name = models.CharField(max_length=50, help_text="Game profile name")
 	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
@@ -57,7 +57,7 @@ class GameProfile(ChangesMixin, models.Model):
 
 class GameProfileMarket(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	game_profile = models.ForeignKey(GameProfile, related_name="profilemarket", on_delete=models.CASCADE, help_text="Game profiles")
+	game_profile = models.ForeignKey(GameProfile, db_index=True, related_name="profilemarket", on_delete=models.CASCADE, help_text="Game profiles")
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	market_type = models.ForeignKey('market.MarketType', on_delete=models.CASCADE, related_name="market_type_game_profile", help_text="Game profiles")
 	market_option = models.CharField(max_length=10, db_index=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
