@@ -17,7 +17,7 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		odds = {}
-		winner_odds = obj.odds_event.filter(status='open', market_option="match",bet_type__name="Winnner").first()
+		winner_odds = obj.odds_event.filter(status='open', market_option="match", bet_type=1).first()
 		
 		if winner_odds:
 			odds = {
@@ -51,7 +51,7 @@ class UpcomingEventSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		odds = {}
-		winner_odds = obj.odds_event.filter(status='open', market_option="match").first()
+		winner_odds = obj.odds_event.filter(status='open', market_option="match", bet_type=1).first()
 
 		if winner_odds:
 			odds = {
