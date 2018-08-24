@@ -1051,13 +1051,13 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 									winner = 'even'
 								else:
 									winner = 'odd'
-		
-							if home > away:
-								winner = selection[0]
-							elif home < away:
-								winner = selection[1]
 							else:
-								winner = "draw"
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
 
 
 					elif result_type == 'Proposition':
@@ -1151,12 +1151,19 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 												else:
 													winner = "draw"
 										else:
-											if home > away:
-												winner = selection[0]
-											elif home < away:
-												winner = selection[1]
+											if ('even' or 'odd') in selection:
+												if (home+away) % 2 == 0:
+													winner = 'even'
+												else:
+													winner = 'odd'
 											else:
-												winner = "draw"
+												if home > away:
+													winner = selection[0]
+												elif home < away:
+													winner = selection[1]
+												else:
+													winner = "draw"
+													
 									elif j.get('result_type') == 'P' or j.get('result_type') == 'Proposition':
 										result_type = 'Proposition'
 										winner = value
