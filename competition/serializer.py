@@ -1062,10 +1062,9 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 					elif result_type == 'Proposition':
 						winner = value
-
-					
-					odds.bet_selection_won = winner
-					odds.save()
+	
+					row.bet_selection_won = winner
+					row.save()
 
 
 			# Check if all market has values. If all markets has result, then settlement_status can be changed to process
@@ -1163,7 +1162,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 													winner = selection[1]
 												else:
 													winner = "draw"
-													
+
 									elif j.get('result_type') == 'P' or j.get('result_type') == 'Proposition':
 										result_type = 'Proposition'
 										winner = value
