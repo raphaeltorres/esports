@@ -200,7 +200,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
     def create(self, request):
         response = {}
-        serializer = ResultProcessingSerializer(data=request.data, context={'request': request})
+        serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
         if serializer.is_valid():
             serializer.save()
             event = serializer.data['event_id']
