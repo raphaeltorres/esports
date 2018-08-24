@@ -1335,15 +1335,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							"result_type": odds_result_search['result_type'],
 							"value": odds_result_search['value']
 						})
-					else:
-						rp_result.append({
-							"odds_id": row.id,
-							"game_market_name": row.game_market_name,
-							"market_option" : row.market_option,
-							"result_type": odds_result_search['result_type'],
-							"value": odds_result_search['value']
-						})
-
+		
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
 					
 					if odds_result_search:
