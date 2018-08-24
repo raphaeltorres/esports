@@ -40,8 +40,8 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 				for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
 					selection =  bet_selection.bet_selection_type_details.name.lower()
 					odds.update({selection : "%.2f" % round(winner_odds.odds[selection],2)})
-
-		return odds
+			return odds
+		return None
 
 class UpcomingEventSerializer(serializers.ModelSerializer):
 
