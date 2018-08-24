@@ -38,7 +38,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         status=True,
         odds_event__bet_type=1,
         odds_event__status="open",
-        odds_event__market_option="match").order_by('event_date').distinct()
+        odds_event__market_option="match").order_by('-event_date').distinct()
 
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
