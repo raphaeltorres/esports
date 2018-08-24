@@ -251,7 +251,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
-		event_odds = obj.odds_event.all()
+		event_odds = obj.odds_event.filter(bet_selection_won__isnull=False)
 		results = obj.resultprocessing_event.all().values().first()
 		score = obj.scoreline
 		scoreline = score.split(':')
