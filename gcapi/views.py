@@ -46,7 +46,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     serializer_class = LiveEventSerializer
     queryset = Event.objects.filter(
     	status=True,
-        live_stream__isnull=True,
+        live_stream__isnull=False,
         event_closed_date__gte=datetime.datetime.now(),
     	odds_event__status="open",
     	odds_event__market_option="match").order_by('event_date').distinct()
