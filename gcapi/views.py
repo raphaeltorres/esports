@@ -25,7 +25,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = FeautedEventSerializer
     queryset = Event.objects.filter(
     	status=True,
-        bet_type__name="Winnner",
+        odds_event__bet_type__name="Winnner",
     	odds_event__status__in=["open"],
     	odds_event__market_option="match").order_by('event_date').distinct()
 
