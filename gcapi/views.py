@@ -36,7 +36,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
         status=True, 
-        event_date__gte=datetime.datetime.now(),
+        event_date__lte=datetime.datetime.now(),
         odds_event__status="open",
         odds_event__market_option="match").order_by('event_date').distinct()
 
@@ -48,7 +48,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     queryset = Event.objects.filter(
     	status=True,
         live_stream__isnull=False,
-        event_date__gte=datetime.datetime.now(),
+        event_date__lte=datetime.datetime.now(),
     	odds_event__status="open",
     	odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
 
