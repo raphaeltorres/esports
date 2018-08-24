@@ -1046,7 +1046,12 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 								else:
 									winner = "draw"
 						else:
-			
+							if ('even' or 'odd') in selection:
+								if (home+away) % 2 == 0:
+									winner = 'even'
+								else:
+									winner = 'odd'
+		
 							if home > away:
 								winner = selection[0]
 							elif home < away:
