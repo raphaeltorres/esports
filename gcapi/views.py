@@ -35,9 +35,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
-        status=True, 
-        event_date__lte=datetime.datetime.now(),
-        event_closed_date__gte=datetime.datetime.now(),
+        status=True,
         odds_event__bet_type=1,
         odds_event__status="open",
         odds_event__market_option="match").order_by('event_date').distinct()
