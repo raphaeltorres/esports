@@ -525,21 +525,21 @@ class Odds(ChangesMixin, models.Model):
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
 
-		print("=================================")
-		print("max_bet_amount: {}".format(max_bet_amount))
-		print("max_bet: {}".format(max_bet))
-		print("max_bet_weightage: {}".format(max_bet_weightage))
-		print("max_payout: {}".format(max_payout))
-		print("euro_odds: {}".format(euro_odds))
-		print("allowed_bet_amount: {}".format(allowed_bet_amount))
-		print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
-		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
-		print("trigger_times: {}".format(trigger_times))
-		print("jump_point: {}".format(jump_point))
-		print("jump_trigger: {}".format(jump_trigger))
-		print("market_option: {}".format(odds_id.market_option))
-		print("bet_type_name: {}".format(odds_id.bet_type_name))
-		print("=================================")
+		# print("=================================")
+		# print("max_bet_amount: {}".format(max_bet_amount))
+		# print("max_bet: {}".format(max_bet))
+		# print("max_bet_weightage: {}".format(max_bet_weightage))
+		# print("max_payout: {}".format(max_payout))
+		# print("euro_odds: {}".format(euro_odds))
+		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		# print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+		# print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
+		# print("trigger_times: {}".format(trigger_times))
+		# print("jump_point: {}".format(jump_point))
+		# print("jump_trigger: {}".format(jump_trigger))
+		# print("market_option: {}".format(odds_id.market_option))
+		# print("bet_type_name: {}".format(odds_id.bet_type_name))
+		# print("=================================")
 
 		for_log = """
 		=================================
@@ -583,7 +583,7 @@ class Odds(ChangesMixin, models.Model):
 			)
 
 		datenow = datetime.now().strftime("%Y-%m-%d")
-		print(datenow)
+		# print(datenow)
 
 		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 		logging.info(for_log)

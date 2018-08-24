@@ -117,6 +117,95 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	bet_selection_type = serializers.ChoiceField(required=True,
 		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
+	def check_limit(self, obj, **kwargs):
+		event_max_bet = obj.event.max_bet
+		max_payout = obj.event.max_payout
+		event_id = obj.event.id
+		odds = kwargs.get('odd') if kwargs.get('odd') else None
+		bet_amount = kwargs.get('bet_amount') if kwargs.get('bet_amount') else None
+		partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
+		category_multiplier = partner_account.category.multiplier if partner_account else None
+
+		market_option = obj.market_option
+		bet_type_name = obj.bet_type.short_name
+
+		# Get general settings to get weightage per market type
+		general_settings = {}
+		gs = GameSettings.objects.all()
+		for x in gs:
+			general_settings.update({x.setting_key: float(math.floor(x.setting_value* 10 ** 2) / 10 ** 2)})
+			# general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+
+		# If market option is map or round, get max bet weightage from general settings
+		if market_option == 'round' or market_option == 'map':
+			gen_max_bet_weightage = 'map_round_{}'.format(bet_type_name).lower()
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
+		else:
+			try:
+				# Gets max bet weightage from bet type
+				max_bet_weightage = obj.bet_type.max_bet_weightage
+			except Exception as e:
+				raise serializers.ValidationError(e)
+
+
+		if not max_bet_weightage:
+			raise serializers.ValidationError({'errors': 'Max Bet Weightage for {} is not set.'.format(bet_type_name.upper())})
+
+		market_max_bet = event_max_bet * max_bet_weightage
+
+		# Calculate based on max payout, what is the max allowed bet amount
+		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
+		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+
+		# calculate member stake limit
+		member_stake_limit = allowed_bet_amount * category_multiplier
+
+		# calculate member market limit
+		member_market_limit = market_max_bet * 5 * category_multiplier
+
+		# calculate member event limit
+		member_event_limit = event_max_bet * 5 * category_multiplier
+		print("event_id: {}".format(event_id))
+
+		# get member total bet amount on this event
+		current_total_event_bet = BetPlacement.objects.filter(event_id=event_id).values_list('bet_amount',flat=True)
+		current_total_event_bet = sum(current_total_event_bet)
+		print("current_total_event_bet: {}".format(current_total_event_bet))
+
+		# get member total bet amount on this market
+		current_total_market_bet = sum(obj.total_bets_home) + sum(obj.total_bets_away) + sum(obj.total_bets_draw)
+
+		remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
+		remaining_event_amount = float(member_event_limit) - float(current_total_event_bet)
+
+		# check if member exceed remaining event amount
+		# if it doesn't exceed limit
+		if bet_amount <= remaining_event_amount:
+
+			# check if member exceed remaining market amount
+			if bet_amount <= remaining_market_amount:
+
+				# check if it is within the stake limit
+				if bet_amount <= member_stake_limit:
+					print(">>>>>START check limit")
+					print("max_payout: {}".format(obj.event.max_payout))
+					print("kwargs: {}".format(kwargs))
+					print("partner_account: {}".format(category_multiplier))
+					print(">>>>>END check limit")
+				else:
+					# return error [Member can only bet member_stake_limit] and member_stake_limit
+					raise serializers.ValidationError({'errors': 'Member can only bet {}.'.format(member_stake_limit)})
+			else:
+				# exceed remaining market amount
+				# return error [Member has reached limit for this market] and remaining_market_amount
+				raise serializers.ValidationError({'errors': 'Member has reached limit for this market of {}.'.format(remaining_market_amount)})
+		else:
+			# exceed event limit
+			# return error [Member has reach limit for this event] and remaining_event_amount
+			raise serializers.ValidationError({'errors': 'Member has reach limit for this event of {}.'.format(remaining_event_amount)})
+
+
+
 	def to_internal_value(self, data):
 		odds_id = data.get('odds_id', False)
 		partner_account_id = data.get('partner_account', False)
@@ -146,6 +235,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			try:
 				odds = Odds.objects.get(pk=odds_id)
 				data['odds_data'] = odds
+				print('partner_account: {}'.format(partner_account))
+
+				self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
 
 				if odds.status == 'new' or odds.status == 'pause':
 					errors.update({'status': ['Bet market is not yet open.'] })
