@@ -151,6 +151,11 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         obj.save()
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
+
+                    if not created:
+                        partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
+                        token = partner_token.token
+
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
                     return Response({'errors' : 'Problem with the operators callback.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
