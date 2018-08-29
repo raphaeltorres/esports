@@ -295,7 +295,9 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				'handicap' : odds.handicap,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
 				'map_option' : map_option,
-				'result' : {}
+				'result' : {
+					'winner' : odds.bet_selection_won
+				}
 			}
 
 			if results:
