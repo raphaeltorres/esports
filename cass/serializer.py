@@ -349,6 +349,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		validated_data['odd_data'] = market_rules
 		bets.deduct_wallet(partner_account_data, odds_data)
 
+		if 0 in market_rules.odds.values() or sum(1 for row in market_rules.odds.values() if row < 0) == 2:
+			market_rules.status = 'closed'
+			market_rules.save()
+
 		if market_rules.odds[bets.bet_selection_type] != bets.odds:
 			market_rules.odds_socket
 

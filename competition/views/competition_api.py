@@ -123,23 +123,6 @@ class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-class PlaceBetViewSet(viewsets.GenericViewSet):
-    """
-    Endpoint for placing bets and odds adjustment
-    """
-    permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = PlaceBetSerializer
-    logging_methods = ['GET','POST']
-
-    def create(self, request, *args, **kwargs):
-        serializer = PlaceBetSerializer(data=request.data, context={'request': request})
-        
-        if serializer.is_valid():
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        else:
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
 class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a event.
