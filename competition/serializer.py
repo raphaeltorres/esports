@@ -121,6 +121,12 @@ class EventSerializer(serializers.ModelSerializer):
 			if home_participant == away_participant:
 				raise serializers.ValidationError({"participants": "Home and Away participant should be different."})
 
+		scoreline = data.get('scoreline', False)
+
+		if scoreline:
+			if not re.match(r"[0-9][0-9]{0,2}[:][0-9][0-9]{0,2}$", scoreline):
+				raise serializers.ValidationError({'scoreline': 'Invalid Scoreline pattern. (ex: 5:1)'})
+
 		return data
 
 	def create(self, validated_data):
