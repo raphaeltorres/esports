@@ -79,8 +79,8 @@ class BetsSerializer(serializers.BaseSerializer):
 			'ip_address' : obj['ip_address'],
 			'country' : obj['country'],
 			'bet_amount' : obj['bet_amount'],
-			'odds' : round(obj['odds'],2),
-			'other_odds' : round(obj['other_odds'],2),
+			'odds' : obj['odds'],
+			'other_odds' : obj['other_odds'],
 			'odds_style' : obj['odds_style'],
 			'event_name' : obj['event_name'],
 			'competition_name' : obj['competition_name'],
@@ -285,6 +285,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 	def create(self, validated_data):
 		odds_data = validated_data.get('odds_data')
 		partner_account_data = validated_data.get('partner_account_data')
+		exchange_rate = partner_account_data.partner_account.exchange_rate 
 
 		bets = BetPlacement()
 		bets.odds_id = validated_data.get('odds_data')
@@ -292,10 +293,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = validated_data.get('ip_address')
 		bets.odds = floor(validated_data.get('odds')*100)/100
-		bets.bet_amount = validated_data.get('bet_amount')		
+		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate	
 		bets.other_odds = floor(bets.euro_odds*100)/100
 		bets.winnings = floor(float(bets.bet_amount * bets.euro_odds))
 		bets.currency = 'RMB'
+		bets.exchange_rate = exchange_rate
 		
 		bets.event_name = odds_data.event.name
 		bets.competition_name = odds_data.event.competition.name 

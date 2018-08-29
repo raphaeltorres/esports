@@ -23,6 +23,7 @@ class BetPlacement(Model):
 	odds = columns.Float(required=True)
 	
 	other_odds = columns.Float(required=False)
+	exchange_rate = columns.Float(required=False, default=1)
 	odds_style = columns.Text(required=False, default="euro")
 
 	event_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")

@@ -52,6 +52,7 @@ class Partner(ChangesMixin, models.Model):
     currency = models.CharField(max_length=5, db_index=True, choices=CURRENCY_OPTIONS, help_text="Currency of the partner.")
     royalty_settings = models.CharField(max_length=20, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
     status = models.BooleanField(default=False)
+    exchange_rate = models.FloatField(default=1.0, null=True, blank=True, help_text="Partner Exchange Rate")
     auth_token = models.UUIDField(default=uuid.uuid4, db_index=True, editable=True, help_text="Partners Auth Token")
     callback = models.CharField(max_length=255, null=True, blank=True, help_text="Call back url of the partner.")
 
