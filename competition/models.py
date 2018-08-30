@@ -466,6 +466,7 @@ class Odds(ChangesMixin, models.Model):
 		if odds_id.market_option == 'round' or odds_id.market_option == 'map':
 			gen_max_bet_weightage = 'map_round_{}'.format(odds_id.bet_type_name).lower()
 			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
+			
 			print("gen_max_bet_weightage map_round: {}".format(gen_max_bet_weightage))
 			print("max_bet_weightage map_round: {}".format(max_bet_weightage))
 		else:
@@ -474,8 +475,9 @@ class Odds(ChangesMixin, models.Model):
 			print("max_bet_weightage match: {}".format(max_bet_weightage))
 
 		if not max_bet_weightage:
-			print("market_option: {}".format(odds_id.market_option))
-			return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
+			max_bet_weightage = odds_id.bet_type.max_bet_weightage
+			# print("market_option: {}".format(odds_id.market_option))
+			# return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
 			
 		# Get base spread from odds. if empty, get from bet type
 		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread

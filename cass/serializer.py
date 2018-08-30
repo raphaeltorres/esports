@@ -150,7 +150,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 
 		if not max_bet_weightage:
-			raise serializers.ValidationError({'errors': 'Max Bet Weightage for {} is not set.'.format(bet_type_name.upper())})
+			max_bet_weightage = obj.bet_type.max_bet_weightage
+			# raise serializers.ValidationError({'errors': 'Max Bet Weightage for {} is not set.'.format(bet_type_name.upper())})
 
 		market_max_bet = event_max_bet * max_bet_weightage
 
