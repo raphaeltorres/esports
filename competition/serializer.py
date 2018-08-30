@@ -420,7 +420,7 @@ class OddsSerializer(serializers.ModelSerializer):
 	def validate_status(self, data):
 		if data == 'open':
 			result_process = self.instance.event.resultprocessing_event.all().first()
-			if result_process.settlement_status == 'Processed':
+			if result_process and result_process.settlement_status == 'Processed':
 				raise serializers.ValidationError("Cannot reopen market event has been processed.")
 		return data
 
