@@ -178,7 +178,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		current_total_market_bet = sum(obj.total_bets_home) + sum(obj.total_bets_away) + sum(obj.total_bets_draw)
 
 		remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
-		remaining_event_amount = float(member_event_limit) - float(current_total_event_bet)
+		remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
 
 		# check if member exceed remaining event amount
 		# if it doesn't exceed limit
