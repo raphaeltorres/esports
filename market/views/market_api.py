@@ -79,6 +79,9 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     def retrieve(self, request, pk=None):
         try:
             event = Event.objects.get(pk=pk)
+            result_process = event.resultprocessing_event.all().first()
+            if result_process and result_process.settlement_status == 'Processed':
+                raise Http404
             serializer = MarketStraightDetailSerializer(event)
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
@@ -103,7 +106,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.filter(status=True).order_by('competition__name','event_date')
+        queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
