@@ -372,7 +372,6 @@ class ParticipantSerializer(serializers.ModelSerializer):
 			'status' : obj.status
 		}
 
-
 class OddsSerializer(serializers.ModelSerializer):
 	odds = serializers.JSONField(default={})
 	accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)

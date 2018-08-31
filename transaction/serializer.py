@@ -94,10 +94,12 @@ class TransactionSerializer(serializers.ModelSerializer):
 			'reference_no' : obj.reference_no,
 			'balance_amount' : obj.balance_transaction.member.wallet_balance
 		}
-
+		
+	@transaction.atomic
 	def validate(self, data):
 		operator_id = data.get("operator_id")
-		member = PartnerAccount.objects.get(member_code=data.get("member"), partner_account=operator_id)
+		
+		member = PartnerAccount.objects.select_for_update().get(member_code=data.get("member"), partner_account=operator_id)
 		currency = data.get("currency")
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")

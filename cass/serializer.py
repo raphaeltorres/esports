@@ -11,6 +11,7 @@ from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
 import math, datetime
+from django.db import transaction
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -235,24 +236,26 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		if odds_id:
 			try:
-				odds = Odds.objects.get(pk=odds_id)
-				data['odds_data'] = odds
-				print('partner_account: {}'.format(partner_account))
+				with transaction.atomic():
+					odds = Odds.objects.select_for_update().get(pk=odds_id)
+					# odds = Odds.objects.get(pk=odds_id)
+					data['odds_data'] = odds
+					print('partner_account: {}'.format(partner_account))
 
-				self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
+					self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
 
-				if odds.status == 'new' or odds.status == 'pause':
-					errors.update({'status': ['Bet market is not yet open.'] })
-				# elif odds.status == 'closed' or odds.status == 'resulting':
-				elif odds.status == 'closed':
-					errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
+					if odds.status == 'new' or odds.status == 'pause':
+						errors.update({'status': ['Bet market is not yet open.'] })
+					# elif odds.status == 'closed' or odds.status == 'resulting':
+					elif odds.status == 'closed':
+						errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
 
-				if bet_selection_type not in odds.odds:
-					errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
+					if bet_selection_type not in odds.odds:
+						errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
 
-				if odd and not errors and bet_selection_type:
-					if odd != odds.odds[bet_selection_type]:
-						errors.update({'new_odds': [odds.odds[bet_selection_type]] })
+					if odd and not errors and bet_selection_type:
+						if odd != odds.odds[bet_selection_type]:
+							errors.update({'new_odds': [odds.odds[bet_selection_type]] })
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
 		else:
