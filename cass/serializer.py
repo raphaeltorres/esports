@@ -391,11 +391,13 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		srl.pop('handicap_value')
 		srl.update({'handicap_value' : obj['bets'].handicap })
+		print(type(obj['bets'].date_created))
+		print(obj['bets'].date_created.isoformat() + 'Z')
 
 		data = {
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
-			'bet_datetime' : str(obj['bets'].date_created),
+			'bet_datetime' : str(obj['bets'].date_created.isoformat() + 'Z'),
 			'member_code' : partner_account.member_code,
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
