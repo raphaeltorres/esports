@@ -17,6 +17,7 @@ from partner.models import *
 from transaction.models import *
 from .serializer import *
 import datetime, requests,json
+from math import floor
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -221,7 +222,7 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
                     response = {'errors' : {'message': 'Invalid selection. Selections available: {}'.format(selection_list)}}
                     return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-            res = {'allowed_bet_amount' : odds.allowed_bet_amount(pk, selection, multiplier)}
+            res = {'allowed_bet_amount' : floor(odds.allowed_bet_amount(pk, selection, multiplier))}
 
         return Response(res, status=status.HTTP_200_OK)
 
