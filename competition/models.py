@@ -321,12 +321,14 @@ class Odds(ChangesMixin, models.Model):
 		return euro_odds
 
 	def allowed_bet_amount(self, odds_id, selection, multiplier):
+		max_bet = self.event.max_bet
 		max_payout = self.event.max_payout
 		odds = self.odds.get(selection)
 
 		# Calculate based on max payout, what is the max allowed bet amount
 		euro_odds = self.euro_odds(odds)
 		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+		allowed_bet_amount = allowed_bet_amount if allowed_bet_amount < max_bet else max_bet
 
 		return round(allowed_bet_amount * multiplier,2)
 
