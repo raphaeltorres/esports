@@ -159,6 +159,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		# Calculate based on max payout, what is the max allowed bet amount
 		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
 		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+		allowed_bet_amount = allowed_bet_amount if allowed_bet_amount < event_max_bet else event_max_bet
 
 		# calculate member stake limit
 		member_stake_limit = allowed_bet_amount * category_multiplier
@@ -183,6 +184,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
 
 		print("==========================================================")
+		print("max_payout: {}".format(max_payout))
+		print("event_max_bet: {}".format(event_max_bet))
+		print("allowed_bet_amount: {}".format(allowed_bet_amount))
 		print("current_total_event_bet: {}".format(current_total_event_bet))
 		print("member_event_limit: {}".format(member_event_limit))
 		print("\n\r")
