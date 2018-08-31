@@ -3,6 +3,7 @@ from rest_framework import serializers
 from django.db.models import Sum
 from .models import *
 from partner.models import Partner, PartnerAccount
+from django.db import transaction
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -106,17 +107,18 @@ class TransactionSerializer(serializers.ModelSerializer):
 			raise serializers.ValidationError({'member': 'Member doesn\'t exist in partner.'})
 
 		if transaction_type == 'withdraw':
-
 			balance = member.wallet_balance
-
 			if amount > balance:
 				raise serializers.ValidationError({'withdraw': 'Insufficient Funds.'})
 
 		return data
 
+	@transaction.atomic
 	def create(self, data):
 		data.update({'member' : PartnerAccount.objects.get(member_code=data.get('member'), partner_account=data.get("operator_id"))})
-		transaction = Transaction.objects.create(**data)
+		sid = transaction.savepoint()
+
+		trans = Transaction.objects.create(**data)
 
 		member = data.get("member")
 		operator_id = data.get("operator_id")
@@ -124,23 +126,23 @@ class TransactionSerializer(serializers.ModelSerializer):
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")
 		amount = data.get("amount")
-		
-		if transaction_type == 'deposit':
-			bal_amount = amount
-		
-		if transaction_type == 'withdraw':
-			bal_amount = amount * -1
-
+	
 		balance_param = {
-			"transaction_id": transaction,
+			"transaction_id": trans,
 			"member": member,
 			"operator_id": operator_id.id,
 			"currency": currency,
-			"balance": bal_amount
+			"balance": amount if transaction_type == 'deposit' else amount * -1
 		}
-		balance = Balance.objects.create(**balance_param)
 
-		return transaction
+		balance = Balance.objects.create(**balance_param)			
+		
+		if transaction_type == 'withdraw':
+			if balance.member.wallet_balance < 0:
+				transaction.savepoint_rollback(sid)
+				raise serializers.ValidationError({'withdraw': 'Insufficient Funds.'})
+
+		return trans
 
 class PartnerBalanceSerializer(serializers.ModelSerializer):
 

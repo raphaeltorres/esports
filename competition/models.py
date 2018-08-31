@@ -13,6 +13,7 @@ from bet.models import BetType
 from .tasks import *
 import logging
 from django.conf import settings
+from django.db import transaction
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -438,7 +439,7 @@ class Odds(ChangesMixin, models.Model):
 
 		return odds.json()
 
-
+	@transaction.atomic
 	def apply_market_rules(self, obj):
 		odds_id = obj.odds_id
 		odds = self.convert_to_float_3f(obj.odds)
