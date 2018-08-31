@@ -106,6 +106,7 @@ router.register(r'game-client/bet-amount', gcapi.BetAmountViewSet,'gc-bet-amount
 router.register(r'spi/transfer-status', spi.SPITransferStatusViewSet,'spi-transfer-status')
 router.register(r'spi/partner-account-freeze', spi.FreezePartnerAccountViewSet,'partner-account-freeze')
 router.register(r'spi/partner-account-logout', spi.LogoutPartnerAccountViewSet,'partner-account-logout')
+router.register(r'spi/bet-transaction', spi.SPIBetTransactionViewSet,'bet-transaction')
 
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
 

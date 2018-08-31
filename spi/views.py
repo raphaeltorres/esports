@@ -20,9 +20,37 @@ from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
 from transaction.serializer import TransferStatusSerializer
 from competition.models import ResultProcessing
+from partner.models import PartnerAccount
+from cass.models import *
 from esports.authentication import *
 from rest_framework.permissions import AllowAny
 import re
+
+
+class SPIBetTransactionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all of balance
+    """
+    model = PartnerAccount
+    authentication_classes = (GameTokenAuthentication, )
+    serializer_class = FreezeSerializer
+    queryset = PartnerAccount.objects.all()
+    
+    def list(self, request):
+        member_id = request.query_params.get('member', False)
+        queryset = PartnerAccount.objects.filter(partner_account__id=request.user.id)
+
+        bets = BetPlacement.objects.filter(partner_id=request.user.id)
+
+        if member_id:
+            try:
+                member = queryset.filter(member_code=member_id).get()
+                bets = bets.filter(partner_account=member.id).allow_filtering()
+            except ObjectDoesNotExist:
+                return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = BetTransactionSerializer([dict(row) for row in bets], many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class SPITransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
