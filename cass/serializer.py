@@ -171,15 +171,28 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		print("event_id: {}".format(event_id))
 
 		# get member total bet amount on this event
-		current_total_event_bet = BetPlacement.objects.filter(event_id=event_id).values_list('bet_amount',flat=True)
+		current_total_event_bet = BetPlacement.objects.filter(event_id=event_id,partner_account=partner_account.id).allow_filtering().values_list('bet_amount',flat=True)
 		current_total_event_bet = sum(current_total_event_bet)
-		print("current_total_event_bet: {}".format(current_total_event_bet))
 
 		# get member total bet amount on this market
-		current_total_market_bet = sum(obj.total_bets_home) + sum(obj.total_bets_away) + sum(obj.total_bets_draw)
+		current_total_market_bet = BetPlacement.objects.filter(odds_id=obj.id,partner_account=partner_account.id).allow_filtering().values_list('bet_amount',flat=True)
+		current_total_market_bet = sum(current_total_market_bet)
+		# current_total_market_bet = sum(obj.total_bets_home) + sum(obj.total_bets_away) + sum(obj.total_bets_draw)
 
 		remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
 		remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
+
+		print("==========================================================")
+		print("current_total_event_bet: {}".format(current_total_event_bet))
+		print("member_event_limit: {}".format(member_event_limit))
+		print("\n\r")
+		print("remaining_event_amount: {}".format(remaining_event_amount))
+		print("remaining_market_amount: {}".format(remaining_market_amount))
+		print("member_stake_limit: {}".format(member_stake_limit))
+		print("\n\r")
+		print("member_market_limit: {}".format(member_market_limit))
+		print("current_total_market_bet: {}".format(current_total_market_bet))
+		print("==========================================================")
 
 		# check if member exceed remaining event amount
 		# if it doesn't exceed limit
