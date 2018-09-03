@@ -37,6 +37,18 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
+class CompetitionUnsettledViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, or create a competition.
+    """
+    model = Competition
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = CompetitionSerializer
+    filter_class = CompetitionFilter
+    filter_fields = ('id','game_type_id','name')
+    queryset = Competition.objects.filter(
+        event__odds_event__bet_selection_won__isnull=True).exclude(event__odds_event__isnull=True).order_by('name').distinct()
+
 class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a event.
