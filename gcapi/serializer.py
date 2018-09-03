@@ -190,6 +190,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'selection_option' : odds_data,
 				'map_option' : map_option,
 				'max_bet_amount' : odds.max_bet_amount,
+				'order_number' : obj.order_number
 			}
 
 			event_data['odds'].append(odds)		

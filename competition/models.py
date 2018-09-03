@@ -225,7 +225,8 @@ class Event(ChangesMixin, models.Model):
 				'handicap_value' : raw.get('handicap'),
 				'interval' : raw.get('interval'),
 				'base_spread' : raw.get('base_spread'),
-				'handicap' : False if not handicap else handicap
+				'handicap' : False if not handicap else handicap,
+				'order_number' : self.order_number
 			}
 
 			odds_selection = []
