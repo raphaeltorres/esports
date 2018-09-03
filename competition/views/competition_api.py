@@ -162,10 +162,25 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     queryset = Event.objects.all().order_by('id')
     filter_class = ResultProcessFilter
 
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
     def list(self, request):
         game_type_id = request.query_params.get('game_type_id')
         competition_id = request.query_params.get('competition_id')
         event_id = request.query_params.get('event_id')
+        start_date = request.query_params.get('from_date', False)
+        end_date = request.query_params.get('to_date', False)
 
         queryset = Event.objects.all().order_by('id')
 
@@ -177,7 +192,13 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         if competition_id:
             queryset = queryset.filter(competition__id=competition_id)
-        
+
+        if start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            queryset = queryset.filter(event_date__range=[start_date, end_date])
+
         serializer = ListResultProcessingSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
