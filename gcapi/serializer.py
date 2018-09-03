@@ -399,6 +399,7 @@ class GameSerializer(serializers.ModelSerializer):
 			events = row.event_set.filter(
 				status=True,
 				event_closed_date__gte=datetime.datetime.now(),
+				odds_event__status__in=["open"],
 				odds_event__market_option="match",
 				odds_event__bet_type=1).order_by('event_date').distinct()
 
