@@ -19,12 +19,12 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     	for row in obj:
     		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
+    		stakef = original_amount
+    		stakel = exchange_amount
 
     		if row['result']:
     			settlement = row['result']
-    			stakef = original_amount
-    			stakel = exchange_amount
-    			
+    			  			
     			if settlement == 'win':
     				winlossf = round((row['winnings'] / row['exchange_rate']),2)
     				winlossl = row['winnings']
