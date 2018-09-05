@@ -6,6 +6,7 @@ from competition.models import Odds, ResultProcessing
 from datetime import datetime
 from cass.models import *
 from math import floor
+from datetime import datetime,tzinfo,timedelta
 
 class WagerEnquirySerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
@@ -16,6 +17,26 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     	counter = 1
 
     	for row in obj:
+    		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
+    		exchange_amount = round((original_amount * row['exchange_rate']),2)
+
+    		if row['result']:
+    			settlement = row['result']
+    			stakef = original_amount
+    			stakel = exchange_amount
+    			
+    			if settlement == 'win':
+    				winlossf = round((row['winnings'] / row['exchange_rate']),2)
+    				winlossl = row['winnings']
+
+    			elif settlement == 'loss':
+    				winlossf = original_amount
+    				winlossl = exchange_amount
+    			else:
+    				settlement = 'pending settlement'
+    				winlossf = None
+    				winlossl = None
+
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -25,10 +46,10 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'event_name' : row['event_name'],
 				'competition_name' :row['competition_name'],
 				'game_type_name' : row['game_type_name'],
-				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
-				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
-				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
-				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
+				'stake-f' : stakef,
+				'stake-l' : '{} {}'.format(stakel, row['currency']),
+				'earnings-f' : winlossf,
+				'earnings-l' : '{} {}'.format(winlossl, row['currency']),
 				'datetime' : row['date_created'],
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
@@ -135,36 +156,52 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				game_type_name = bets.game_type_name
 				event_id = bets.event_id
 				event_name = bets.event_name
+				original_amount = round((bets.bet_amount / bets.exchange_rate),2)
+				exchange_amount = round((original_amount * bets.exchange_rate),2)
+				odds = bets.odds
 
 				if bets.result:
+					settlement = bets.result
+			
 					if bets.result == 'win':
 						user_win.append(float(bets.bet_amount))
+						stakef = original_amount
+						stakel = exchange_amount
+						winlossf = round((bets.winnings / bets.exchange_rate),2)
+						winlossl = bets.winnings
+						
 					elif settlement == 'loss':
 						user_loss.append(-float(bets.bet_amount))
+						stakef = original_amount
+						stakel = exchange_amount
+						winlossf = original_amount
+						winlossl = exchange_amount
 				else:
 					settlement = 'pending settlement'
-
-				if bets.status == 'settled':
-					settlement = 'settled'
+					stakef = original_amount
+					stakel = exchange_amount
+					winlossf = None
+					winlossl = None
 				
 				bets_details.append({
 					'bet_id': str(bets.id),
-					'bet_datetime': bets.date_created,
+					'bet_datetime': str(bets.date_created.isoformat() + 'Z'),
 					'game_type_name': game_type_name,
 					'event_id': event_id,
 					'event_name': event_name,
 					'result': settlement,
-					'stake-f' : '{} {}'.format(bets.bet_amount, bets.currency),
-					'stake-l' : '{} {}'.format(bets.bet_amount, bets.currency),
-					'winloss-f' : '{} {}'.format(bets.winnings, bets.currency),
-					'winloss-l' : '{} {}'.format(bets.winnings, bets.currency),
-					'datetime' : bets.date_created,
+					'stake-f' : stakef,
+					'stake-l' : '{} {}'.format(stakel, bets.currency),
+					'winloss-f' : winlossf,
+					'winloss-l' : '{} {}'.format(winlossl, bets.currency) ,
+					'datetime' : str(bets.date_created.isoformat() + 'Z'),
 					'game_market_name' : bets.game_market_name,
 					'competition_short_name' : bets.competition_short_name,
 					'bet_selection': bets.bet_selection_type,
 					'ip_address' : bets.ip_address,
 					'country' : bets.country, 
-					'odds' : round(bets.odds,2)
+					'odds' : round(bets.odds,2),
+					'exchange_rate' : round(bets.exchange_rate,2)
 				})
 
 			confirm_wager = len(confirm)
