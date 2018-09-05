@@ -51,7 +51,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'stake-f' : stakef,
 				'stake-l' : '{} {}'.format(stakel, row['currency']),
 				'earnings-f' : winlossf,
-				'earnings-l' : '{} {}'.format(winlossl, row['currency']),
+				'earnings-l' : '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
 				'datetime' : row['date_created'],
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
