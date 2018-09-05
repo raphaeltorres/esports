@@ -48,6 +48,8 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
 		queryset = BetPlacement.objects.all()
 
+		print(request.query_params)
+
 		if wager_no:
 			queryset = queryset.filter(id=wager_no)
 
