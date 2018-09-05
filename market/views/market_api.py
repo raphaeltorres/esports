@@ -107,8 +107,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         end_date = request.query_params.get('event_date_to', False)
 
         queryset = Event.objects.extra(
-            select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
-            ).filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
+                        select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
+                    ).filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
@@ -163,14 +163,18 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.filter(event_date__gte=datetime.now()).order_by('competition__name','event_date')
+        queryset = Event.objects.extra(
+                        select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
+                    ).filter(event_date__gte=datetime.now()).order_by('competition__name','event_date')
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
 
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(event_date__range=[start_date, end_date])
+            events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
+            queryset = queryset.filter(id__in=events)
+            #queryset = queryset.filter(event_date__range=[start_date, end_date])
 
         if competition_id:
             queryset = queryset.filter(competition=competition_id)
@@ -217,14 +221,17 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.filter(status=True,event_date__lte=datetime.now()).order_by('competition__name','event_date')
+        queryset = Event.objects.extra(
+                        select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
+                    ).filter(status=True,event_date__lte=datetime.now()).order_by('competition__name','event_date')
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
 
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(event_date__range=[start_date, end_date])
+            events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
+            queryset = queryset.filter(id__in=events)
 
         if competition_id:
             queryset = queryset.filter(competition=competition_id)

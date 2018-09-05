@@ -15,6 +15,7 @@ from django.contrib.auth.models import User
 from .serializer import *
 from role.serializer import UserSerializer
 from esports.authentication import *
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
@@ -151,9 +152,10 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             
             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+            queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
+            #queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
         data = [dict(row) for row in queryset]
         serializer = CancelBetsSerializer(data)
-
+        datetime_from_uuid1(uuid_from_time(time.time()+28800)).strftime('%Y%m%d%H%M%S')
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -79,7 +79,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         start_date = request.query_params.get('from_date')
         end_date = request.query_params.get('to_date')
         
-        queryset = Event.objects.all().order_by('order_number')
+        queryset = Event.objects.extra(select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}).all().order_by('order_number')
 
         if game_name:
             queryset = queryset.filter(competition__game_type__name__contains=game_name)
@@ -91,7 +91,9 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
             self.datevalidation(start_date, end_date)
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(event_date__range=[start_date, end_date])
+            events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
+            queryset = queryset.filter(id__in=events)
+            #queryset = queryset.filter(event_date__range=[start_date, end_date])
 
         serializer = EventSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

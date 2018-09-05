@@ -391,9 +391,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		srl.pop('handicap_value')
 		srl.update({'handicap_value' : obj['bets'].handicap })
-		print(type(obj['bets'].date_created))
-		print(obj['bets'].date_created.isoformat() + 'Z')
-
+	
 		data = {
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
@@ -440,7 +438,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
 				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
 				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
-				'datetime' : row['date_created'],
+				'datetime' : str(row['date_created'].isoformat() + 'Z'),
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],

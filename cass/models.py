@@ -1,10 +1,11 @@
-import uuid, datetime, re, math
+import uuid, datetime, re, math, time
 from cassandra.util import uuid_from_time, datetime_from_uuid1
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from transaction.models import *
 from partner.models import PartnerAccount
 from competition.models import Odds
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -54,7 +55,8 @@ class BetPlacement(Model):
 	status = columns.Text(required=True, index=True)
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
-	
+	created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
+
 	__original_status = None
 	
 	@property
