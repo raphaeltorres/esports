@@ -63,7 +63,6 @@ class CompetitionSerializer(serializers.ModelSerializer):
 
 		validated_data['game_type'] = instance.game_type.id
 		validated_data['game_profile'] = instance.game_profile.id
-		validated_data['market_profile'] = instance.market_profile.id
 		validated_data['start_date'] = instance.start_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('start_date', False) else None
 		validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
 		validated_data['competition_logo'] = None
@@ -510,8 +509,6 @@ class OddsSerializer(serializers.ModelSerializer):
 				b = float(base_spread) / 100
 
 				if 'draw' in odds:
-					print(odds)
-					# 1-(b-round(2-(0.95+0.93),2))
 					odds_draw = 0
 					total_spread = 0
 					for row in odds:
@@ -526,6 +523,7 @@ class OddsSerializer(serializers.ModelSerializer):
 						instance.odds[row] = odds.get(row)
 						odds_draw += odds[row]
 
+						# Check if odds is a negative value
 						if odds_val < 0:
 							selection_spread = round((-1)-(odds_val),2)
 						else:
