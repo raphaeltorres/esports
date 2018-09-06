@@ -25,11 +25,13 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		balance = sum([bal.balance for bal in Balance.objects.filter(member=obj.member, date_created__lte=obj.date_created).order_by('-date_created')])
+		
+		final_balance = float(balance)
 
 		if balance > 0:
 			final_balance = (balance + obj.amount) if obj.transaction_type == 'deposit' else (balance - obj.amount)
 		elif balance == 0:
-			final_balance = float(balance)
+			final_balance = float(balance)		
 
 		return {
 			'id' : obj.transaction_id,

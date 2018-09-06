@@ -7,7 +7,7 @@ from rest_framework.exceptions import ParseError
 from partner.models import PartnerAccount, PartnerToken
 from .serializer import *
 from .filters import *
-from datetime import datetime
+import datetime
 from esports.authentication import *
 from rest_framework import serializers
 
@@ -42,14 +42,15 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         member = request.query_params.get('member_code', False)
         reference_no = request.query_params.get('transfer_ref', False)
 
-        queryset = Transaction.objects.all().order_by('-date_created')
+        queryset = Transaction.objects.extra(select={'event_ph_date': "convert_tz(date_created,'+00:00','+08:00')"}).all().order_by('-date_created')
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
             
-            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(date_created__range=[start_date, end_date])
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            transaction = [row.transaction_id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.date_created.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
+            queryset = queryset.filter(transaction_id__in=transaction)
 
         if transaction_type:
             if transaction_type.lower() == 'in':
@@ -80,6 +81,21 @@ class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     serializer_class = TransferStatusSerializer
     queryset = Transaction.objects.all()
     filter_class = TransferStatusFilter
+
+    def list(self, request):
+        reference_no = request.query_params.get('reference_no', False)
+        operator_id = request.query_params.get('operator_id', False)
+
+        queryset = Transaction.objects.all()
+        
+        if operator_id:
+            queryset = queryset.filter(member__partner_account__id=operator_id)
+
+        if reference_no:
+            queryset = queryset.filter(reference_no=reference_no)
+
+        serializer = TransferStatusSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
