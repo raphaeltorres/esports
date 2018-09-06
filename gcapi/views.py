@@ -19,6 +19,12 @@ from .serializer import *
 import datetime, requests,json
 from math import floor
 
+
+class TestViewSet(viewsets.GenericViewSet):
+
+    def list(self, request):
+        return Response({'token' : 'abc'}, status=status.HTTP_200_OK)
+
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
