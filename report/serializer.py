@@ -7,6 +7,7 @@ from datetime import datetime
 from cass.models import *
 from math import floor
 from datetime import datetime,tzinfo,timedelta
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 
 class WagerEnquirySerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
@@ -97,9 +98,10 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			account_bets = BetPlacement.filter(partner_account=row.id)
 
 			if from_date and to_date:
-				start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
-				end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
-				account_bets = account_bets.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S')
+				end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') 
+				account_bets = account_bets.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
+				#account_bets = account_bets.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
 			if status:
 				if status =='all':
