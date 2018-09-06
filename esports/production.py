@@ -35,7 +35,8 @@ HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = [SECRETS['allowed_host']]
+ALLOWED_HOSTS = ["api.r4espt.com", "stress.r4espt.com"]
+# ALLOWED_HOSTS = [SECRETS['allowed_host']]
 
 
 # Application definition
