@@ -48,6 +48,8 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
 
             })
 
+        connection.close()
+
         return Response(game_type, status=status.HTTP_200_OK)
 
 
