@@ -36,7 +36,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
     def list(self, request):
         event = Event.objects.prefetch_related('odds_event').filter(status=True,odds_event__bet_type=1).distinct()
-        return Response(event.values(), status=status.HTTP_200_OK)
+        return Response(event.values('id', 'competition__id','competition__game_type__name'), status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
