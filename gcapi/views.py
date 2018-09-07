@@ -7,7 +7,6 @@ from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
-from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
@@ -18,7 +17,6 @@ from transaction.models import *
 from .serializer import *
 import datetime, requests,json
 from math import floor
-
 
 class TestViewSet(viewsets.GenericViewSet):
 
@@ -35,6 +33,10 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         odds_event__bet_type=1,
     	odds_event__status__in=["open"],
     	odds_event__market_option="match").order_by('event_date').distinct()
+
+    def list(self, request):
+        event = Event.objects.prefetch_related('odds_event')
+        return Response(event.values(), status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -81,8 +83,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         week_ago = datetime.datetime.now() - datetime.timedelta(days=7)
         events = self.queryset.filter(event_closed_date__range=[week_ago, datetime.datetime.now()])
         serializer = ResEventSerializer(events, many=True)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
