@@ -175,7 +175,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     serializer_class = ListResultProcessingSerializer
 
     def get_queryset(self):
-        return Event.objects.select_related('competition__game_type','competition').prefetch_related('odds_event','resultprocessing_event').order_by('id')
+        return Event.objects.prefetch_related('odds_event','resultprocessing_event').order_by('id')
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
