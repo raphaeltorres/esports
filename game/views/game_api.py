@@ -27,7 +27,9 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameSerializer
-    queryset = GameType.objects.all().order_by('id')
+
+    def get_queryset(self):
+        return GameType.objects.all().order_by('id')
 
     def list(self, request):
         queryset = "SELECT * FROM game_type order by id ASC"
@@ -49,7 +51,7 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
             })
 
         connection.close()
-        
+
         return Response(game_type, status=status.HTTP_200_OK)
 
 

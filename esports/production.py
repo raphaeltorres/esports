@@ -132,7 +132,7 @@ WSGI_APPLICATION = 'esports.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'CONN_MAX_AGE' : 300,
+        'CONN_MAX_AGE' : 60,
         'OPTIONS': {
             'read_default_file': '/etc/config/esports.cnf',
         }
