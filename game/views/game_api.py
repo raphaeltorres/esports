@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
 from ..serializer import *
-from esports.authentication import EsportsAuthentication
+from esports.authentication import EsportsAuthentication, NoAuthentication
 from django.core.exceptions import ObjectDoesNotExist
 from ..filters import *
 from django.db import connection
@@ -24,7 +24,8 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     List all user, or create a new game.
     """
     model = GameType
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    authentication_classes = (NoAuthentication, )
+    #permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
