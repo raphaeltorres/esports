@@ -18,6 +18,8 @@ from partner.models import TokenExpiry
 from .serializer import *
 from .models import *
 from datetime import datetime
+from django.db import connection
+import json
 
 class AuthUserViewSet(viewsets.ViewSet):
     """
@@ -98,14 +100,33 @@ class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         start_date = request.query_params.get('date_from', False)
         end_date = request.query_params.get('date_to', False)
 
-        queryset = AuditLogs.objects.all().order_by('id')
+        where = ''
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
-
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(date_created__range=[start_date, end_date])
+            
+            if where == '':
+                where = "where al.date_created BETWEEN '{}' AND '{}'".format(start_date, end_date) 
 
-        serializer = AuditLogsSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        queryset = "SELECT * FROM audit_log al LEFT JOIN auth_user au ON au.id = al.user_id {} order by al.id ASC".format(where)
+
+        cursor = connection.cursor()
+        cursor.execute(queryset)
+        desc = cursor.description
+
+        audit_log = []
+
+        for row in cursor.fetchall():
+            raw = dict(zip([col[0] for col in desc], row))
+            audit_log.append({
+                'id' : raw.get('id'),
+                'activity' : raw.get('activity'),
+                'activity_type' : raw.get('activity_type'),
+                'activity_data' : json.loads(raw.get('activity_data')),
+                'date_created' : raw.get('date_created'),
+                'user' : raw.get('username')
+            })
+
+        return Response(audit_log, status=status.HTTP_200_OK)
