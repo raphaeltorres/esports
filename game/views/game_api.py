@@ -13,45 +13,19 @@ from rest_framework.views import APIView
 from django.http import Http404
 from game.models import *
 from ..serializer import *
-from esports.authentication import EsportsAuthentication, NoAuthentication
+from esports.authentication import EsportsAuthentication
 from django.core.exceptions import ObjectDoesNotExist
 from ..filters import *
-from django.db import connection
-from django.conf import settings
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a new game.
     """
     model = GameType
-    authentication_classes = (NoAuthentication, )
-    #permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, IsAdminUser,]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
-
-    def list(self, request):
-        queryset = "SELECT * FROM game_type order by id ASC"
-
-        cursor = connection.cursor()
-        cursor.execute(queryset)
-        desc = cursor.description
-
-        game_type = []
-
-        for row in cursor.fetchall():
-            raw = dict(zip([col[0] for col in desc], row))
-            game_type.append({
-                'id' : raw.get('id'),
-                'name' : raw.get('name'),
-                'short_name' : raw.get('short_name'),
-                'game_logo' : settings.BASE_URL + settings.MEDIA_URL + raw.get('game_logo')
-
-            })
-
-        connection.close()
-
-        return Response(game_type, status=status.HTTP_200_OK)
 
 
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
