@@ -15,6 +15,7 @@ from django.http import Http404
 from competition.models import *
 from ..serializer import *
 from ..filters import *
+from django.db.models import Q
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -171,10 +172,10 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    logging_methods = ['GET',]
     serializer_class = ListResultProcessingSerializer
-    queryset = Event.objects.all().order_by('id')
-    filter_class = ResultProcessFilter
+
+    def get_queryset(self):
+        return Event.objects.select_related('competition__game_type','competition').prefetch_related('odds_event','resultprocessing_event').order_by('id')
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -195,8 +196,9 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         event_id = request.query_params.get('event_id')
         start_date = request.query_params.get('from_date', False)
         end_date = request.query_params.get('to_date', False)
+        settlement_status = request.query_params.get('status', False)
 
-        queryset = Event.objects.all().order_by('id')
+        queryset = self.get_queryset()
 
         if event_id:
             queryset = queryset.filter(id=event_id)
@@ -212,6 +214,12 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
             queryset = queryset.filter(event_date__range=[start_date, end_date])
+
+        if settlement_status:
+            if settlement_status.lower() == 'settled':
+                queryset = queryset.filter(resultprocessing_event__settlement_status='Processed')
+            elif settlement_status.lower() == 'unsettled':
+                queryset = queryset.filter(Q(resultprocessing_event__settlement_status='Opened') | Q(resultprocessing_event__isnull=True))
 
         serializer = ListResultProcessingSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
