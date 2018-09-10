@@ -14,6 +14,7 @@ from game.models import GameType
 from competition.models import Event, Odds
 from partner.models import *
 from transaction.models import *
+from cass.models import *
 from .serializer import *
 import datetime, requests,json
 from math import floor
@@ -109,7 +110,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             for k,v in enumerate(event_odds):
                 featured_event[idx].update({v : event_odds[v]})
 
-        connection.connection.close()
+        connection.close()
         return Response(featured_event, status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -194,7 +195,60 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         #transactions = Transaction.objects.filter(member=request.user.id).exclude(transaction_type__in=['win','unsettle']).order_by('-date_created')
         #serializer = GCTransactionSerializer(transactions, many=True)
         
-        return Response('dasdadsa', status=status.HTTP_200_OK)
+        transactions = []
+
+        cursor = connection.cursor()
+        queryset = """SELECT * FROM transaction
+                      LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
+                      LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                      WHERE member_id={} and transaction_type IN ('deposit','withdraw','bet')
+                      ORDER BY transaction.date_created DESC""".format(request.user.id)
+        cursor.execute(queryset)
+        desc = cursor.description
+        for row in cursor.fetchall():
+            odds_handicap = {}
+            raw = dict(zip([col[0] for col in desc], row))
+            data = {
+                'transaction_type' : raw.get('transaction_type'),
+                'currency' : raw.get('currency'),
+                'amount' : raw.get('amount'),
+                'date_created' : raw.get('date_created')
+            }
+
+            if raw.get('transaction_type') == 'deposit' or raw.get('transaction_type') == 'withdraw':
+                data.update({'reference_no' : raw.get('reference_no')})
+            elif raw.get('transaction_type') == 'bet':
+                bet = BetPlacement.get(id=raw.get('reference_no'))
+                result = 'N/A'
+                
+                if bet.result:
+                    result = bet.winnings if bet.result == 'win' else -(bet.bet_amount)
+
+                if raw.get('allow_handicap') and raw.get('handicap') is not None:
+                    h = ['home', 'odd', 'over', 'yes']
+                    a = ['away', 'even', 'under', 'no']
+                    d = ['draw']
+
+                    for j, i in enumerate(json.loads(raw.get('odds'))):
+                        if i in h:
+                            odds_handicap.update({i : str(float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else str(float(raw.get('handicap'))) })
+                        elif i in a:
+                            odds_handicap.update({i : str(-float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else abs(float(raw.get('handicap'))) })
+                            
+                data.update({
+                    'bet_id' : bet.id,
+                    'reference_no' : bet.id,
+                    'bet_selection': bet.bet_selection_type,
+                    'odds' : round(bet.odds,2),
+                    'handicap' : odds_handicap[bet.bet_selection_type] if odds_handicap else None,
+                    'status' : bet.status,
+                    'earnings' : result 
+                })
+
+            transactions.append(data)
+
+        connection.close()
+        return Response(transactions, status=status.HTTP_200_OK)
 
 class GameLaunchV2ViewSet(viewsets.GenericViewSet):
     model = Transaction

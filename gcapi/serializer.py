@@ -462,7 +462,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 					'reference_no' : bet.id,
 					'bet_selection': bet.bet_selection_type,
 					'odds' : round(bet.odds,2),
-					'handicap' : obj.odd.odds_handicap[bet.bet_selection_type] if obj.odd.odds_handicap else None,
+					'handicap' : '',
 					'status' : bet.status,
 					'earnings' : result })
 		return data
