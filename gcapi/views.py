@@ -109,7 +109,9 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
             for k,v in enumerate(event_odds):
                 featured_event[idx].update({v : event_odds[v]})
-
+        
+        event.close()
+        odds.close()
         return Response(featured_event, status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
