@@ -54,7 +54,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                 WHERE ev.id IN ({})""" .format(ids)
         
-        odds_sql = """SELECT *,(select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
+        odds_sql = """SELECT *,co.id as odds_id,(select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
                       LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
                       WHERE bet_type_id=1 AND event_id IN ({}) and co.status='open' and market_option='match'""".format(ids)
 
@@ -66,26 +66,25 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
         winner_odds = []
 
-        for rw in odds:
+        for rw in odds.fetchall():
             bet_selection = []
             odds_raw = dict(zip([col[0] for col in odds_desc], rw))
             odds = json.loads(odds_raw.get('odds'))
             bet_short_name = odds_raw.get('short_name').lower()
 
-            winner_odds.append({
-                'odds_id' : odds_raw.get('id'),
+            odds_data = {
+                'odds_id' : odds_raw.get('odds_id'),
                 'event_id' : odds_raw.get('event_id'),
                 'status' : odds_raw.get('status'),
                 'max_bet_amount' : float(odds_raw.get('max_bet')) * float(odds_raw.get('max_bet_weightage'))
-            })
-            
-            idx = next((i for i,d in enumerate(winner_odds) if winner_odds[i].get('odds_id') == odds_raw.get('id')), None)
+            }
 
             for k,v in enumerate(odds):
                 bet_selection.append(v)
-                winner_odds[idx].update({v : "%.2f" % round(odds[v],2)})
+                odds_data.update({v : "%.2f" % round(odds[v],2)})
 
-            winner_odds[idx].update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
+            odds_data.update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
+            winner_odds.append(odds_data)
 
 
         for row in event.fetchall():
