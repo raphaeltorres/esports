@@ -204,7 +204,7 @@ class ResEventSerializer(serializers.ModelSerializer):
 		fields = ('id','name',)
 
 	def to_representation(self, obj):
-		winner_odds = obj.odds_event.filter(market_option="match").first()
+		winner_odds = obj.odds_event.filter(bet_type=1,market_option="match").first()
 		results = obj.resultprocessing_event.all().values().first()
 		selection = [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)]
 		score = obj.scoreline
