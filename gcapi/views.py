@@ -17,6 +17,7 @@ from transaction.models import *
 from .serializer import *
 import datetime, requests,json
 from math import floor
+from django.db import connection
 
 class TestViewSet(viewsets.GenericViewSet):
 
@@ -28,24 +29,51 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = FeautedEventSerializer
-    queryset = Event.objects.filter(
-    	status=True,
+
+    def get_queryset(self):
+        return Event.objects.prefetch_related('home_participant').filter(
+        status=True,
         odds_event__bet_type=1,
-    	odds_event__status__in=["open"],
-    	odds_event__market_option="match").order_by('event_date').distinct()
+        odds_event__status__in=["open"],
+        odds_event__market_option="match").order_by('event_date').distinct().values_list('id',flat=True)
 
     def list(self, request):
-        event = Event.objects.prefetch_related('odds_event').filter(status=True,
-            odds_event__bet_type=1,
-            odds_event__status__in=["open"],
-            odds_event__market_option="match").distinct()
         featured_event = []
+        ids = self.get_queryset()
+        event = connection.cursor()
+        sql = """SELECT *,
+                (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away
+                FROM event AS ev WHERE ev.id IN ({})""" .format(', '.join(map(str, ids)))
+        event.execute(sql)
+        event_desc = event.description
 
-        for row in event:
+        for row in event.fetchall():
+            raw = dict(zip([col[0] for col in event_desc], row))
+
             featured_event.append({
-                'participant_home' : row.home_participant.name,
-                'participant_away' : row.away_participant.name,
+                'participant_home' : raw.get('participant_home'),
+                # 'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+                'participant_away' : raw.get('participant_away')
+                # 'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
             })
+
+
+
+        # 
+
+        # for row in event:
+        #     cursor = connection.cursor()
+        #     cursor.execute("SELECT * FROM competition_odds where bet_type_id=1 and event_id={} and status='open' and market_option='match'".format(row.id))
+        #     desc = cursor.description
+
+        #     print(cursor.fetchall())
+
+            # featured_event.append({
+            #     'id' : 'dasdas'
+            # })
 
         return Response(featured_event, status=status.HTTP_200_OK)
 
