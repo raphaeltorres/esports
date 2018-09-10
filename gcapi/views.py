@@ -71,7 +71,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             winner_odds.append({
                 'odds_id' : odds_raw.get('id'),
                 'event_id' : odds_raw.get('event_id'),
-                'status' : odds_raw.get('status')
+                'status' : odds_raw.get('status'),
+                'max_bet_amount' : 100000000
             })
             
             idx = next((i for i,d in enumerate(winner_odds) if winner_odds[i].get('odds_id') == odds_raw.get('id')), None)
@@ -95,7 +96,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 'participant_home' : raw.get('participant_home'),
                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                 'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None
+                'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True))
             })
 
             idx = next((i for i,d in enumerate(winner_odds) if featured_event[i].get('event_id') == raw.get('id')), None)
