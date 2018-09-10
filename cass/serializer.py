@@ -315,8 +315,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.ip_address = validated_data.get('ip_address')
 		bets.odds = floor(validated_data.get('odds')*100)/100
 		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate	
-		bets.other_odds = floor(bets.euro_odds*100)/100
-		bets.winnings = floor(float(bets.bet_amount * bets.euro_odds))
+		bets.other_odds = bets.euro_odds
+		bets.winnings = float(bets.bet_amount * bets.euro_odds)
 		bets.currency = 'RMB'
 		bets.exchange_rate = exchange_rate
 		

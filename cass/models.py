@@ -61,7 +61,7 @@ class BetPlacement(Model):
 	
 	@property
 	def euro_odds(self):
-		return math.floor((1+(1/abs(self.odds)))*100)/100 if self.odds < 0 else math.floor((1+self.odds)*100)/100
+		return round((1+(1/abs(self.odds)))*100/100,2) if self.odds < 0 else round(((1+self.odds)*100)/100,2)
 
 	@property
 	def potential_winning(self, other_odds):
