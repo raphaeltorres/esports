@@ -191,9 +191,10 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     queryset = Transaction.objects.all().order_by('-date_created')
 
     def list(self, request):
-        transactions = Transaction.objects.filter(member=request.user.id).exclude(transaction_type__in=['win','unsettle']).order_by('-date_created')
-        serializer = GCTransactionSerializer(transactions, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        #transactions = Transaction.objects.filter(member=request.user.id).exclude(transaction_type__in=['win','unsettle']).order_by('-date_created')
+        #serializer = GCTransactionSerializer(transactions, many=True)
+        
+        return Response('dasdadsa', status=status.HTTP_200_OK)
 
 class GameLaunchV2ViewSet(viewsets.GenericViewSet):
     model = Transaction
