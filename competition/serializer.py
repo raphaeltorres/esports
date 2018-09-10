@@ -542,27 +542,31 @@ class OddsSerializer(serializers.ModelSerializer):
 
 					instance.odds['draw'] = odds.get('draw')
 					instance.odds[second_bst] = a
-					print("odds_draw: {}".format(odds_draw))
-					print("total_spread: {}".format(total_spread))
-					print("spread: {}".format(b))
-					print("away: {}".format(a))
+					# print("odds_draw: {}".format(odds_draw))
+					# print("total_spread: {}".format(total_spread))
+					# print("spread: {}".format(b))
+					# print("away: {}".format(a))
 
 
 				else:
 					for row in odds:
 						if row in home:
-							second_bst = away[home.index(row)]
-							h = odds.get(row)
-							a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2) #opposite odds
-							instance.odds[second_bst] = a
-							instance.odds[row] = h
+							second_bst = away[home.index(row)] # Opposite bet selection type
 
 						if row in away:
-							second_bst = home[away.index(row)]
+							second_bst = home[away.index(row)] # Opposite bet selection type
+
+						# If odds is set to 0, set other selection to 0
+						if float(odds.get(row)) == 0:
+							instance.odds[second_bst] = float(odds.get(row))
+							instance.odds[row] = float(odds.get(row))
+						else:
 							h = odds.get(row)
 							a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 							instance.odds[second_bst] = a
 							instance.odds[row] = h
+
+
 			else:
 				for row in odds:
 					instance.odds[row] = odds.get(row)
