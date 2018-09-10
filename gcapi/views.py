@@ -35,8 +35,13 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     	odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
-        event = Event.objects.prefetch_related('odds_event').filter(status=True,odds_event__bet_type=1).distinct()
-        return Response(event.values('id', 'competition__id','competition__game_type__name'), status=status.HTTP_200_OK)
+        event = Event.objects.prefetch_related('odds_event').filter(status=True,
+            odds_event__bet_type=1,
+            odds_event__status__in=["open"],
+            odds_event__market_option="match").distinct()
+        featured_event = []
+
+        return Response(event.values(), status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
