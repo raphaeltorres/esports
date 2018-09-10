@@ -38,7 +38,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         event = Event.objects.select_related(
             'home_participant',
             'away_participant',
-            'competition').prefetch_related('odds_event','competition__game_type').filter(status=True,
+            'competition').prefetch_related('odds_event').filter(status=True,
             odds_event__bet_type=1,
             odds_event__status__in=["open"],
             odds_event__market_option="match").distinct()
@@ -46,13 +46,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
         for row in event:
             featured_event.append({
-                'game_type_name' : row.competition.game_type.name,
-                'game_logo' : settings.S3_URL + str(row.competition.game_type.game_logo) if row.competition.game_type.game_logo else None,
                 'participant_home' : row.home_participant.name,
-                'participant_home_logo' : settings.S3_URL + str(row.home_participant.participant_logo) if row.home_participant.participant_logo else None,
                 'participant_away' : row.away_participant.name,
-                'participant_away_logo' : settings.S3_URL + str(row.away_participant.participant_logo) if row.away_participant.participant_logo else None,
-                'competition_logo' : settings.S3_URL + str(row.competition.competition_logo) if row.competition.competition_logo else None
             })
 
         return Response(featured_event, status=status.HTTP_200_OK)
