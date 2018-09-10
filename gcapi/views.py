@@ -167,6 +167,9 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
 
+    # def list(self, request):
+    #     return Response(serializer.data, status=status.HTTP_200_OK)
+
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType
