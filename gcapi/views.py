@@ -35,10 +35,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     	odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
-        event = Event.objects.select_related(
-            'home_participant',
-            'away_participant',
-            'competition').prefetch_related('odds_event').filter(status=True,
+        event = Event.objects.prefetch_related('odds_event').filter(status=True,
             odds_event__bet_type=1,
             odds_event__status__in=["open"],
             odds_event__market_option="match").distinct()
