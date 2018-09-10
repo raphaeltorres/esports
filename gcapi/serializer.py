@@ -294,60 +294,12 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				'game_market_name' : odds.game_market_name,
 				'market_name' : odds.bet_type.name if odds.bet_type else odds.market_type_name,
 				'handicap' : odds.handicap,
-				'selection' : [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)],
+				'selection' : reversed(sorted(selection)) if odds.bet_type.short_name.lower() != 'ou' else sorted(selection),
 				'map_option' : map_option,
 				'result' : {
 					'winner' : odds.bet_selection_won
 				}
 			}
-
-			# if results:
-			# 	odds_id = [row["odds_id"]for row in results['result']]
-			# 	if odds.id in odds_id:
-			# 		odds_result = next(item for item in results['result'] if item["odds_id"] == odds.id)
-
-			# 		if odds_result['value'] != "":
-			# 			allow_handicap = odds.bet_type.allow_handicap
-			# 			handicap_value = float(odds.handicap) if odds.handicap is not 'NA' and odds.handicap is not None else False
-
-			# 			if odds_result['result_type'] == 'Proposition':
-			# 				odds_data['result'].update({'winner' : odds_result['value']})
-						
-			# 			elif odds_result['result_type'] == 'Scoreline':
-			# 				home, away = odds_result['value'].split(':', 1)
-			# 				home = float(home)
-			# 				away = float(away)
-			# 				winner = ''
-
-			# 				if allow_handicap and handicap_value:
-			# 					if 'over' in selection:
-			# 						if (home+away) > handicap_value:
-			# 							winner = selection[0]
-			# 						elif (home+away) < handicap_value:
-			# 							winner = selection[1]
-			# 					elif 'home' in selection:
-			# 						if handicap_value < 0:
-			# 							home = home + (handicap_value)
-			# 						elif handicap_value > 0:
-			# 							away = away + (handicap_value)
-
-			# 						if home > away:
-			# 							winner = selection[0]
-			# 						elif home < away:
-			# 							winner = selection[1]
-			# 						else:
-			# 							winner = "draw"
-			# 				else:
-			# 					if home > away:
-			# 						winner = selection[0]
-			# 					elif home < away:
-			# 						winner = selection[1]
-			# 					else:
-			# 						winner = "draw"
-							
-			# 				scoreline = odds_result['value'].split(':', 1)
-			# 				odds_data['result'].update({ selection[i]: int(scoreline[i]) for i in range(0, len(selection))})
-			# 				odds_data['result'].update({'winner' : winner})
 
 			event_data['odds'].append(odds_data)		
 
