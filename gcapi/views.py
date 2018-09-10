@@ -41,7 +41,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             odds_event__market_option="match").distinct()
         featured_event = []
 
-        return Response(event.values(), status=status.HTTP_200_OK)
+        return Response(featured_event, status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
