@@ -3,6 +3,7 @@ from celery.task import Task
 from celery.registry import tasks
 from datetime import datetime,tzinfo,timedelta
 from django.apps import apps
+from django.db import close_old_connections
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -19,6 +20,7 @@ class Zone(tzinfo):
 class EventTask(Task):
 
 	def _model(self, model_name):
+		close_old_connections()
 		return apps.get_model('competition', model_name)
 
 	def run(self, event_id=None, *args, **kwargs):
