@@ -70,7 +70,6 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             odds_raw = dict(zip([col[0] for col in odds_desc], rw))
             odds = json.loads(odds_raw.get('odds'))
             bet_short_name = odds_raw.get('short_name').lower()
-            print(bet_short_name)
 
             winner_odds.append({
                 'odds_id' : odds_raw.get('id'),
