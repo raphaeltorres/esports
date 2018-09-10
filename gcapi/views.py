@@ -69,7 +69,9 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             bet_selection = []
             odds_raw = dict(zip([col[0] for col in odds_desc], rw))
             odds = json.loads(odds_raw.get('odds'))
-            
+            bet_short_name = odds_raw.get('short_name').lower()
+            print(bet_short_name)
+
             winner_odds.append({
                 'odds_id' : odds_raw.get('id'),
                 'event_id' : odds_raw.get('event_id'),
@@ -83,7 +85,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 bet_selection.append(v)
                 winner_odds[idx].update({v : "%.2f" % round(odds[v],2)})
 
-            winner_odds[idx].update({'selection' : bet_selection})
+            winner_odds[idx].update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
+
 
         for row in event.fetchall():
             raw = dict(zip([col[0] for col in event_desc], row))
@@ -99,7 +102,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                 'participant_away' : raw.get('participant_away'),
                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
-                'num_markets' : 2
+                'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True))
             })
 
             idx = next((i for i,d in enumerate(winner_odds) if featured_event[i].get('event_id') == raw.get('id')), None)
