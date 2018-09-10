@@ -16,6 +16,7 @@ from competition.models import *
 from ..serializer import *
 from ..filters import *
 from django.db.models import Q
+from datetime import timedelta
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -90,11 +91,11 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
-            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
-            queryset = queryset.filter(id__in=events)
-            #queryset = queryset.filter(event_date__range=[start_date, end_date])
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            # events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
+            # queryset = queryset.filter(id__in=events)
+            queryset = queryset.filter(event_date__range=[start_date, end_date])
 
         serializer = EventSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -211,8 +212,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
-            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
+            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(event_date__range=[start_date, end_date])
 
         if settlement_status:
