@@ -348,7 +348,7 @@ class GameSerializer(serializers.ModelSerializer):
 		competitions = obj.competition_game_type.all().order_by('start_date')
 		event_data = []
 		event_count = 0 
-
+		now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 		cursor = connection.cursor()
 		cursor.execute("""SELECT *,event.id as event_id, event.name as event_name,competition.id as competition_id, competition.name as competition_name,
@@ -360,8 +360,8 @@ class GameSerializer(serializers.ModelSerializer):
 						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = "match" and status="open" LIMIT 1) as json_odds,
 						  (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
 						  FROM event LEFT JOIN competition ON competition.id = event.competition_id 
-						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {}
-						  ORDER BY event.id ASC""".format(obj.id))
+						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} and event_date >= '{}'
+						  ORDER BY event.id ASC""".format(obj.id, now))
 		desc = cursor.description
 
 		for row in cursor.fetchall():
