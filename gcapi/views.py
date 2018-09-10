@@ -198,7 +198,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         transactions = []
 
         cursor = connection.cursor()
-        queryset = """SELECT * FROM transaction
+        queryset = """SELECT *,transaction.date_created as transaction_date FROM transaction
                       LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
                       LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                       WHERE member_id={} and transaction_type IN ('deposit','withdraw','bet')
@@ -208,11 +208,12 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         for row in cursor.fetchall():
             odds_handicap = {}
             raw = dict(zip([col[0] for col in desc], row))
+            
             data = {
                 'transaction_type' : raw.get('transaction_type'),
                 'currency' : raw.get('currency'),
                 'amount' : raw.get('amount'),
-                'date_created' : raw.get('date_created')
+                'date_created' : raw.get('transaction_date').isoformat() + 'Z'
             }
 
             if raw.get('transaction_type') == 'deposit' or raw.get('transaction_type') == 'withdraw':
@@ -234,7 +235,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                             odds_handicap.update({i : str(float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else str(float(raw.get('handicap'))) })
                         elif i in a:
                             odds_handicap.update({i : str(-float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else abs(float(raw.get('handicap'))) })
-                            
+
                 data.update({
                     'bet_id' : bet.id,
                     'reference_no' : bet.id,
