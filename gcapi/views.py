@@ -40,76 +40,77 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
     def list(self, request):
         featured_event = []
-        ids = ','.join(map(str, self.get_queryset())) 
+        ids = ','.join(map(str, self.get_queryset()))
+        print(ids)
         event = connection.cursor()
         odds = connection.cursor()
 
-        sql = """SELECT ev.id,competition_logo,game_logo,gt.name AS game_type_name,
-                (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
-                (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away
-                FROM event AS ev 
-                LEFT JOIN competition as cp ON cp.id = ev.competition_id
-                LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
-                WHERE ev.id IN ({})""" .format(ids)
+        if ids:
+            sql = """SELECT ev.id,competition_logo,game_logo,gt.name AS game_type_name,
+                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away
+                     FROM event AS ev 
+                     LEFT JOIN competition as cp ON cp.id = ev.competition_id
+                     LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
+                     WHERE ev.id IN ({})""" .format(ids)
         
-        odds_sql = """SELECT *,co.id as odds_id,(select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
-                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
-                      WHERE bet_type_id=1 AND event_id IN ({}) and co.status='open' and market_option='match'""".format(ids)
+            odds_sql = """SELECT *,co.id as odds_id,(select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
+                          LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id 
+                          WHERE bet_type_id=1 AND event_id IN ({}) and co.status='open' and market_option='match'""".format(ids)
+      
+            odds.execute(odds_sql)
+            event.execute(sql)
 
-        odds.execute(odds_sql)
-        event.execute(sql)
+            event_desc = event.description
+            odds_desc = odds.description
 
-        event_desc = event.description
-        odds_desc = odds.description
+            winner_odds = []
 
-        winner_odds = []
+            for rw in odds.fetchall():
+                bet_selection = []
+                odds_raw = dict(zip([col[0] for col in odds_desc], rw))
+                odds = json.loads(odds_raw.get('odds'))
+                bet_short_name = odds_raw.get('short_name').lower()
 
-        for rw in odds.fetchall():
-            bet_selection = []
-            odds_raw = dict(zip([col[0] for col in odds_desc], rw))
-            odds = json.loads(odds_raw.get('odds'))
-            bet_short_name = odds_raw.get('short_name').lower()
+                odds_data = {
+                    'odds_id' : odds_raw.get('odds_id'),
+                    'event_id' : odds_raw.get('event_id'),
+                    'status' : odds_raw.get('status'),
+                    'max_bet_amount' : float(odds_raw.get('max_bet')) * float(odds_raw.get('max_bet_weightage'))
+                }
 
-            odds_data = {
-                'odds_id' : odds_raw.get('odds_id'),
-                'event_id' : odds_raw.get('event_id'),
-                'status' : odds_raw.get('status'),
-                'max_bet_amount' : float(odds_raw.get('max_bet')) * float(odds_raw.get('max_bet_weightage'))
-            }
+                for k,v in enumerate(odds):
+                    bet_selection.append(v)
+                    odds_data.update({v : "%.2f" % round(odds[v],2)})
 
-            for k,v in enumerate(odds):
-                bet_selection.append(v)
-                odds_data.update({v : "%.2f" % round(odds[v],2)})
-
-            odds_data.update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
-            winner_odds.append(odds_data)
+                odds_data.update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
+                winner_odds.append(odds_data)
 
 
-        for row in event.fetchall():
-            raw = dict(zip([col[0] for col in event_desc], row))
+            for row in event.fetchall():
+                raw = dict(zip([col[0] for col in event_desc], row))
 
-            event_odds = next((winner_odds[i] for i,d in enumerate(winner_odds) if winner_odds[i].get('event_id') == raw.get('id')), None)
-       
-            featured_event.append({
-                'event_id' : raw.get('id'),
-                'game_type_name' : raw.get('game_type_name'),
-                'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
-                'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
-                'participant_home' : raw.get('participant_home'),
-                'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
-                'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
-                'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True))
-            })
+                event_odds = next((winner_odds[i] for i,d in enumerate(winner_odds) if winner_odds[i].get('event_id') == raw.get('id')), None)
+           
+                featured_event.append({
+                    'event_id' : raw.get('id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'participant_home' : raw.get('participant_home'),
+                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_away' : raw.get('participant_away'),
+                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True))
+                })
 
-            idx = next((i for i,d in enumerate(winner_odds) if featured_event[i].get('event_id') == raw.get('id')), None)
+                idx = next((i for i,d in enumerate(winner_odds) if featured_event[i].get('event_id') == raw.get('id')), None)
 
-            for k,v in enumerate(event_odds):
-                featured_event[idx].update({v : event_odds[v]})
+                for k,v in enumerate(event_odds):
+                    featured_event[idx].update({v : event_odds[v]})
 
-        connection.close()
         return Response(featured_event, status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
