@@ -147,7 +147,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets,
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
                                 'odds' , odds,
@@ -239,7 +239,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets,
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
                                 'odds' , odds,
@@ -308,6 +308,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
         
     #     if ids:
     #         event = connection.cursor()
+    #         event_odds = connection.cursor()
 
     #         sql = """SELECT ev.id,
     #                         ev.live_stream,
@@ -328,11 +329,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     #                  (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
     #                  (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
     #                  (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-    #                  (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets,
-    #                  (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT(
-    #                                 'odds_id', id,
-    #                                 'status', status
-    #                               )), ']') as json_odds FROM competition_odds WHERE event_id = 22 ORDER BY id ASC) as json_odds
+    #                  (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
     #                  FROM event AS ev 
     #                  LEFT JOIN competition as cp ON cp.id = ev.competition_id
     #                  LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
@@ -340,6 +337,30 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
 
     #         event.execute(sql)
     #         event_desc = event.description
+
+    #         odds_sql = """SELECT event_id,JSON_ARRAYAGG(
+    #                         JSON_OBJECT(
+    #                             'event_id', event_id,
+    #                             'odds_id',id,
+    #                             'odds',odds,
+    #                             'market_option', market_option,
+    #                             'game_market_name', game_market_name,
+    #                             'lock_bets', lock_bets,
+    #                             'handicap',handicap,
+    #                             'status',status,
+    #                             'order_number',order_number )) as odds_json 
+    #                         FROM competition_odds where event_id in ({})
+    #                         GROUP BY event_id
+    #                         ORDER BY event_id ASC""".format(ids)
+
+    #         event_odds.execute(odds_sql)
+    #         odds_desc = event_odds.description
+
+    #         odds_data = []
+
+    #         for rw in event_odds.fetchall():
+    #             odds_raw = dict(zip([col[0] for col in odds_desc], rw))
+    #             print(odds_raw.get('odds_json'))
 
     #         for row in event.fetchall():
     #             raw = dict(zip([col[0] for col in event_desc], row))
@@ -369,7 +390,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     #                     'home': int(scoreline[0]),
     #                     'away' : int(scoreline[1])
     #                 },
-    #                 'odds' : json.loads()
+    #                 # 'odds' : json.loads(raw.get('json_odds'))
     #             }
 
     #             events.append(data)
