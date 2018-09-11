@@ -158,51 +158,52 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
     def list(self, request):
         result_event = []
-
         ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
-        event = connection.cursor()
 
-        sql = """SELECT ev.id,ev.name,ev.event_date,ev.event_closed_date,competition_logo,game_logo,gt.name AS game_type_name,
-                gt.id AS game_type_id,cp.id AS competition_id,cp.name as competition_name,ev.scoreline,
-                (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
-                (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                FROM event AS ev 
-                LEFT JOIN competition AS cp ON cp.id = ev.competition_id
-                LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
-                WHERE ev.id IN ({})""" .format(ids)
+        if ids:
+            event = connection.cursor()
+            
+            sql = """SELECT ev.id,ev.name,ev.event_date,ev.event_closed_date,competition_logo,game_logo,gt.name AS game_type_name,
+                    gt.id AS game_type_id,cp.id AS competition_id,cp.name as competition_name,ev.scoreline,
+                    (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                    (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                    (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                    (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                    (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
+                    FROM event AS ev 
+                    LEFT JOIN competition AS cp ON cp.id = ev.competition_id
+                    LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
+                    WHERE ev.id IN ({})""" .format(ids)
 
-        event.execute(sql)
-        event_desc = event.description
+            event.execute(sql)
+            event_desc = event.description
 
-        for row in event.fetchall():
-            raw = dict(zip([col[0] for col in event_desc], row))
-            score = raw.get('scoreline')
-            scoreline = score.split(':')
-            selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
+            for row in event.fetchall():
+                raw = dict(zip([col[0] for col in event_desc], row))
+                score = raw.get('scoreline')
+                scoreline = score.split(':')
+                selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
-    
-            data = {
-                'event_id' : raw.get('id'),
-                'event_name' : raw.get('name'),
-                'event_date' : raw.get('event_date'),
-                'event_closed_date' : raw.get('event_date'),
-                'game_type_id' : raw.get('game_type_id'),
-                'game_type_name' : raw.get('game_type_name'),
-                'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
-                'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
-                'competition_id' : raw.get('competition_id'),
-                'competition_name' : raw.get('competition_name'),
-                'participant_home' : raw.get('participant_home'),
-                'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
-                'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
-                'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
-            }
+        
+                data = {
+                    'event_id' : raw.get('id'),
+                    'event_name' : raw.get('name'),
+                    'event_date' : raw.get('event_date'),
+                    'event_closed_date' : raw.get('event_date'),
+                    'game_type_id' : raw.get('game_type_id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_id' : raw.get('competition_id'),
+                    'competition_name' : raw.get('competition_name'),
+                    'participant_home' : raw.get('participant_home'),
+                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_away' : raw.get('participant_away'),
+                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
+                }
 
-            result_event.append(data)
+                result_event.append(data)
         
         return Response(result_event, status=status.HTTP_200_OK)
 
