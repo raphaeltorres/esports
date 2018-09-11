@@ -179,7 +179,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
-                    'event_date' : raw.get('event_data'),
+                    'event_date' : raw.get('event_date'),
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
                     'participant_home' : raw.get('participant_home'),
