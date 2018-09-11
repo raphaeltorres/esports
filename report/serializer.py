@@ -66,7 +66,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'handicap_value': row['handicap'],
 				'odds' :  round(row['odds'],2)})
 
-    	return data
+    	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
