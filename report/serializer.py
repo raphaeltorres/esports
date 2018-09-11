@@ -22,6 +22,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
     		stakef = original_amount
     		stakel = exchange_amount
+    		status = row['status'] 
 
     		if row['result']:
     			settlement = row['result']
@@ -40,6 +41,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		
     		counter = counter + 1
 
+    		if status == 'cancelled':
+    			settlement = status
+
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -54,7 +58,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'earnings-f' : winlossf,
 				'earnings-l' : '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
 				'datetime' : str(row['date_created'].isoformat() + 'Z') ,
-				'result' : row['result'] if row['result'] else 'pending settlement',
+				'result' : settlement,
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],

@@ -47,6 +47,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		game_type_id = request.query_params.get('game_type_id')
 		wager_no = request.query_params.get('wager_no')
 		event_id = request.query_params.get('event_id', False)
+		enquiry_status = request.query_params.get('status')
 
 		queryset = BetPlacement.objects.all()
 
@@ -73,6 +74,12 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
 		if event_id:
 			queryset = queryset.filter(event_id=event_id).allow_filtering()
+
+		if enquiry_status:
+			if enquiry_status == 'unsettled':
+				queryset = queryset.filter(result__isnull=True, status='confirmed').allow_filtering()
+			if enquiry_status == 'settled':
+				queryset = queryset.filter(status='settled').allow_filtering()
 
 		data = [dict(row) for row in queryset]
 		serializer = WagerEnquirySerializer(data)
