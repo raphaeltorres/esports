@@ -106,7 +106,9 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
+        queryset = Event.objects.extra(
+                        select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
+                    ).filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
 
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
@@ -121,8 +123,6 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
         if game_type_id:
             queryset = queryset.filter(competition__game_type=game_type_id)
-
-        print(queryset.values_list('id', flat=True))
 
         serializer = MarketStraightSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

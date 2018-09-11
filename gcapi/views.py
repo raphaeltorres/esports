@@ -41,7 +41,6 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     def list(self, request):
         featured_event = []
         ids = ','.join(map(str, self.get_queryset()))
-        print(ids)
         event = connection.cursor()
         odds = connection.cursor()
 
@@ -162,7 +161,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
         if ids:
             event = connection.cursor()
-            
+
             sql = """SELECT ev.id,ev.name,ev.event_date,ev.event_closed_date,competition_logo,game_logo,gt.name AS game_type_name,
                     gt.id AS game_type_id,cp.id AS competition_id,cp.name as competition_name,ev.scoreline,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
