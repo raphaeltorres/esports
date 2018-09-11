@@ -110,7 +110,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 for k,v in enumerate(event_odds):
                     featured_event[idx].update({v : event_odds[v]})
 
-        return Response(featured_event, status=status.HTTP_200_OK)
+        return Response(sorted(featured_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -162,7 +162,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
-                     WHERE ev.id IN ({})""" .format(ids)
+                     WHERE ev.id IN ({}) ORDER BY ev.event_date DESC""" .format(ids)
 
             event.execute(sql)
             event_desc = event.description
@@ -198,8 +198,9 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
 
                 upcoming_event.append(data)
+
      
-        return Response(upcoming_event, status=status.HTTP_200_OK)
+        return Response(sorted(upcoming_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
 
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -293,7 +294,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 
                 live_event.append(data)
 
-        return Response(live_event, status=status.HTTP_200_OK)
+        return Response(sorted(live_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
