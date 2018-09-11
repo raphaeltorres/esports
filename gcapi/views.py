@@ -194,6 +194,9 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])]))
                 }
 
+                for k,v in enumerate(json_odds['odds']):
+                    data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
+
                 upcoming_event.append(data)
      
         return Response(upcoming_event, status=status.HTTP_200_OK)
@@ -285,6 +288,9 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                     'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])]))
                 }
 
+                for k,v in enumerate(json_odds['odds']):
+                    data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
+
                 live_event.append(data)
 
         return Response(live_event, status=status.HTTP_200_OK)
@@ -295,6 +301,80 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = EventSerializer
     queryset = Event.objects.filter(status=True).order_by('event_date')
+
+    # def list(self, request):
+    #     events = []
+    #     ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
+        
+    #     if ids:
+    #         event = connection.cursor()
+
+    #         sql = """SELECT ev.id,
+    #                         ev.live_stream,
+    #                         ev.name,
+    #                         ev.event_date,
+    #                         ev.event_closed_date,
+    #                         ev.scoreline,
+    #                         ev.max_bet,
+    #                         ev.live_stream,
+    #                         ev.max_payout,
+    #                         gt.name AS game_type_name,
+    #                         gt.id AS game_type_id,
+    #                         cp.id AS competition_id,
+    #                         cp.name as competition_name,
+    #                         competition_logo,
+    #                         game_logo,
+    #                  (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+    #                  (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+    #                  (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+    #                  (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+    #                  (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets,
+    #                  (SELECT CONCAT('[', GROUP_CONCAT(JSON_OBJECT(
+    #                                 'odds_id', id,
+    #                                 'status', status
+    #                               )), ']') as json_odds FROM competition_odds WHERE event_id = 22 ORDER BY id ASC) as json_odds
+    #                  FROM event AS ev 
+    #                  LEFT JOIN competition as cp ON cp.id = ev.competition_id
+    #                  LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
+    #                  WHERE ev.id IN ({})""" .format(ids)
+
+    #         event.execute(sql)
+    #         event_desc = event.description
+
+    #         for row in event.fetchall():
+    #             raw = dict(zip([col[0] for col in event_desc], row))
+    #             score = raw.get('scoreline')
+    #             scoreline = score.split(':')
+
+    #             data  = {
+    #                 'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+    #                 'competition_id' : raw.get('competition_id'),
+    #                 'competition_name' : raw.get('competition_name'),
+    #                 'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+    #                 'event_id' : raw.get('id'),
+    #                 'event_date' : raw.get('event_data'),
+    #                 'event_closed_date' : raw.get('event_closed_date'),
+    #                 'live_stream' : raw.get('live_stream'),
+    #                 'game_type_id' : raw.get('game_type_id'),
+    #                 'game_type_name' : raw.get('game_type_name'),
+    #                 'participant_home' : raw.get('participant_home'),
+    #                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+    #                 'participant_away' : raw.get('participant_away'),
+    #                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+    #                 'max_bet' : raw.get('max_bet'),
+    #                 'max_payout' : raw.get('max_payout'),
+    #                 'live_stream' : raw.get('live_stream'),
+    #                 'num_markets' : raw.get('num_markets'),
+    #                 'result_header' : {
+    #                     'home': int(scoreline[0]),
+    #                     'away' : int(scoreline[1])
+    #                 },
+    #                 'odds' : json.loads()
+    #             }
+
+    #             events.append(data)
+
+    #     return Response(events, status=status.HTTP_200_OK)
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -374,9 +454,6 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
-
-    # def list(self, request):
-    #     return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
