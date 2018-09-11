@@ -32,7 +32,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = FeautedEventSerializer
 
     def get_queryset(self):
-        return Event.objects.prefetch_related('home_participant').filter(
+        return Event.objects.filter(
         status=True,
         odds_event__bet_type=1,
         odds_event__status__in=["open"],
