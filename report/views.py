@@ -77,7 +77,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
 		if enquiry_status:
 			if enquiry_status == 'unsettled':
-				queryset = queryset.filter(result__isnull=True, status='confirmed').allow_filtering()
+				queryset = queryset.filter(status='confirmed').allow_filtering()
 			if enquiry_status == 'settled':
 				queryset = queryset.filter(status='settled').allow_filtering()
 
