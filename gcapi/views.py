@@ -593,7 +593,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                     json_data = r.json()
 
                     if not json_data:
-                        return Response({'errors' : 'Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
+                        return Response({'errors' : 'Partner Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)
 
                     obj, created = PartnerAccount.objects.get_or_create(
                         partner_account=partner,
