@@ -272,7 +272,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
-                    'event_date' : raw.get('event_data').isoformat() + 'Z',
+                    'event_date' : raw.get('event_date').isoformat() + 'Z',
                     'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z',
                     'live_stream' : raw.get('live_stream'),
                     'game_type_id' : raw.get('game_type_id'),
