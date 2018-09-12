@@ -553,7 +553,12 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'odds' : round(bet.odds,2),
                     'handicap' : odds_handicap[bet.bet_selection_type] if odds_handicap else None,
                     'status' : bet.status,
-                    'earnings' : result 
+                    'earnings' : result,
+                    'game_type_name' : bet.game_type_name,
+                    'competition_name' : bet.competition_name,
+                    'event_name' : bet.event_name,
+                    'currency' : bet.currency,
+                    'amount' : bet.bet_amount
                 })
 
             transactions.append(data)

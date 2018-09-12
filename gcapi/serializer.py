@@ -507,5 +507,6 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 					'odds' : round(bet.odds,2),
 					'handicap' : obj.odd.odds_handicap[bet.bet_selection_type] if obj.odd.odds_handicap else None,
 					'status' : bet.status,
-					'earnings' : result })
+					'earnings' : result 
+				})
 		return data
