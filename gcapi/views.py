@@ -468,7 +468,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
                 result_event.append(data)
         
-        return Response(sorted(result_event, key=lambda k: k['event_date'], reversed=True), status=status.HTTP_200_OK)
+        return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
