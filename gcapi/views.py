@@ -200,7 +200,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 upcoming_event.append(data)
 
      
-        return Response(sorted(upcoming_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
+        return Response(sorted(upcoming_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
