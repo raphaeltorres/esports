@@ -162,7 +162,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
-                     WHERE ev.id IN ({}) ORDER BY ev.event_date DESC""" .format(ids)
+                     WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""" .format(ids)
 
             event.execute(sql)
             event_desc = event.description
