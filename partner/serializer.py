@@ -101,7 +101,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
 
 			if True in result_empty:
-				raise serializers.ValidationError({'error_message': 'Cannot process settlement. Some values does not have a result.'})
+				raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
 
 			for row in instance.result:
 				result = row.get('value')
@@ -114,111 +114,142 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
 				for bt in bet_odds:
-
-					if odd.market_option == 'map':
-						if odd.bet_type.name.lower() == 'winner':
-							if row.get('result_type') == 'Scoreline':
-								home, away = result.split(':', 1)
-								home = float(home)
-								away = float(away)
-								winner = ''
-
-								if home > away:
-									winner = selection[0]
-								elif home < away:
-									winner = selection[1]
-								else:
-									winner = "draw"
-
-								if bt.bet_selection_type == winner:
-									bt.result = 'win'
-								else:
-									bt.result = 'loss'
+					if odd.bet_selection_won:
+						if bt.bet_selection_type == odd.bet_selection_won:
+							bt.result = 'win'
 						else:
-							if bt.bet_selection_type == odd.bet_selection_won:
-								bt.result = 'win'
-							else:
-								bt.result = 'loss'
+							bt.result = 'loss'
 
-					elif odd.market_option == 'match':	
-						if row.get('result_type') == 'Scoreline':
-							home, away = result.split(':', 1)
-							home = float(home)
-							away = float(away)
-							winner = ''
+						if bt.result == 'win':
+							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
 
-							if allow_handicap and handicap_value:
-								if 'over' in selection:
-									print("over under flow")
-									if (home+away) > handicap_value:
-										winner = selection[0]
-									elif (home+away) < handicap_value:
-										winner = selection[1]
+							transaction = Transaction.objects.create(**{
+								'operator_id' : partner_account.partner_account.id,
+								'member' : partner_account,
+								'transaction_type' : 'win',
+								'description' : 'Winnings',
+								'currency' : 'RMB',
+								'amount' : bt.winnings,
+								'reference_no' : bt.id,
+								'odd' : Odds.objects.get(pk=bt.odds_id)
+							})
+							
+							balance = Balance.objects.create(**{
+								"transaction_id": transaction,
+								"member": partner_account,
+								"operator_id": partner_account.partner_account.id,
+								"currency": 'RMB',
+								"balance": bt.winnings
+							})
 
-								elif 'home' in selection:
-									print("Asian Handicap Flow")
-									if handicap_value < 0:
-										home = home + (handicap_value)
-									elif handicap_value > 0:
-										away = away + (handicap_value)
+						bt.status = 'settled'
+						bt.settlement_date_created = datetime.now()
+						bt.save()
 
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
-							else:
-								if 'home' in selection:
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
+					# if odd.market_option == 'map':
+					# 	if odd.bet_type.name.lower() == 'winner':
+					# 		if row.get('result_type') == 'Scoreline':
+					# 			home, away = result.split(':', 1)
+					# 			home = float(home)
+					# 			away = float(away)
+					# 			winner = ''
+
+					# 			if home > away:
+					# 				winner = selection[0]
+					# 			elif home < away:
+					# 				winner = selection[1]
+					# 			else:
+					# 				winner = "draw"
+
+					# 			if bt.bet_selection_type == winner:
+					# 				bt.result = 'win'
+					# 			else:
+					# 				bt.result = 'loss'
+					# 	else:
+					# 		if bt.bet_selection_type == odd.bet_selection_won:
+					# 			bt.result = 'win'
+					# 		else:
+					# 			bt.result = 'loss'
+
+					# elif odd.market_option == 'match':	
+					# 	if row.get('result_type') == 'Scoreline':
+					# 		home, away = result.split(':', 1)
+					# 		home = float(home)
+					# 		away = float(away)
+					# 		winner = ''
+
+					# 		if allow_handicap and handicap_value:
+					# 			if 'over' in selection:
+					# 				print("over under flow")
+					# 				if (home+away) > handicap_value:
+					# 					winner = selection[0]
+					# 				elif (home+away) < handicap_value:
+					# 					winner = selection[1]
+
+					# 			elif 'home' in selection:
+					# 				print("Asian Handicap Flow")
+					# 				if handicap_value < 0:
+					# 					home = home + (handicap_value)
+					# 				elif handicap_value > 0:
+					# 					away = away + (handicap_value)
+
+					# 				if home > away:
+					# 					winner = selection[0]
+					# 				elif home < away:
+					# 					winner = selection[1]
+					# 				else:
+					# 					winner = "draw"
+					# 		else:
+					# 			if 'home' in selection:
+					# 				if home > away:
+					# 					winner = selection[0]
+					# 				elif home < away:
+					# 					winner = selection[1]
+					# 				else:
+					# 					winner = "draw"
 										
-								if ('even' or 'odd') in selection:
-									if (home+away) % 2 == 0:
-										winner = selection[1]
-									else:
-										winner = 'odd'
+					# 			if ('even' or 'odd') in selection:
+					# 				if (home+away) % 2 == 0:
+					# 					winner = selection[1]
+					# 				else:
+					# 					winner = 'odd'
 
-							if bt.bet_selection_type == winner:
-								bt.result = 'win'
-							else:
-								bt.result = 'loss'
+					# 		if bt.bet_selection_type == winner:
+					# 			bt.result = 'win'
+					# 		else:
+					# 			bt.result = 'loss'
 
-						elif row.get('result_type') == 'Proposition':
-							if bt.bet_selection_type == result:
-								bt.result = 'win'
-							else:
-								bt.result = 'loss'
+					# 	elif row.get('result_type') == 'Proposition':
+					# 		if bt.bet_selection_type == result:
+					# 			bt.result = 'win'
+					# 		else:
+					# 			bt.result = 'loss'
 
-					if bt.result == 'win':
-						partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
+					# if bt.result == 'win':
+					# 	partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
 
-						transaction = Transaction.objects.create(**{
-							'operator_id' : partner_account.partner_account.id,
-							'member' : partner_account,
-							'transaction_type' : 'win',
-							'description' : 'Winnings',
-							'currency' : 'RMB',
-							'amount' : bt.winnings,
-							'reference_no' : bt.id,
-							'odd' : Odds.objects.get(pk=bt.odds_id)
-						})
+					# 	transaction = Transaction.objects.create(**{
+					# 		'operator_id' : partner_account.partner_account.id,
+					# 		'member' : partner_account,
+					# 		'transaction_type' : 'win',
+					# 		'description' : 'Winnings',
+					# 		'currency' : 'RMB',
+					# 		'amount' : bt.winnings,
+					# 		'reference_no' : bt.id,
+					# 		'odd' : Odds.objects.get(pk=bt.odds_id)
+					# 	})
 						
-						balance = Balance.objects.create(**{
-							"transaction_id": transaction,
-							"member": partner_account,
-							"operator_id": partner_account.partner_account.id,
-							"currency": 'RMB',
-							"balance": bt.winnings
-						})
+					# 	balance = Balance.objects.create(**{
+					# 		"transaction_id": transaction,
+					# 		"member": partner_account,
+					# 		"operator_id": partner_account.partner_account.id,
+					# 		"currency": 'RMB',
+					# 		"balance": bt.winnings
+					# 	})
 
-					bt.status = 'settled'
-					bt.settlement_date_created = datetime.now()
-					bt.save()
+					# bt.status = 'settled'
+					# bt.settlement_date_created = datetime.now()
+					# bt.save()
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 			
