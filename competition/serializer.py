@@ -1100,6 +1100,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 			rp_result_status = rp.result_status
 			rp_settlement_status = rp.settlement_status
 
+			rp.event.odds_event.all().update(bet_selection_won=None)
+
 			event_odds = data.get('event').odds_event.filter(status='resulting')
 
 			if data_result:
@@ -1166,6 +1168,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)})
 
 							for markets in map_markets:
+								home_score = home
+								away_score = away
+
 								map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 								map_allow_handicap = markets.bet_type.allow_handicap
 								map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
@@ -1189,14 +1194,16 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										markets.save()
 
 									elif 'home' in map_selection:
-										home = home + (map_handicap_value) if map_handicap_value < 0 else home + abs(map_handicap_value)
-										away = away + (abs(map_handicap_value)) if map_handicap_value < 0 else away + (-map_handicap_value)
+										if map_handicap_value < 0:
+											home_score = home_score + (map_handicap_value)
+										elif map_handicap_value > 0:
+											away_score = away_score + (-map_handicap_value)
 
-										if home > away:
+										if home_score > away_score:
 											map_winnner = map_selection[0]
-										elif home < away:
+										elif home_score < away_score:
 											map_winnner = map_selection[1]
-										else:
+										elif home_score == away_score:
 											map_winnner = "draw"
 										markets.bet_selection_won = map_winnner
 										markets.save()
@@ -1215,12 +1222,20 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										winner = selection[1]
 
 								elif 'home' in selection:
-									home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
-									away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
+									home_score = home
+									away_score = away
 									
-									if home > away:
+									if handicap_value < 0:
+										home_score = home_score + (handicap_value)
+									elif handicap_value > 0:
+										away_score = away_score + (-handicap_value)
+									
+									#home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
+									#away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
+									
+									if home_score > away_score:
 										winner = selection[0]
-									elif home < away:
+									elif home_score < away_score:
 										winner = selection[1]
 									else:
 										winner = "draw"
@@ -1310,12 +1325,20 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 											elif 'home' in selection:
 												print("Asian Handicap Flow")
-												home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
-												away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
+												home_score = home
+												away_score = away
+									
+												if handicap_value < 0:
+													home_score = home_score + (handicap_value)
+												elif handicap_value > 0:
+													away_score = away_score + (-handicap_value)
 
-												if home > away:
+												#home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
+												#away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
+
+												if home_score > away_score:
 													winner = selection[0]
-												elif home < away:
+												elif home_score < away_score:
 													winner = selection[1]
 												else:
 													winner = "draw"
@@ -1362,6 +1385,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										row.save()
 										
 										for markets in map_markets:
+											home_score = home
+											away_score = away
+
 											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 											map_allow_handicap = markets.bet_type.allow_handicap
 											map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
@@ -1386,12 +1412,17 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 													markets.save()
 												elif 'home' in map_selection:
 													print("Asian Handicap Flow")
-													home = home + (map_handicap_value) if map_handicap_value < 0 else home + abs(map_handicap_value)
-													away = away + (abs(map_handicap_value)) if map_handicap_value < 0 else away + (-map_handicap_value)
+													
+													if map_handicap_value < 0:
+														home_score = home_score + (map_handicap_value)
+													elif map_handicap_value > 0:
+														away_score = away_score + (-map_handicap_value)
+													#home = home + (map_handicap_value) if map_handicap_value < 0 else home + abs(map_handicap_value)
+													#away = away + (abs(map_handicap_value)) if map_handicap_value < 0 else away + (-map_handicap_value)
 										
-													if home > away:
+													if home_score > away_score:
 														map_winnner = map_selection[0]
-													elif home < away:
+													elif home_score < away_score:
 														map_winnner = map_selection[1]
 													else:
 														map_winnner = "draw"

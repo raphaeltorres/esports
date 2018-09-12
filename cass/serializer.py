@@ -410,7 +410,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'account_color' : obj['bets'].account_category_color_code,
 			'account_remarks' : partner_account.remarks,
 			'partner_code' : partner_account.partner_account.partner_code,
-			'potential_winning' : obj['bets'].winnings,
+			'potential_winning' : round(obj['bets'].winnings),
 			'country' : obj['country'],
 			'odds' : srl
 		}
