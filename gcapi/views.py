@@ -509,8 +509,6 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
 
         cursor = connection.cursor()
         queryset = """SELECT *,transaction.date_created as transaction_date FROM transaction
-                      LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
-                      LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                       WHERE member_id={} and transaction_type IN ('deposit','withdraw','bet')
                       ORDER BY transaction.date_created DESC""".format(request.user.id)
         cursor.execute(queryset)
@@ -535,17 +533,6 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 if bet.result:
                     result = bet.winnings if bet.result == 'win' else -(bet.bet_amount)
 
-                if raw.get('allow_handicap') and raw.get('handicap') is not None:
-                    h = ['home', 'odd', 'over', 'yes']
-                    a = ['away', 'even', 'under', 'no']
-                    d = ['draw']
-
-                    for j, i in enumerate(json.loads(raw.get('odds'))):
-                        if i in h:
-                            odds_handicap.update({i : str(float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else str(float(raw.get('handicap'))) })
-                        elif i in a:
-                            odds_handicap.update({i : str(-float(raw.get('handicap'))) if float(raw.get('handicap')) > 0 else abs(float(raw.get('handicap'))) })
-
                 data.update({
                     'bet_id' : bet.id,
                     'reference_no' : bet.id,
@@ -555,6 +542,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'status' : bet.status,
                     'earnings' : result,
                     'game_type_name' : bet.game_type_name,
+                    'game_market_name' : bet.game_market_name,
                     'competition_name' : bet.competition_name,
                     'event_name' : bet.event_name,
                     'currency' : bet.currency,
