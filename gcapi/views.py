@@ -551,7 +551,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'reference_no' : bet.id,
                     'bet_selection': bet.bet_selection_type,
                     'odds' : round(bet.odds,2),
-                    'handicap' : odds_handicap[bet.bet_selection_type] if odds_handicap else None,
+                    'handicap' : bet.handicap,
                     'status' : bet.status,
                     'earnings' : result,
                     'game_type_name' : bet.game_type_name,
