@@ -363,8 +363,19 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 				raise serializers.ValidationError(market_rules)
 		
 		bets.odds_id = validated_data.get('odds_id')
-		handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
-		bets.handicap = handicap_odds
+
+		allow_handicap = odds_data.bet_type.allow_handicap
+		handicap_value = float(odds_data.handicap) if odds_data.handicap is not 'NA' and odds_data.handicap is not None else False
+
+		if allow_handicap and handicap_value:
+			if bets.bet_selection_type == 'home' or bets.bet_selection_type == 'away':
+				handicap_odds = str(odds_data.odds_handicap[bets.bet_selection_type]) if odds_data.odds_handicap else None
+				bets.handicap = handicap_odds
+			else:
+				bets.handicap = odds_data.handicap
+		else:
+			bets.handicap = None
+
 		bets.date_created = datetime.datetime.now()
 		bets.save()
 
