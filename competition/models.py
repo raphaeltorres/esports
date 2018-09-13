@@ -643,6 +643,8 @@ class Odds(ChangesMixin, models.Model):
 			second_bst = home[away.index(bet_selection_type)]
 
 		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+
+		print("NEW ODDS: {}".format(new_odds1))
 		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
 
 		h = new_odds1
@@ -652,6 +654,11 @@ class Odds(ChangesMixin, models.Model):
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
+
+		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
+		if new_odds1 < 0:
+			new_odds1 = 0
+			new_odds2 = 0
 
 		obj.odds[bet_selection_type] = new_odds1
 		obj.odds[second_bst] = new_odds2

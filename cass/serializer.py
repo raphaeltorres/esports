@@ -125,7 +125,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		odds = kwargs.get('odd') if kwargs.get('odd') else None
 		bet_amount = kwargs.get('bet_amount') if kwargs.get('bet_amount') else None
 		partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
-		print(partner_account.category)
 		category_multiplier = partner_account.category.multiplier if partner_account else None
 
 		market_option = obj.market_option
@@ -169,7 +168,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		# calculate member event limit
 		member_event_limit = event_max_bet * 5 * category_multiplier
-		print("event_id: {}".format(event_id))
 
 		# get member total bet amount on this event
 		current_total_event_bet = BetPlacement.objects.filter(event_id=event_id,partner_account=partner_account.id).allow_filtering().values_list('bet_amount',flat=True)
@@ -183,20 +181,20 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
 		remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
 
-		print("==========================================================")
-		print("max_payout: {}".format(max_payout))
-		print("event_max_bet: {}".format(event_max_bet))
-		print("allowed_bet_amount: {}".format(allowed_bet_amount))
-		print("current_total_event_bet: {}".format(current_total_event_bet))
-		print("member_event_limit: {}".format(member_event_limit))
-		print("\n\r")
-		print("remaining_event_amount: {}".format(remaining_event_amount))
-		print("remaining_market_amount: {}".format(remaining_market_amount))
-		print("member_stake_limit: {}".format(member_stake_limit))
-		print("\n\r")
-		print("member_market_limit: {}".format(member_market_limit))
-		print("current_total_market_bet: {}".format(current_total_market_bet))
-		print("==========================================================")
+		# print("==========================================================")
+		# print("max_payout: {}".format(max_payout))
+		# print("event_max_bet: {}".format(event_max_bet))
+		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		# print("current_total_event_bet: {}".format(current_total_event_bet))
+		# print("member_event_limit: {}".format(member_event_limit))
+		# print("\n\r")
+		# print("remaining_event_amount: {}".format(remaining_event_amount))
+		# print("remaining_market_amount: {}".format(remaining_market_amount))
+		# print("member_stake_limit: {}".format(member_stake_limit))
+		# print("\n\r")
+		# print("member_market_limit: {}".format(member_market_limit))
+		# print("current_total_market_bet: {}".format(current_total_market_bet))
+		# print("==========================================================")
 
 		# check if member exceed remaining event amount
 		# if it doesn't exceed limit
@@ -207,11 +205,13 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 				# check if it is within the stake limit
 				if bet_amount <= member_stake_limit:
+					print("\n\r")
 					print(">>>>>START check limit")
 					print("max_payout: {}".format(obj.event.max_payout))
 					print("kwargs: {}".format(kwargs))
 					print("partner_account: {}".format(category_multiplier))
 					print(">>>>>END check limit")
+					print("\n\r")
 				else:
 					# return error [Member can only bet member_stake_limit] and member_stake_limit
 					raise serializers.ValidationError({'errors': 'Member can only bet {}.'.format(member_stake_limit)})
