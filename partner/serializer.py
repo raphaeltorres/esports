@@ -115,10 +115,46 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				
 				for bt in bet_odds:
 					if odd.bet_selection_won:
-						if bt.bet_selection_type == odd.bet_selection_won:
-							bt.result = 'win'
+
+						if allow_handicap and handicap_value and row.get('result_type') == 'Scoreline':
+							home, away = result.split(':', 1)
+							home = float(home)
+							away = float(away)
+							winner = ''
+
+							if 'over' in selection:
+								# print("over under flow")
+								if (home+away) > bt.handicap:
+									winner = selection[0]
+								elif (home+away) < bt.handicap:
+									winner = selection[1]
+								print('[{}+{}]({}) = {}'.format(home,away,bt.handicap, winner))
+
+							if 'home' in selection:
+
+								if bt.handicap < 0:
+									home = float(home) + (bt.handicap)
+								elif bt.handicap > 0:
+									away = float(away) + (bt.handicap)
+
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
+								
+								print('[{}:{}]({}) = {}'.format(home,away,bt.handicap, winner))
+
+							if bt.bet_selection_type == winner:
+								bt.result = 'win'
+							else:
+								bt.result = 'loss'
 						else:
-							bt.result = 'loss'
+							if bt.bet_selection_type == odd.bet_selection_won:
+								bt.result = 'win'
+							else:
+								bt.result = 'loss'
 
 						if bt.result == 'win':
 							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)

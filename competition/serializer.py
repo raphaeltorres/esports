@@ -1171,6 +1171,18 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								home_score = home
 								away_score = away
 
+								market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
+
+								if market_search:
+									market_res = self.get_result_dict(rp_result, key='odds_id')
+									market_res_data = odd_res.get(markets.id)
+									market_idx = market_res_data.pop('index')
+
+									rp.result[market_idx].update({
+										'result_type' : result_type,
+										'value' : value
+									})
+
 								map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 								map_allow_handicap = markets.bet_type.allow_handicap
 								map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
@@ -1205,7 +1217,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											map_winnner = map_selection[1]
 										elif home_score == away_score:
 											map_winnner = "draw"
-										print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
+										# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
 										markets.bet_selection_won = map_winnner
 										markets.save()
 
