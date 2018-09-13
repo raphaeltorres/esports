@@ -659,9 +659,9 @@ class Odds(ChangesMixin, models.Model):
 				new_odds2 = new_odds2 * new_odds2
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
-		if new_odds1 < 0:
-			new_odds1 = 0
-			new_odds2 = 0
+		# if new_odds1 < 0:
+		# 	new_odds1 = 0
+		# 	new_odds2 = 0
 
 		obj.odds[bet_selection_type] = new_odds1
 		obj.odds[second_bst] = new_odds2
