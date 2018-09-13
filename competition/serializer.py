@@ -530,8 +530,6 @@ class OddsSerializer(serializers.ModelSerializer):
 							selection_spread = round(1-odds_val,2)
 						
 						total_spread += selection_spread
-						print("{} spread of {}".format(odds_val, selection_spread))
-
 
 					if total_spread == 0:
 						a = round(1-b,2)
@@ -542,10 +540,6 @@ class OddsSerializer(serializers.ModelSerializer):
 
 					instance.odds['draw'] = odds.get('draw')
 					instance.odds[second_bst] = a
-					# print("odds_draw: {}".format(odds_draw))
-					# print("total_spread: {}".format(total_spread))
-					# print("spread: {}".format(b))
-					# print("away: {}".format(a))
 
 
 				else:

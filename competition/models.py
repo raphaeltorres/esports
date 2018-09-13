@@ -607,7 +607,10 @@ class Odds(ChangesMixin, models.Model):
 		logging.info(for_log)
 
 		# new_odds = odds - (jump_point/100)
-		odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
+		if 'draw' in odds_id.odds:
+			odds_id = self.update_odds_draw(odds_id, odds, bet_selection_type, jump_point, spread)
+		else:
+			odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
 
 		home = ['home', 'over', 'odd', 'yes']
 		away = ['away', 'under', 'even', 'no']
@@ -654,6 +657,41 @@ class Odds(ChangesMixin, models.Model):
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
+
+		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
+		if new_odds1 < 0:
+			new_odds1 = 0
+			new_odds2 = 0
+
+		obj.odds[bet_selection_type] = new_odds1
+		obj.odds[second_bst] = new_odds2
+		return obj
+
+
+	def update_odds_draw(self, obj, odds, bet_selection_type, jump_point, spread):
+		'''
+		Rules:
+			- when bet at home, home will drop, away will goes up
+			- when bet at away, away will drop, home will goes up
+			- when bet at draw, the odds with the least between home and away will goes up, draw will goes down, the other selection stay
+		'''
+
+		home = ['home', 'over', 'odd', 'yes']
+		away = ['away', 'under', 'even', 'no']
+
+
+		if bet_selection_type in home:
+			second_bst = away[home.index(bet_selection_type)]
+			
+		if bet_selection_type in away:
+			second_bst = home[away.index(bet_selection_type)]
+
+		if bet_selection_type == 'draw':
+			min_key = min(obj.odds, key=obj.odds.get)
+			second_bst = min_key
+
+		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
 		if new_odds1 < 0:
