@@ -95,8 +95,12 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             if serializer.is_valid():
                 serializer.save()
 
+                bet_handicap = serializer.data['odds'].pop('bet_handicap_value')
                 odds_data = {"room" : "odds", "event": "update", "data" : serializer.data['odds'] }
+                
+                serializer.data['odds'].update({'handicap_value' : bet_handicap})
                 bet_data = {"room": "bets", "event": "order", "data": serializer.data }
+                
                 bet_push = requests.post(url, json=bet_data)
                 odds_push = requests.post(url, json=odds_data)
 

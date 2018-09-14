@@ -404,8 +404,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		serializer = BetOddsSerializer(odds_data)
 		srl = serializer.data
 
-		srl.pop('handicap_value')
+		handicap = srl.pop('handicap_value')
 		srl.update({'handicap_value' : obj['bets'].handicap })
+		srl.update({'bet_handicap_value' : handicap })
 	
 		data = {
 			'bet_id' : str(obj['bets'].id),
