@@ -19,6 +19,7 @@ from .serializer import *
 import datetime, requests,json
 from math import floor
 from django.db import connection
+from django.utils import timezone
 
 class TestViewSet(viewsets.GenericViewSet):
 
@@ -210,8 +211,10 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     queryset = Event.objects.filter(
     	status=True,
         live_stream__isnull=False,
-        event_date__lte=datetime.datetime.now(),
-        event_closed_date__gte=datetime.datetime.now(),
+        # event_date__lte=datetime.datetime.now(),
+        # event_closed_date__gte=datetime.datetime.now(),
+        event_date__lte=timezone.now(),
+        event_closed_date__gte=timezone.now(),
     	odds_event__status="open",
     	odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
 
