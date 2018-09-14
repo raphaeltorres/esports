@@ -82,11 +82,21 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                     return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             for row in obj:
-                odds_data = {"room" : "odds", "event": "update", "data" : row['odds'] }
-                bet_data = {"room": "bets", "event": "order", "data": row }
+                bet_handicap = row['odds'].pop('bet_handicap_value')
+                handicap_value = row['odds'].pop('handicap_value')
 
-                bet_push = requests.post(url, json=bet_data)
+                row['odds'].update({'handicap_value' : bet_handicap})
+                odds_data = {"room" : "odds", "event": "update", "data" : row['odds'] }
                 odds_push = requests.post(url, json=odds_data)
+                print('====================ODDS ROOM========================')
+                print(odds_push.json())
+
+                row['odds'].update({'handicap_value' : handicap_value})
+                bet_data = {"room": "bets", "event": "order", "data": row }
+                bet_push = requests.post(url, json=bet_data)
+
+                print('====================BET ROOM========================')
+                print(bet_push.json())
 
             return Response(obj, status=status.HTTP_201_CREATED)
         else:
@@ -100,12 +110,15 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
                 serializer.data['odds'].update({'handicap_value' : bet_handicap})
                 odds_data = {"room" : "odds", "event": "update", "data" : serializer.data['odds'] }
+                odds_push = requests.post(url, json=odds_data)
+
+                print(odds_push.json())
                 
                 serializer.data['odds'].update({'handicap_value' : handicap_value})
                 bet_data = {"room": "bets", "event": "order", "data": serializer.data }
-                
                 bet_push = requests.post(url, json=bet_data)
-                odds_push = requests.post(url, json=odds_data)
+            
+                print(odds_push.json())
 
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             #return error if data didn't passed the serialization.
