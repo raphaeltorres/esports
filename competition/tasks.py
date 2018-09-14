@@ -4,6 +4,7 @@ from celery.registry import tasks
 from datetime import datetime,tzinfo,timedelta
 from django.apps import apps
 from django.db import close_old_connections
+from django.utils import timezone
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -26,7 +27,8 @@ class EventTask(Task):
 	def run(self, event_id=None, *args, **kwargs):
 		# events = self._model('Event').objects.filter(id__in=ids)
 		events = self._model('Event').objects.all()
-		now = datetime.now().strftime("%Y%m%d%H%M%S")
+		# now = datetime.now().strftime("%Y%m%d%H%M%S")
+		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play_trigger=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
@@ -40,7 +42,8 @@ class EventTask(Task):
 					row.in_play_trigger = True
 					row.save()
 
-		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=datetime.now()).distinct():
+		# for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=datetime.now()).distinct():
+		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=timezone.now()).distinct():
 			for odds_event in res.odds_event.all():
 				odds_event.status = 'resulting'
 				odds_event.save()
@@ -53,7 +56,8 @@ class EventResultTask(Task):
 
 	def run(self, *args, **kwargs):
 		events = self._model('Event').objects.filter(in_play_trigger=False)
-		now = datetime.now().strftime("%Y%m%d%H%M%S")
+		# now = datetime.now().strftime("%Y%m%d%H%M%S")
+		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
