@@ -29,7 +29,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
     			if settlement == 'win':
     				winlossf = round((row['winnings'] / row['exchange_rate']),2)
-    				winlossl = row['winnings']
+    				winlossl = round(row['winnings'],2)
 
     			elif settlement == 'loss':
     				winlossf = original_amount
