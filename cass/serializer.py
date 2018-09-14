@@ -272,7 +272,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 					if odd and not errors and bet_selection_type:
 						if odd != odds.odds[bet_selection_type]:
-							errors.update({'new_odds': [odds.odds[bet_selection_type]] })
+							new_odds = odds.odds[bet_selection_type]
+							errors.update({
+									'malay_odds' : odds.odds[bet_selection_type],
+									'new_odds': [round((1+(1/abs(new_odds)))*100/100,2) if new_odds < 0 else round(((1+new_odds)*100)/100,2)]
+								})
 			except ObjectDoesNotExist:
 				errors.update({'odds_id': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
 		else:
@@ -399,7 +403,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		serializer = BetOddsSerializer(odds_data)
 		srl = serializer.data
-		
+
 		# srl.pop('handicap_value')
 		# srl.update({'handicap_value' : obj['bets'].handicap })
 	
