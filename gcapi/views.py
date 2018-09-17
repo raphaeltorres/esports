@@ -311,7 +311,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
         self.queryset = Event.objects.filter(pk=pk,status=True).order_by('event_date')
         if self.queryset.count() == 0:
             raise Http404
-        return Response(self.list(request, True), status=status.HTTP_200_OK) 
+        event =  self.list(request, True)
+        return Response(next(iter(event)), status=status.HTTP_200_OK) 
 
     def list(self, request, callback=False):
         events = []
@@ -463,7 +464,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         odds_event__bet_type=1,
         odds_event__status__in=["resulting"],
         odds_event__market_option="match").order_by('-event_closed_date').distinct()
-
+       
     def list(self, request):
         result_event = []
         ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
