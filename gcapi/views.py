@@ -395,7 +395,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     'competition_name' : raw.get('competition_name'),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'event_id' : raw.get('id'),
-                    'event_date' : raw.get('event_data'),
+                    'event_date' : raw.get('event_date'),
                     'event_closed_date' : raw.get('event_closed_date'),
                     'live_stream' : raw.get('live_stream'),
                     'game_type_id' : raw.get('game_type_id'),
@@ -451,7 +451,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
         if callback:
             return events
         
-        return Response(events, status=status.HTTP_200_OK)
+        return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
