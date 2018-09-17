@@ -20,6 +20,7 @@ import datetime, requests,json
 from math import floor
 from django.db import connection
 from django.utils import timezone
+from collections import OrderedDict
 
 class TestViewSet(viewsets.GenericViewSet):
 
@@ -344,7 +345,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
-                     WHERE ev.id IN ({})""" .format(594)
+                     WHERE ev.id IN ({})""" .format(ids)
 
             event.execute(sql)
             event_desc = event.description
@@ -387,7 +388,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                 raw = dict(zip([col[0] for col in event_desc], row))
                 score = raw.get('scoreline')
                 scoreline = score.split(':')
-                event_odds = next((rw.get('event_odds') for rw in odds_data if rw.get('event_id') == raw.get('id')), [])
+                event_odds = next((rw.get('event_odds') for rw in odds_data if rw.get('event_id') == raw.get('id')), None)
 
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
@@ -414,37 +415,37 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     },
                     'odds' : []
                 }
-
-                for odds in event_odds:
-                    map_option = None
+                
+                if event_odds:
+                    for odds in event_odds:
+                        map_option = None
                     
-                    if odds['market_option'] == 'map' or odds['market_option'] == 'round':
-                        map_market_name = str(odds['game_market_name'])
-                        map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
-                        map_option = "".join(map_number)
+                        if odds['market_option'] == 'map' or odds['market_option'] == 'round':
+                            map_market_name = str(odds['game_market_name'])
+                            map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+                            map_option = "".join(map_number)
 
-                    odds_data = {}
-                    selection = []
+                        selection = []
 
-                    for i,j in enumerate(odds['odds']):
-                        handicap_odds = odds['odds'][j]
-                        odds_data.update({j : math.floor(handicap_odds*100)/100})
-                        selection.append(j)
+                        for i,j in enumerate(odds['odds']):
+                            selection.append(j)
 
-                    data['odds'].append({
-                        'odds_id' : odds['odds_id'],
-                        'market_option' : odds['market_option'],
-                        'game_market_name' : odds['game_market_name'],
-                        'market_name' : odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name'],
-                        'lock_bets' : odds['lock_bets'],
-                        'handicap' : odds['handicap'],
-                        'status' : odds['status'],
-                        'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
-                        'selection_option' : odds_data,
-                        'map_option' : map_option,
-                        'max_bet_amount' : raw.get('max_bet') * odds['max_bet_weightage'],
-                        'order_number' : odds['order_number']
-                    })
+                        selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
+
+                        data['odds'].append({
+                            'odds_id' : odds['odds_id'],
+                            'market_option' : odds['market_option'],
+                            'game_market_name' : odds['game_market_name'],
+                            'market_name' : odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name'],
+                            'lock_bets' : odds['lock_bets'],
+                            'handicap' : odds['handicap'],
+                            'status' : odds['status'],
+                            'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
+                            'selection_option' : OrderedDict(selection_sort),
+                            'map_option' : map_option,
+                            'max_bet_amount' : raw.get('max_bet') * odds['max_bet_weightage'],
+                            'order_number' : odds['order_number']
+                        })
 
                 events.append(data)
         
