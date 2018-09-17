@@ -407,8 +407,11 @@ class OddsSerializer(serializers.ModelSerializer):
 	def validate_odds(self, data):
 		if isinstance(data, dict):
 			odds_len = len(self.instance.odds.keys()) - 1
+			odds = self.instance.odds
+			
 			if odds_len != len(data.keys()):
-				raise serializers.ValidationError("Provide {} selection type for this odds.".format(odds_len))
+				if sum(odds.values()) <= 0:
+					raise serializers.ValidationError("Provide {} selection type for this odds.".format(odds_len))
 			validation = Validator(ODDS_SCHEMA)
 			validation.validate(data)
 			if validation.errors:
@@ -507,19 +510,40 @@ class OddsSerializer(serializers.ModelSerializer):
 
 			if spread == 'with_spread':
 				b = float(base_spread) / 100
+				print(odds)
 
 				if 'draw' in odds:
+
+					if 'draw' in odds and len(odds) == 1:
+						min_key = min(instance.odds, key=instance.odds.get)
+						odds.update({min_key:instance.odds.get(min_key)})
+						print("DRAW LANG!!!!!!!!!!!!!!!!!!!{}:{}".format(min_key, instance.odds.get(min_key)))
+					
+					print(odds)
 					odds_draw = 0
 					total_spread = 0
 					for row in odds:
 						odds_val = odds.get(row)
+						print("ODDS_VAL: {}".format(odds_val))
 
 						if row in home:
 							second_bst = away[home.index(row)]
 
 						if row in away:
 							second_bst = home[away.index(row)]
-						
+
+						# if row == 'draw' and len(odds) == 1:
+						# 	min_key = min(instance.odds, key=instance.odds.get)
+						# 	if min_key in home:
+						# 		second_bst = 'away'
+						# 	if min_key in away:
+						# 		second_bst = 'home'
+						# 	# second_bst = min_key
+						# 	instance.odds[min_key] = odds.get(min_key)
+						# 	print("MIN KEY: {}".format(min_key))
+						# else:
+						# 	print("ROW: {}".format(row))
+
 						instance.odds[row] = odds.get(row)
 						odds_draw += odds[row]
 
@@ -528,6 +552,8 @@ class OddsSerializer(serializers.ModelSerializer):
 							selection_spread = round((-1)-(odds_val),2)
 						else:
 							selection_spread = round(1-odds_val,2)
+
+						print("{} spread of {}".format(odds_val,selection_spread))
 						
 						total_spread += selection_spread
 
@@ -537,6 +563,10 @@ class OddsSerializer(serializers.ModelSerializer):
 						a = round(total_spread - b, 2) - 1
 					else:
 						a = 1-(b-round(2-(odds_draw),2))
+
+					print("total_spread: {}".format(total_spread))
+					print("second_bst: {}".format(second_bst))
+					print("spread: {}".format(b))
 
 					instance.odds['draw'] = odds.get('draw')
 					instance.odds[second_bst] = a
@@ -564,6 +594,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			else:
 				for row in odds:
 					instance.odds[row] = odds.get(row)
+		print(">>>>>>>>{}".format(instance.odds.values()))
 
 		instance.event = validated_data.get('event', instance.event)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
