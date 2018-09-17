@@ -213,7 +213,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         live_stream__isnull=False,
         # event_date__lte=datetime.datetime.now(),
         # event_closed_date__gte=datetime.datetime.now(),
-        event_date__gte=timezone.now(),
+        event_date__lte=timezone.now(),
         # event_closed_date__gte=timezone.now(),
     	odds_event__status__in=["open", "paused"],
     	odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
