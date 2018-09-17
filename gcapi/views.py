@@ -549,7 +549,8 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'competition_name' : bet.competition_name,
                     'event_name' : bet.event_name,
                     'currency' : bet.currency,
-                    'amount' : bet.bet_amount
+                    'amount' : bet.bet_amount,
+                    'settlement_date' : bet.settlement_date_created.isoformat()+'Z' if bet.settlement_date_created else None
                 })
 
             transactions.append(data)
