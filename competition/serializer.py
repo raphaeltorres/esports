@@ -634,7 +634,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			'handicap' : obj.handicap,
 			'bet_selection_won' : obj.bet_selection_won,
 			'base_spread' : obj.base_spread,
-			'max_bet_weightage' : obj.max_bet_weightage
+			'max_bet_weightage' : obj.max_bet_weightage,
+			'in_play_trigger' : obj.in_play_trigger
 		}
 
 		return odds_data

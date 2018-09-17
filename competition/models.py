@@ -291,7 +291,8 @@ class Odds(ChangesMixin, models.Model):
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
-
+	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
+	
 	#Optimization
 	bet_type_name = models.CharField(max_length=255, db_index=True, null=True, blank=True, help_text="Bet type name for the game")
 	bet_category = models.CharField(max_length=2, db_index=True, null=True, blank=True, choices=CATEGORY_OPTIONS, help_text="W=with spread, WO= without spread")
