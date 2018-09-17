@@ -154,7 +154,7 @@ class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         try:
             event = Event.objects.get(pk=pk)
             for row in event.odds_event.exclude(market_option='match'):
-                if sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0:
+                if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0) or row.bet_type == 1:
                    row.status = 'resulting'
                 else:
                     row.status = 'closed'

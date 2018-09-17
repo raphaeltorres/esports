@@ -63,7 +63,7 @@ class EventResultTask(Task):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
 				for odds in row.odds_event.all():
-					if sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0:
+					if (sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0) or row.bet_type == 1:
 						odds.status = 'resulting'
 						odds.save()
 					else:
