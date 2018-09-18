@@ -17,7 +17,7 @@ class MarketTypeFilter(django_filters.FilterSet):
 
 	class Meta:
 		model = MarketType
-		fields = ['game_type_id']
+		fields = ['game_type_id', 'status']
 
 class MarketProfileSettingFilter(django_filters.FilterSet):
 

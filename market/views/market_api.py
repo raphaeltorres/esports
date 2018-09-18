@@ -46,7 +46,7 @@ class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketTypeSerializer
     filter_class = MarketTypeFilter
-    filter_fields = ('game_type_id')
+    filter_fields = ('game_type_id', 'status')
     queryset = MarketType.objects.all().order_by('id')
 
     def retrieve(self, request, pk=None):
