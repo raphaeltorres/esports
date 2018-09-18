@@ -273,7 +273,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                 event_data = {
                         'event_id' : raw['id'],
                         'event_name' : raw['name'],
-                        'event_date' : raw['event_date'],
+                        'event_date' : raw['event_date'].isoformat() + 'Z',
                         'scoreline' : raw['scoreline'],
                         'competition_id' : raw['competition_id'],
                         'competition' : raw['competition_name'],
