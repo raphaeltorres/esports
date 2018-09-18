@@ -17,6 +17,7 @@ from ..serializer import *
 from ..filters import *
 from django.db.models import Q
 from datetime import timedelta
+from django.db import connection
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -175,9 +176,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ListResultProcessingSerializer
-
-    def get_queryset(self):
-        return Event.objects.prefetch_related('odds_event','resultprocessing_event').order_by('id')
+    queryset = Event.objects.all().order_by('id')
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -200,7 +199,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         end_date = request.query_params.get('to_date', False)
         settlement_status = request.query_params.get('status', False)
 
-        queryset = self.get_queryset()
+        queryset = self.queryset
 
         if event_id:
             queryset = queryset.filter(id=event_id)
@@ -223,8 +222,134 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             elif settlement_status.lower() == 'unsettled':
                 queryset = queryset.filter(Q(resultprocessing_event__settlement_status='Opened') | Q(resultprocessing_event__isnull=True))
 
-        serializer = ListResultProcessingSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        result_process = []
+
+        if ids:
+            event = connection.cursor()
+            odd = connection.cursor()
+
+            sql = """SELECT 
+                        ev.id as event_id,
+                        ev.name,
+                        ev.event_date,
+                        cp.name as competition_name,
+                        gm.name as game_type_name,
+                        rp.id,
+                        rp.id as result_process_id,
+                        rp.result,
+                        rp.result_status,
+                        rp.settlement_status
+                     FROM esportsdb.event ev
+                     LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
+                     LEFT JOIN competition cp ON cp.id = ev.competition_id
+                     LEFT JOIN game_type gm ON gm.id = cp.game_type_id
+                     WHERE ev.id IN ({})""".format(ids)
+            
+            event.execute(sql)
+            event_desc = event.description
+
+            odds_sql = """SELECT event_id,
+                            JSON_OBJECT(
+                                'event_id', event_id,
+                                'odds_id',competition_odds.id,
+                                'odds',odds,
+                                'market_option', market_option,
+                                'game_market_name', game_market_name,
+                                'market_type_name', market_type_name,
+                                'market_type_short_name' , market_type_short_name,
+                                'bet_selection_won', bet_selection_won,
+                                'bet_type_name', bet_type.name,
+                                'bet_type_short_name', bet_type.short_name,
+                                'result_type', bet_type.result_type) as odds_json 
+                            FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                            WHERE event_id in ({}) AND competition_odds.status = 'resulting'
+                            ORDER BY event_id ASC""".format(ids)
+            
+            odd.execute(odds_sql)
+            odd_desc = odd.description
+
+            odds_data = []
+
+            for rw in odd.fetchall():
+                odds_raw = dict(zip([col[0] for col in odd_desc], rw))
+                odd_js = json.loads(odds_raw.get('odds_json'))
+
+                event_odds = {
+                    'event_id' : odds_raw.get('event_id'),
+                    'odds_id' : odd_js['odds_id'],
+                    'odds' : odd_js['odds'],
+                    'result_type' : odd_js['result_type'],
+                    'market_option' : odd_js['market_option'],
+                    'game_market_name' : odd_js['game_market_name'],
+                    'market_type_name' : odd_js['market_type_name'],
+                    'market_type_short_name' : odd_js['market_type_short_name'],
+                    'bet_type_name' : odd_js['bet_type_name'],
+                    'bet_type_short_name' : odd_js['bet_type_short_name'],
+                    'bet_selection_won' : odd_js['bet_selection_won']
+                }
+
+                odds_data.append(event_odds)
+
+            for row in event.fetchall():
+                raw = dict(zip([col[0] for col in event_desc], row))
+                results = raw['result']
+                result_status = 'Not Resulted' if raw['result_status'] == 'NR' else 'Resulted'
+                settlement_status = raw['settlement_status'] if raw['settlement_status'] else "Opened"
+                event_odds = [rw for rw in odds_data if rw.get('event_id') == raw.get('event_id')]
+                result_json = []
+
+                if results:
+                    for odds in event_odds:
+                        odds_search = next((item for item in json.loads(results) if item["odds_id"] == odds['odds_id']), False)
+                        selection = [v for k,v in enumerate(odds['odds'])]
+            
+                        if odds_search:
+                        
+                            odds_search.update({
+                                'game_market_name' : odds['game_market_name'] if odds['game_market_name'] is not None else odds['market_type_name'],
+                                'selection' : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
+                                'selection_won' : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
+                                'bet_short_name' : odds['bet_type_short_name']
+                            })
+
+                            result_json.append(odds_search)
+                        else:
+                            if odds['market_option'] =='match' or (odds['market_option'] =='map' and odds['bet_type_name'] == 'winner') or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
+                                result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
+
+                                x = {
+                                      "odds_id": odds['odds_id'],
+                                      "game_market_name": odds['game_market_name'],
+                                      "market_option" : odds['market_option'],
+                                      "result_type": result_type,
+                                      "selection_won" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
+                                      "bet_short_name" : odds['bet_type_short_name'],
+                                      "value": None
+                                    }
+
+                                if result_type.lower() == 'proposition':
+                                    x.update({"selection" : [v for k,v in enumerate(odds['odds'])]})
+                            
+                                result_json.append(x)
+
+                data = {
+                         "event_id": raw['event_id'],
+                         "result_process_id" : raw['result_process_id'],
+                         "event_name": raw['name'],
+                         "event_date": raw['event_date'],
+                         "game_type_name": raw['game_type_name'],
+                         "competition_name": raw['competition_name'],
+                         "result_status": result_status,
+                         "settlement_status": settlement_status,
+                         "result": result_json
+                    }
+
+                result_process.append(data)
+
+              
+        # serializer = ListResultProcessingSerializer(queryset, many=True)
+        return Response(result_process, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
