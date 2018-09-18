@@ -347,7 +347,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                       "game_market_name": odds['game_market_name'],
                                       "market_option" : odds['market_option'],
                                       "result_type": result_type,
-                                      "selection_won" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
+                                      "selection_won" : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
+                                      # "selection_won" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
                                       "bet_short_name" : odds['bet_type_short_name'],
                                       "value": None
                                     }
