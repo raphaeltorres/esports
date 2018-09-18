@@ -285,6 +285,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                 'bet_selection_won', bet_selection_won,
                                 'bet_type_name', bet_type.name,
                                 'bet_type_short_name', bet_type.short_name,
+                                'bet_type_id', bet_type.id,
                                 'result_type', bet_type.result_type) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({}) AND competition_odds.status = 'resulting'
@@ -310,7 +311,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     'market_type_short_name' : odd_js['market_type_short_name'],
                     'bet_type_name' : odd_js['bet_type_name'],
                     'bet_type_short_name' : odd_js['bet_type_short_name'],
-                    'bet_selection_won' : odd_js['bet_selection_won']
+                    'bet_selection_won' : odd_js['bet_selection_won'],
+                    'bet_type_id' : odd_js['bet_type_id']
                 }
 
                 odds_data.append(event_odds)
@@ -329,17 +331,20 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         selection = [v for k,v in enumerate(odds['odds'])]
             
                         if odds_search:
-                        
+                            result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
+                            
                             odds_search.update({
                                 'game_market_name' : odds['game_market_name'] if odds['game_market_name'] is not None else odds['market_type_name'],
-                                'selection' : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
                                 'selection_won' : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
                                 'bet_short_name' : odds['bet_type_short_name']
                             })
 
+                            if result_type.lower() == 'proposition':
+                                odds_search.update({'selection' : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection)})
+
                             result_json.append(odds_search)
                         else:
-                            if odds['market_option'] =='match' or (odds['market_option'] =='map' and odds['bet_type_name'].lower() == 'winner') or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
+                            if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] == 1) or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
                                 result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
 
                                 x = {
