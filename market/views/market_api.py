@@ -19,6 +19,8 @@ from ..serializer import *
 from ..serializer_live import *
 from ..serializer_keep import *
 from datetime import datetime, timedelta
+from django.db import connection
+from esports.utils import *
 
 class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -73,7 +75,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketStraightSerializer
-    queryset = Event.objects.filter(status=True).order_by('id')
+    queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
     filter_class = MarketStraightFilter
 
     def retrieve(self, request, pk=None):
@@ -99,17 +101,14 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
         if end_date < start_date:
             raise ParseError('Invalid date range.')
-
+    
     def list(self, request):
         competition_id = request.query_params.get('competition_id', False)
         game_type_id = request.query_params.get('game_type_id', False)
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
 
-        queryset = Event.objects.extra(
-                        select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}
-                    ).filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
-
+        queryset = self.queryset
         if start_date and end_date:
             self.datevalidation(start_date, end_date)
 
@@ -124,8 +123,168 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         if game_type_id:
             queryset = queryset.filter(competition__game_type=game_type_id)
 
-        serializer = MarketStraightSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        market_straight = []
+
+        if ids:
+            event = connection.cursor()
+            odd = connection.cursor()
+
+            sql = """SELECT *,
+                        ev.id,
+                        cp.id as competition_id,
+                        cp.name as competition_name,
+                        cp.competition_logo,
+                        gt.id as game_type_id,
+                        gt.game_logo as game_logo,
+                        gt.name AS game_type_name,
+                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
+                     FROM event AS ev 
+                     LEFT JOIN competition as cp ON cp.id = ev.competition_id
+                     LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
+                     WHERE ev.id IN ({})
+                     ORDER BY cp.name, ev.event_date ASC""" .format(ids)
+      
+            event.execute(sql)
+            event_desc = event.description
+
+            odds_sql = """SELECT event_id,
+                            JSON_OBJECT(
+                                'event_id', event_id,
+                                'odds_id',competition_odds.id,
+                                'odds',odds,
+                                'market_option', market_option,
+                                'game_market_name', game_market_name,
+                                'market_type_name', market_type_name,
+                                'market_type_short_name' , market_type_short_name,
+                                'lock_bets', lock_bets,
+                                'handicap',competition_odds.handicap,
+                                'handicap_from', competition_odds.handicap_from,
+                                'handicap_to', competition_odds.handicap_to,
+                                'base_spread', bet_type.base_spread,
+                                'status',competition_odds.status,
+                                'order_number',order_number,
+                                'interval', competition_odds.interval,
+                                'bet_type', competition_odds.bet_type_id,
+                                'bet_type_name', bet_type.name ,
+                                'bet_short_name' , bet_type.short_name ,
+                                'total_bets_home', total_bets_home,
+                                'total_bets_away', total_bets_away,
+                                'total_bets_draw', total_bets_draw ) as odds_json 
+                            FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                            WHERE event_id in ({})
+                            ORDER BY event_id ASC""".format(ids)
+            
+            odd.execute(odds_sql)
+            odd_desc = odd.description
+
+            odds_data = []
+
+            for rw in odd.fetchall():
+                h = ['home', 'odd', 'over', 'yes']
+                a = ['away', 'even', 'under', 'no']
+                d = ['draw']
+                
+                odds_raw = dict(zip([col[0] for col in odd_desc], rw))
+                odd_js = json.loads(odds_raw.get('odds_json'))
+
+                handicap = False
+                if odd_js['interval'] !='NA' and (odd_js['handicap_from'] != 0 and odd_js['handicap_to'] != 0):
+                    handicap_from = odd_js['handicap_from']
+                    handicap_to = odd_js['handicap_to']
+                try:
+                    hf = float(handicap_from)
+                    ht = float(handicap_to)
+                    interval = float(odd_js['interval'])
+
+                    handcap = list(frange(hf, ht, interval))
+                    if handcap[-1] < ht:
+                        handcap.append(ht)
+                    handicap = [x for x in handcap if not x.is_integer()]
+                except:
+                    pass
+
+                selection_odds = odd_js['odds']
+                selection = [v for k,v in enumerate(selection_odds)]
+
+                event_odds = {
+                    'event_id' : odds_raw.get('event_id'),
+                    'odds_id' : odd_js['odds_id'],
+                    'market_option' : odd_js['market_option'],
+                    'game_market_name' : odd_js['game_market_name'] if odd_js['game_market_name'] else odd_js['market_type_name'],
+                    'market_name' : odd_js['market_type_name'],
+                    'lock_bets': odd_js['lock_bets'],
+                    'handicap' : False if not handicap else handicap,
+                    'status' : odd_js['status'],
+                    'market_type_name' : odd_js['market_type_name'],
+                    'market_type_short_name' : odd_js['market_type_short_name'],
+                    'handicap_from' : odd_js['handicap_from'],
+                    'handicap_to' : odd_js['handicap_to'],
+                    'handicap_value' : odd_js['handicap'],
+                    'interval' : odd_js['interval'],
+                    'base_spread' : odd_js['base_spread'],
+                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'] != 'ou' else sorted(selection)
+                }
+
+                for selection_type_name in selection:
+                    if selection_type_name in h:
+                        total_bets = odd_js['total_bets_home']
+                       
+                    if selection_type_name in a:
+                        total_bets = odd_js['total_bets_away']
+
+                    if selection_type_name in d:
+                        total_bets_draw = odd_js['total_bets_draw']
+
+                    try:
+                        if selection_type_name in selection_odds:
+                            event_odds.update({
+                            selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
+                            'total_bets_{}'.format(selection_type_name):millify(sum(total_bets)),
+                            'number_bets_{}'.format(selection_type_name): len(total_bets)
+                            })
+                    except:
+                        event_odds.update({
+                        'total_bets_draw' : millify(sum(total_bets_draw)),
+                        'total_bets_draw' : len(total_bets_draw)
+                    })
+
+                    if selection_type_name == 'home':
+                        event_odds.update({
+                            'total_bets_draw': 0,
+                            'number_bets_draw': 0
+                    })
+
+                odds_data.append(event_odds)
+
+            for row in event.fetchall():
+                raw = dict(zip([col[0] for col in event_desc], row))
+                event_odds = [rw for rw in odds_data if rw.get('event_id') == raw.get('id')]
+
+                event_data = {
+                        'event_id' : raw['id'],
+                        'event_name' : raw['name'],
+                        'event_date' : raw['event_date'],
+                        'scoreline' : raw['scoreline'],
+                        'competition_id' : raw['competition_id'],
+                        'competition' : raw['competition_name'],
+                        'game_type_id' : raw['game_type_id'],
+                        'game_type_name' : raw['game_type_name'],
+                        'market_profile' : None,
+                        'market_profile_id' : None,
+                        'participant_home' : raw['participant_home'],
+                        'participant_away' : raw['participant_away'],
+                        'live_stream' : raw['live_stream'],
+                        'num_markets' : raw['num_markets'],
+                        'odds' : event_odds
+                }
+
+                market_straight.append(event_data)
+
+        # serializer = MarketStraightSerializer(queryset, many=True)
+        return Response(market_straight, status=status.HTTP_200_OK)
 
 class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
