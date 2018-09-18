@@ -339,7 +339,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
                             result_json.append(odds_search)
                         else:
-                            if odds['market_option'] =='match' or (odds['market_option'] =='map' and odds['bet_type_name'] == 'winner') or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
+                            if odds['market_option'] =='match' or (odds['market_option'] =='map' and odds['bet_type_name'].lower() == 'winner') or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
                                 result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
 
                                 x = {
@@ -348,7 +348,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                       "market_option" : odds['market_option'],
                                       "result_type": result_type,
                                       "selection_won" : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
-                                      # "selection_won" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
+                                      "selection" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
                                       "bet_short_name" : odds['bet_type_short_name'],
                                       "value": None
                                     }
@@ -362,7 +362,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                          "event_id": raw['event_id'],
                          "result_process_id" : raw['result_process_id'],
                          "event_name": raw['name'],
-                         "event_date": raw['event_date'],
+                         "event_date": raw['event_date'].isoformat() + 'Z',
                          "game_type_name": raw['game_type_name'],
                          "competition_name": raw['competition_name'],
                          "result_status": result_status,
