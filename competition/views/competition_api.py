@@ -15,7 +15,7 @@ from django.http import Http404
 from competition.models import *
 from ..serializer import *
 from ..filters import *
-from django.db.models import Q
+from django.db.models import Q, F
 from datetime import timedelta
 from django.db import connection
 
@@ -94,12 +94,36 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
             self.datevalidation(start_date, end_date)
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-            # events = [row.id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.event_ph_date.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
-            # queryset = queryset.filter(id__in=events)
             queryset = queryset.filter(event_date__range=[start_date, end_date])
 
-        serializer = EventSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        # serializer = EventSerializer(queryset, many=True)
+
+        serializer = queryset.values(
+                             "id",
+                             "name",
+                             "description",
+                             "live_stream",
+                             "in_play",
+                             "in_play_trigger",
+                             "auto_pause",
+                             "event_date",
+                             "event_closed_date",
+                             "ground_type",
+                             "order_number",
+                             "status",
+                             "scoreline",
+                             "max_bet",
+                             "max_payout",
+                             game_type_id=models.F('competition__game_type__id'),
+                             game_type_name=models.F('competition__game_type__name'),
+                             competition_id=models.F('competition__id'),
+                             competition_name=models.F('competition__name'),
+                             home_participant_id=models.F('home_participant__id'),
+                             home_participant_name=models.F('home_participant__name'),
+                             away_participant_id=models.F('away_participant__id'),
+                             away_participant_name=models.F('away_participant__name'))
+
+        return Response(serializer, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
