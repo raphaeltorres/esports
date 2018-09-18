@@ -170,7 +170,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'handicap',competition_odds.handicap,
                                 'handicap_from', competition_odds.handicap_from,
                                 'handicap_to', competition_odds.handicap_to,
-                                'base_spread', bet_type.base_spread,
+                                'base_spread', competition_odds.base_spread,
                                 'status',competition_odds.status,
                                 'order_number',order_number,
                                 'interval', competition_odds.interval,
