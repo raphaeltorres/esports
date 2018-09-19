@@ -139,8 +139,8 @@ DATABASES = {
     },
     'cassandra': {
         'ENGINE': 'django_cassandra_engine',
-        'NAME': SECRETS['cassandra']['name'],
-        'TEST_NAME': SECRETS['cassandra']['test_name'],
+        'NAME': 'esports',
+        'TEST_NAME': 'esports',
         'HOST': SECRETS['cassandra']['host'],
         'OPTIONS': {
             'replication': {
