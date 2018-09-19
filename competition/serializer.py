@@ -1189,7 +1189,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								"odds_id": row.id,
 								"game_market_name": row.game_market_name,
 								"market_option" : row.market_option,
-								'result_type' : odds_result_search['result_type'],
+								# 'result_type' : odds_result_search['result_type'],
 								'value' : odds_result_search['value']
 							})
 
@@ -1250,7 +1250,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											"odds_id": markets.id,
 											"game_market_name": markets.game_market_name,
 											"market_option" : markets.market_option,
-											'result_type' : result_type,
+											# 'result_type' : result_type,
 											'value' : value
 										})
 
