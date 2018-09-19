@@ -74,6 +74,9 @@ class BetsSerializer(serializers.BaseSerializer):
 		return instance
 		
 	def to_representation(self, obj):
+		date_created = "{}Z".format(obj['date_created']) if obj['date_created'] else obj['date_created']
+		settlement_date_created = "{}Z".format(obj['settlement_date_created']) if obj['settlement_date_created'] else obj['settlement_date_created']
+
 		return {
 			'id' : obj['id'],
 			'bet_selection_type' : obj['bet_selection_type'],
@@ -103,8 +106,8 @@ class BetsSerializer(serializers.BaseSerializer):
 			'event_id' : obj['event_id'],
 			'member_status' : obj['member_status'],
 			'status' : obj['status'],
-			'settlement_date_created' : str(obj['settlement_date_created']),
-			'date_created' : obj['date_created']
+			'settlement_date_created' : settlement_date_created,
+			'date_created' : date_created
 		}
 
 min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
