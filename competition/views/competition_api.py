@@ -200,7 +200,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ListResultProcessingSerializer
-    queryset = Event.objects.all().order_by('id')
+    queryset = Event.objects.filter(odds_event__status='resulting').order_by('id').distinct()
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
