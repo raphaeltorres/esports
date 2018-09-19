@@ -689,7 +689,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 result = 'N/A'
                 
                 if bet.result:
-                    result = bet.winnings if bet.result == 'win' else -(bet.bet_amount)
+                    result = round(bet.winnings,2) if bet.result == 'win' else -(bet.bet_amount)
 
                 data.update({
                     'bet_id' : bet.id,
