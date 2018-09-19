@@ -713,10 +713,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 		rp = None
 		try:
 			rp = ResultProcessing.objects.get(event=data_event_id)
-		except:
-			pass
 
-		if rp:
 			game_profile = rp.event.competition.game_profile
 
 			print("UPDATELANG")
@@ -890,7 +887,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 			rp.result_status = 'Resulted'
 			rp.settlement_status = 'Opened'
 			rp.save()
-		else:
+		except:
 			print("CREATELANG")
 			try:
 				event = data.get('event')
@@ -1059,7 +1056,7 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 				rp = ResultProcessing.objects.create(**data)
 			except ValueError:
 				raise serializers.ValidationError({'error_message': 'No event found.', 'result' : row})
-
+		
 		return rp
 
 
