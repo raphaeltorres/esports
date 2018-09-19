@@ -748,7 +748,6 @@ class ResultProcessingSerializer(serializers.ModelSerializer):
 
 						for i, j in enumerate(rp.result):
 							if j.get('odds_id') == odds_id:
-								rp.result[i]['result_type'] = result_type
 								rp.result[i]['game_market_name'] = odds.game_market_name if odds.game_market_name else odds.market_type_name
 								rp.result[i]['market_option'] = odds.market_option
 								rp.result[i]['value'] = value
