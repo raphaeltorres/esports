@@ -344,7 +344,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
                             result_json.append(odds_search)
                         else:
-                            if (odds['market_option'] =='match') or (odds['market_option'] =='map' and (odds['bet_type_short_name'].lower() == 'win' or odds['bet_type_short_name'].lower() == 'spyn' or  odds['bet_type_short_name'].lower() == 'spha')) or (odds['market_option'] =='round' and (odds['bet_type_short_name'].lower() == 'spyn' or  odds['bet_type_short_name'].lower() == 'spha')):
+                            if (odds['market_option'] =='match') or (odds['market_option'] =='map' and (odds['bet_type_id'] == 1 or result_type.lower() == 'proposition')) or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
                                 result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
 
                                 x = {
@@ -363,7 +363,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             
                                 result_json.append(x)
                     elif not results:
-                        if (odds['market_option'] =='match') or (odds['market_option'] =='map' and (odds['bet_type_short_name'].lower() == 'win' or odds['bet_type_short_name'].lower() == 'spyn' or  odds['bet_type_short_name'].lower() == 'spha')) or (odds['market_option'] =='round' and (odds['bet_type_short_name'].lower() == 'spyn' or  odds['bet_type_short_name'].lower() == 'spha')):
+                        if (odds['market_option'] =='match') or (odds['market_option'] =='map' and (odds['bet_type_id'] == 1 or result_type.lower() == 'proposition')) or (odds['market_option'] =='round' and result_type.lower() == 'proposition'):
                             x = {
                                     "odds_id": odds['odds_id'],
                                     "game_market_name": odds['game_market_name'],
