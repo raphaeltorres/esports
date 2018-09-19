@@ -702,6 +702,216 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 	def get_result_dict(self, seq, key):
 		return dict((d[key], dict(d, index=index)) for (index, d) in enumerate(seq))
 
+
+	def update(self, instance, data):
+		data_event_id = data.get('event').id
+		data_result = data.get('result')
+		data_result_status = data.get('result_status')
+		data_settlement_status = data.get('settlement_status')
+		data["event_id"] = data_event_id
+
+		rp = ResultProcessing.objects.get(event=data_event_id)
+		game_profile = rp.event.competition.game_profile
+		rp_event_id = rp.event.id
+		rp_result = rp.result
+		rp_result_status = rp.result_status
+		rp_settlement_status = rp.settlement_status
+
+		rp.event.odds_event.all().update(bet_selection_won=None)
+
+		event_odds = data.get('event').odds_event.filter(status='resulting')
+
+		if data_result:
+			for row in event_odds:
+				odds_search = next((item for item in rp_result if item["odds_id"] == row.id), False)
+				odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
+	
+				if not odds_search and odds_result_search:
+					rp_result.append({
+						"odds_id": row.id,
+						"game_market_name": row.game_market_name,
+						"market_option" : row.market_option,
+						"result_type": odds_result_search['result_type'],
+						"value": odds_result_search['value']
+					})
+					
+					odd_res = self.get_result_dict(rp_result, key='odds_id')
+					odd_res_data = odd_res.get(row.id)
+					odd_idx = odd_res_data.pop('index')
+
+				elif odds_search and odds_result_search:
+					odd_res = self.get_result_dict(rp_result, key='odds_id')
+					odd_res_data = odd_res.get(row.id)
+					odd_idx = odd_res_data.pop('index')
+					
+					rp.result[odd_idx].update({
+						'result_type' : odds_result_search['result_type'],
+						'value' : odds_result_search['value']
+					})
+
+				odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
+
+				if odds_result_search:
+					odds_id = odds_result_search.get('odds_id')
+					market_type_name = odds_result_search.get('market_type_name')
+					game_market_name = odds_result_search.get('game_market_name')
+					result_type = odds_result_search.get('result_type')
+					value = odds_result_search.get('value')
+					winner = ''
+					
+					selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
+					allow_handicap = row.bet_type.allow_handicap
+					handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
+
+					if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
+						if result_type == 'Scoreline':
+							home, away = value.split(':', 1)
+							home = float(home)
+							away = float(away)
+
+							if ('even' or 'odd') in selection:
+								if (home+away) % 2 == 0:
+									winner = 'even'
+								else:
+									winner = 'odd'
+							else:
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
+
+						row.bet_selection_won = winner
+						row.save()
+
+						map_market_name = row.game_market_name
+						map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+						map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner')
+						map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
+
+						for markets in map_markets:
+							home_score = home
+							away_score = away
+
+							market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
+
+							if market_search:
+
+								market_res = self.get_result_dict(rp_result, key='odds_id')
+								market_res_data = odd_res.get(markets.id)
+								market_idx = market_res_data.pop('index')
+
+								rp.result[market_idx].update({
+									'result_type' : result_type,
+									'value' : value
+								})
+
+							map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
+							map_allow_handicap = markets.bet_type.allow_handicap
+							map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
+							map_winnner = ''
+							
+							if ('even' or 'odd') in map_selection:
+								if (home+away) % 2 == 0:
+									map_winnner = 'even'
+								else:
+									map_winnner = 'odd'
+								markets.bet_selection_won = map_winnner
+								markets.save()
+
+							if map_allow_handicap and map_handicap_value:
+								if 'over' in map_selection:
+									if (home+away) > map_handicap_value:
+										map_winnner = map_selection[0]
+									elif (home+away) < map_handicap_value:
+										map_winnner = map_selection[1]
+									markets.bet_selection_won = map_winnner
+									markets.save()
+
+								elif 'home' in map_selection:
+									if map_handicap_value < 0:
+										home_score = home_score + (map_handicap_value)
+									elif map_handicap_value > 0:
+										away_score = away_score + (map_handicap_value)
+
+									if home_score > away_score:
+										map_winnner = map_selection[0]
+									elif home_score < away_score:
+										map_winnner = map_selection[1]
+									elif home_score == away_score:
+										map_winnner = "draw"
+									# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
+									markets.bet_selection_won = map_winnner
+									markets.save()
+
+					if result_type == 'Scoreline':
+						home, away = value.split(':', 1)
+						home = float(home)
+						away = float(away)
+
+						if allow_handicap and handicap_value:
+							if 'over' in selection:
+								print("over under flow")
+								if (home+away) > handicap_value:
+									winner = selection[0]
+								elif (home+away) < handicap_value:
+									winner = selection[1]
+
+							elif 'home' in selection:
+								home_score = home
+								away_score = away
+								
+								if handicap_value < 0:
+									home_score = home_score + (handicap_value)
+								elif handicap_value > 0:
+									away_score = away_score + (-handicap_value)
+								
+								#home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
+								#away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
+								
+								if home_score > away_score:
+									winner = selection[0]
+								elif home_score < away_score:
+									winner = selection[1]
+								else:
+									winner = "draw"
+						else:
+							if ('even' or 'odd') in selection:
+								if (home+away) % 2 == 0:
+									winner = 'even'
+								else:
+									winner = 'odd'
+							else:
+								if home > away:
+									winner = selection[0]
+								elif home < away:
+									winner = selection[1]
+								else:
+									winner = "draw"
+
+					elif result_type == 'Proposition':
+						winner = value
+
+					row.bet_selection_won = winner
+					row.save()
+
+		# Check if all market has values. If all markets has result, then settlement_status can be changed to process
+		for row in data.get('result'):
+			if not row.get('value'):
+				can_settle = False
+				break
+
+		if data_settlement_status == 'Processed' and can_settle == False:
+			raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
+
+		rp.result_status = 'Resulted'
+		rp.settlement_status = 'Opened'
+		rp.save()
+
+		return rp
+
+
 	def create(self, data):
 		data_event_id = data.get('event').id
 		data_result = data.get('result')
@@ -710,386 +920,17 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		data["event_id"] = data_event_id
 
 		rp = None
+
 		try:
-			rp = ResultProcessing.objects.get(event=data_event_id)
 			print("UPDATELANG")
-			game_profile = rp.event.competition.game_profile
-			rp_event_id = rp.event.id
-			rp_result = rp.result
-			rp_result_status = rp.result_status
-			rp_settlement_status = rp.settlement_status
-
-			rp.event.odds_event.all().update(bet_selection_won=None)
-
-			event_odds = data.get('event').odds_event.filter(status='resulting')
-
-			if data_result:
-				for row in event_odds:
-					odds_search = next((item for item in rp_result if item["odds_id"] == row.id), False)
-					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
-		
-					if not odds_search and odds_result_search:
-						rp_result.append({
-							"odds_id": row.id,
-							"game_market_name": row.game_market_name,
-							"market_option" : row.market_option,
-							"result_type": odds_result_search['result_type'],
-							"value": odds_result_search['value']
-						})
-						
-						odd_res = self.get_result_dict(rp_result, key='odds_id')
-						odd_res_data = odd_res.get(row.id)
-						odd_idx = odd_res_data.pop('index')
-
-					elif odds_search and odds_result_search:
-						odd_res = self.get_result_dict(rp_result, key='odds_id')
-						odd_res_data = odd_res.get(row.id)
-						odd_idx = odd_res_data.pop('index')
-						
-						rp.result[odd_idx].update({
-							'result_type' : odds_result_search['result_type'],
-							'value' : odds_result_search['value']
-						})
-
-					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
-
-					if odds_result_search:
-						odds_id = odds_result_search.get('odds_id')
-						market_type_name = odds_result_search.get('market_type_name')
-						game_market_name = odds_result_search.get('game_market_name')
-						result_type = odds_result_search.get('result_type')
-						value = odds_result_search.get('value')
-						winner = ''
-						
-						selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
-						allow_handicap = row.bet_type.allow_handicap
-						handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
-
-						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
-							if result_type == 'Scoreline':
-								home, away = value.split(':', 1)
-								home = float(home)
-								away = float(away)
-
-								if ('even' or 'odd') in selection:
-									if (home+away) % 2 == 0:
-										winner = 'even'
-									else:
-										winner = 'odd'
-								else:
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
-
-							row.bet_selection_won = winner
-							row.save()
-
-							map_market_name = row.game_market_name
-							map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
-							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner')
-							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
-
-							for markets in map_markets:
-								home_score = home
-								away_score = away
-
-								market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
-
-								if market_search:
-
-									market_res = self.get_result_dict(rp_result, key='odds_id')
-									market_res_data = odd_res.get(markets.id)
-									market_idx = market_res_data.pop('index')
-
-									rp.result[market_idx].update({
-										'result_type' : result_type,
-										'value' : value
-									})
-
-								map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
-								map_allow_handicap = markets.bet_type.allow_handicap
-								map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
-								map_winnner = ''
-								
-								if ('even' or 'odd') in map_selection:
-									if (home+away) % 2 == 0:
-										map_winnner = 'even'
-									else:
-										map_winnner = 'odd'
-									markets.bet_selection_won = map_winnner
-									markets.save()
-
-								if map_allow_handicap and map_handicap_value:
-									if 'over' in map_selection:
-										if (home+away) > map_handicap_value:
-											map_winnner = map_selection[0]
-										elif (home+away) < map_handicap_value:
-											map_winnner = map_selection[1]
-										markets.bet_selection_won = map_winnner
-										markets.save()
-
-									elif 'home' in map_selection:
-										if map_handicap_value < 0:
-											home_score = home_score + (map_handicap_value)
-										elif map_handicap_value > 0:
-											away_score = away_score + (map_handicap_value)
-
-										if home_score > away_score:
-											map_winnner = map_selection[0]
-										elif home_score < away_score:
-											map_winnner = map_selection[1]
-										elif home_score == away_score:
-											map_winnner = "draw"
-										# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
-										markets.bet_selection_won = map_winnner
-										markets.save()
-
-						if result_type == 'Scoreline':
-							home, away = value.split(':', 1)
-							home = float(home)
-							away = float(away)
-
-							if allow_handicap and handicap_value:
-								if 'over' in selection:
-									print("over under flow")
-									if (home+away) > handicap_value:
-										winner = selection[0]
-									elif (home+away) < handicap_value:
-										winner = selection[1]
-
-								elif 'home' in selection:
-									home_score = home
-									away_score = away
-									
-									if handicap_value < 0:
-										home_score = home_score + (handicap_value)
-									elif handicap_value > 0:
-										away_score = away_score + (-handicap_value)
-									
-									#home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
-									#away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
-									
-									if home_score > away_score:
-										winner = selection[0]
-									elif home_score < away_score:
-										winner = selection[1]
-									else:
-										winner = "draw"
-							else:
-								if ('even' or 'odd') in selection:
-									if (home+away) % 2 == 0:
-										winner = 'even'
-									else:
-										winner = 'odd'
-								else:
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
-
-						elif result_type == 'Proposition':
-							winner = value
-
-						row.bet_selection_won = winner
-						row.save()
-
-			# Check if all market has values. If all markets has result, then settlement_status can be changed to process
-			for row in data.get('result'):
-				if not row.get('value'):
-					can_settle = False
-					break
-
-			if data_settlement_status == 'Processed' and can_settle == False:
-				raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
-
-			rp.result_status = 'Resulted'
-			rp.settlement_status = 'Opened'
-			rp.save()
-
+			rp = ResultProcessing.objects.get(event=data_event_id)
+			self.update(rp, data)
 		except ObjectDoesNotExist:
 			print("CREATELANG")
 			try:
-				event = data.get('event')
-				odds = Odds.objects.filter(event=event.id, status='resulting')
-				can_settle = True
-				
-				for row in odds:
-					odds_id = row.id
-					status = row.status
-					market_type_name = row.market_type_name
-					game_market_name = row.game_market_name
-					allow_handicap = row.bet_type.allow_handicap
-					handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
-
-					result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-
-					if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
-						result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
-						data.get('result').append({
-							"odds_id": odds_id,
-							"game_market_name": game_market_name,
-							"market_option" : row.market_option,
-							"result_type": result_type,
-							"value": ""
-						})
-						can_settle = False
-					else:
-						for i, j in enumerate(data_result):
-							if j.get('odds_id') == odds_id:
-								value = j.get('value')
-								selection = j.get('selection')
-								winner = ''
-								
-								selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
-
-								if row.market_option == 'match' or (row.market_option == 'map' and j.get('result_type') == 'Proposition') or (row.market_option == 'round' and j.get('result_type') == 'Proposition'):
-									if j.get('result_type') == 'S' or j.get('result_type') == 'Scoreline':
-										result_type = 'Scoreline'
-										home, away = value.split(':', 1)
-										home = float(home)
-										away = float(away)
-
-										if allow_handicap and handicap_value:
-											if 'over' in selection:
-												print("over under flow")
-												if (home+away) > handicap_value:
-													winner = selection[0]
-												elif (home+away) < handicap_value:
-													winner = selection[1]
-
-											elif 'home' in selection:
-												print("Asian Handicap Flow")
-												home_score = home
-												away_score = away
-									
-												if handicap_value < 0:
-													home_score = home_score + (handicap_value)
-												elif handicap_value > 0:
-													away_score = away_score + (-handicap_value)
-
-												#home = home + (handicap_value) if handicap_value < 0 else home + abs(handicap_value)
-												#away = away + (abs(handicap_value)) if handicap_value < 0 else away + (-handicap_value)
-
-												if home_score > away_score:
-													winner = selection[0]
-												elif home_score < away_score:
-													winner = selection[1]
-												else:
-													winner = "draw"
-										else:
-											if ('even' or 'odd') in selection:
-												if (home+away) % 2 == 0:
-													winner = 'even'
-												else:
-													winner = 'odd'
-											else:
-												if home > away:
-													winner = selection[0]
-												elif home < away:
-													winner = selection[1]
-												else:
-													winner = "draw"
-									elif j.get('result_type') == 'P' or j.get('result_type') == 'Proposition':
-										result_type = 'Proposition'
-										winner = value
-
-								if row.market_option == 'map' and row.bet_type.name.lower() == 'winner':
-									selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
-									map_market_name = row.game_market_name
-									# maps, number, map_name = map_market_name.split(" ")
-
-									# map_number = '{} {}'.format(maps, number)
-									map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
-									map_markets = event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
-									map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
-
-									if j.get('result_type') == 'Scoreline':
-										home, away = value.split(':', 1)
-										home = float(home)
-										away = float(away)
-
-										if home > away:
-											winner = selection[0]
-										elif home < away:
-											winner = selection[1]
-										else:
-											winner = "draw"
-
-										row.bet_selection_won = winner
-										row.save()
-										
-										for markets in map_markets:
-											home_score = home
-											away_score = away
-
-											map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
-											map_allow_handicap = markets.bet_type.allow_handicap
-											map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
-											map_winnner = ''
-
-											if ('even' or 'odd') in map_selection:
-												if (home+away) % 2 == 0:
-													map_winnner = 'even'
-												else:
-													map_winnner = 'odd'
-												markets.bet_selection_won = map_winnner
-												markets.save()
-
-											if map_allow_handicap and map_handicap_value:
-												print("over under flow")
-												if 'over' in map_selection:
-													if (home+away) > map_handicap_value:
-														map_winnner = map_selection[0]
-													elif (home+away) < map_handicap_value:
-														map_winnner = map_selection[1]
-													markets.bet_selection_won = map_winnner
-													markets.save()
-												elif 'home' in map_selection:
-													print("Asian Handicap Flow")
-													
-													if map_handicap_value < 0:
-														home_score = home_score + (map_handicap_value)
-													elif map_handicap_value > 0:
-														away_score = away_score + (-map_handicap_value)
-													#home = home + (map_handicap_value) if map_handicap_value < 0 else home + abs(map_handicap_value)
-													#away = away + (abs(map_handicap_value)) if map_handicap_value < 0 else away + (-map_handicap_value)
-										
-													if home_score > away_score:
-														map_winnner = map_selection[0]
-													elif home_score < away_score:
-														map_winnner = map_selection[1]
-													else:
-														map_winnner = "draw"
-												markets.bet_selection_won = map_winnner
-												markets.save()
-											
-								row.bet_selection_won = winner
-								row.save()
-
-								data_result[i]['game_market_name'] = game_market_name
-								data_result[i]['market_option'] = row.market_option
-								data_result[i]['result_type'] = result_type
-								data_result[i]['value'] = value
-				
-				for i, j in enumerate(data.get('result')):
-					if j.get('result_type') == 'Proposition':
-						data.get('result')[i].update({"selection" : [row.bet_selection_type_details.name.lower() for row in row.bet_type.bet_selection_type.filter(selected=True)]})
-
-				for row in data.get('result'):
-					if not row.get('value'):
-						can_settle = False
-						break
-
-				if data_settlement_status == 'Processed' and can_settle == False:
-					raise serializers.ValidationError({'error_message': 'Cannot process settlement_status. Some markets does not have result yet.'})
-
 				data['result_status'] = 'Resulted'
 				rp = ResultProcessing.objects.create(**data)
+				self.update(rp, data)
 			except ValueError:
 				raise serializers.ValidationError({'error_message': 'No event found.', 'result' : row})
 
