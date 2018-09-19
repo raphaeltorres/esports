@@ -326,7 +326,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                 result_json = []
 
                 for odds in event_odds:
-                    result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
+                    result_type = 'Scoreline' if odds['result_type'] == 'S' else 'Proposition'
 
                     if results:
                         odds_search = next((item for item in json.loads(results) if item["odds_id"] == odds['odds_id']), False)
@@ -344,7 +344,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
                             result_json.append(odds_search)
                         else:
-                            if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or result_type.lower() == 'proposition':
+                            if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or odds['result_type'] == 'P':
                                 result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
 
                                 x = {
@@ -363,7 +363,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             
                                 result_json.append(x)
                     elif not results:
-                        if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or result_type.lower() == 'proposition':
+                        if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or odds['result_type'] == 'P':
                             x = {
                                     "odds_id": odds['odds_id'],
                                     "game_market_name": odds['game_market_name'],
