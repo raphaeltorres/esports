@@ -1151,7 +1151,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 				data['result_status'] = 'Resulted'
 				rp = ResultProcessing.objects.create(**data)
-				
+
 				game_profile = rp.event.competition.game_profile
 				rp_event_id = rp.event.id
 				rp_result = rp.result
@@ -1186,6 +1186,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							odd_idx = odd_res_data.pop('index')
 							
 							rp.result[odd_idx].update({
+								"odds_id": row.id,
+								"game_market_name": row.game_market_name,
+								"market_option" : row.market_option,
 								'result_type' : odds_result_search['result_type'],
 								'value' : odds_result_search['value']
 							})
@@ -1244,6 +1247,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										market_idx = market_res_data.pop('index')
 
 										rp.result[market_idx].update({
+											"odds_id": markets.id,
+											"game_market_name": markets.game_market_name,
+											"market_option" : markets.market_option,
 											'result_type' : result_type,
 											'value' : value
 										})
