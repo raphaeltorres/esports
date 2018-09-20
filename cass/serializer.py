@@ -464,7 +464,8 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'bet_selection' : row['bet_selection_type'],
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
-				'odds' :  round(row['odds'],2)
+				'odds' :  round(row['odds'],2),
+				'status' : row['status']
 			})
     		counter = counter + 1
 

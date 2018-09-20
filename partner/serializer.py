@@ -382,12 +382,8 @@ class BetOddsSerializer(serializers.ModelSerializer):
 		d = ['draw']
 		
 		for rw in obj.odds:
-			if rw in h:
-				total_bets = obj.total_bets_home
-			if rw in a:
-				total_bets = obj.total_bets_away
-			if rw in d: 
-				total_bets = obj.total_bets_draw
+			bets = BetPlacement.filter(odds_id=obj.id, status="confirmed").allow_filtering()
+			total_bets = list(bets.filter(bet_selection_type=rw).values_list('bet_amount', flat=True).allow_filtering())
 
 			odds_data.update({
 				rw : obj.odds[rw],

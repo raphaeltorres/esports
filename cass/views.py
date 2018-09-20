@@ -127,7 +127,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
 class CancelledBetsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    queryset = BetPlacement.objects.filter(status="confirmed")
+    queryset = BetPlacement.objects.all()
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -150,8 +150,18 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         end_date = request.query_params.get('date_to', False)
         wager_no = request.query_params.get('wager_no', False)
         event_id = request.query_params.get('event_id', False)
+        qstatus = request.query_params.get('status')
 
-        queryset = BetPlacement.objects.filter(status="confirmed")
+        bet_status = ["confirmed"]
+
+        if qstatus:
+            if qstatus == 'all':
+                bet_status.append('cancelled')
+
+            if qstatus == 'cancelled':
+                bet_status = ['cancelled']
+
+        queryset = BetPlacement.objects.all()
 
         if partner_id:
             queryset = queryset.filter(partner_id=partner_id).allow_filtering()
@@ -176,7 +186,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             # queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
-        data = [dict(row) for row in queryset]
+        data = [dict(row) for row in queryset if row.status in bet_status]
         serializer = CancelBetsSerializer(data)
         datetime_from_uuid1(uuid_from_time(time.time()+28800)).strftime('%Y%m%d%H%M%S')
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -6,12 +6,33 @@ from transaction.models import *
 from partner.models import PartnerAccount
 from competition.models import Odds
 from cassandra.util import datetime_from_uuid1, uuid_from_time
+from django_currentuser.db.models import CurrentUserField
+import json
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
     ('settled','settled')
 )
+
+class CassAuditLogs(Model):
+	__table_name__ = 'audit_logs'
+
+	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	activity = columns.Text(required=True, max_length=200)
+	activity_type = columns.Text(required=False, max_length=50)
+	activity_data = columns.Text(required=False)
+	user = columns.Text(required=False)
+	date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+
+	def esport_audit_logs(name, action, activity, activity_type, activity_data):
+		audit = CassAuditLogs()
+		audit.activity = '{} {} {}'.format(action, activity, name)
+		audit.activity_type = activity_type
+		audit.activity_data = json.dumps(activity_data)
+		audit.save()
+
+		return audit
 
 class BetPlacement(Model):
 	__table_name__ = 'bets'
