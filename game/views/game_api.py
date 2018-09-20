@@ -46,9 +46,21 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = GameProfileSerializer
     filter_class = GameProfileFilter
-    filter_fields = ('game_type_id')
+    filter_fields = ('game_type_id', 'status')
     queryset = GameProfile.objects.all().order_by('id')
 
+    # def list(self, request):
+    #     game_type_id = request.query_params.get('game_type_id')
+    #     qstatus = request.query_params.get('status')
+
+    #     if game_type_id:
+    #         self.queryset = self.queryset.filter(game_type=game_type_id)
+
+    #     if qstatus:
+    #         self.queryset = self.queryset.filter(status=qstatus)
+
+    #     serializer = GameProfileSerializer(self.queryset, many=True)
+    #     return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GameSettingUpdate(APIView):
     permission_classes = [IsAuthenticated, IsAdminUser,]
