@@ -139,7 +139,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
             sql = """SELECT *,
                         ev.id,
-                        ev.event_name as event_name,
+                        ev.name as event_name,
                         cp.id as competition_id,
                         cp.name as competition_name,
                         cp.competition_logo,
