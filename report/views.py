@@ -61,7 +61,11 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 			end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 			# queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
-			queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+
+			if 'wager-report-transaction' in request.build_absolute_uri():
+				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+			else:
+				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
 		if partner_id:
 			queryset = queryset.filter(partner_id=partner_id).allow_filtering()
