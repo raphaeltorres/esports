@@ -21,6 +21,7 @@ from ..serializer_keep import *
 from datetime import datetime, timedelta
 from django.db import connection
 from esports.utils import *
+from cass.models import BetPlacement
 
 class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -237,23 +238,19 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                 }
 
                 for selection_type_name in selection:
-                    if selection_type_name in h:
-                        total_bets = odd_js['total_bets_home']
-                       
-                    if selection_type_name in a:
-                        total_bets = odd_js['total_bets_away']
-
-                    if selection_type_name in d:
-                        total_bets_draw = odd_js['total_bets_draw']
+                    bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").allow_filtering()
 
                     try:
                         if selection_type_name in selection_odds:
+                            total_bets = list(bets.filter(bet_selection_type=selection_type_name).values_list('bet_amount', flat=True).allow_filtering())
+                            
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                             'total_bets_{}'.format(selection_type_name):millify(sum(total_bets)),
                             'number_bets_{}'.format(selection_type_name): len(total_bets)
                             })
                     except:
+                        total_bets_draw = list(bets.filter(bet_selection_type="draw").values_list('bet_amount', flat=True).allow_filtering())
                         event_odds.update({
                         'total_bets_draw' : millify(sum(total_bets_draw)),
                         'total_bets_draw' : len(total_bets_draw)
