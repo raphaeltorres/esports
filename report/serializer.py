@@ -104,7 +104,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			if from_date and to_date:
 				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 				end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-				account_bets = account_bets.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+				account_bets = account_bets.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
 
 			if status:
 				if status =='all':
@@ -152,10 +152,13 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					stakel = exchange_amount
 					winlossf = None
 					winlossl = None
+
+				settlement_date = "{}Z".format(bets.settlement_date_created.isoformat()) if bets.settlement_date_created else bets.settlement_date_created
 				
 				bets_details.append({
 					'bet_id': str(bets.id),
 					'bet_datetime': str(bets.date_created.isoformat() + 'Z'),
+					'settlement_date': settlement_date,
 					'game_type_name': game_type_name,
 					'event_id': event_id,
 					'event_name': event_name,
