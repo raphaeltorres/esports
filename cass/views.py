@@ -154,13 +154,6 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
 
         bet_status = ["confirmed"]
 
-        if qstatus:
-            if qstatus == 'all':
-                bet_status.append('cancelled')
-
-            if qstatus == 'cancelled':
-                bet_status = ['cancelled']
-
         queryset = BetPlacement.objects.all()
 
         if partner_id:
@@ -186,7 +179,18 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             # queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
-        data = [dict(row) for row in queryset if row.status in bet_status]
+        if qstatus:
+            if qstatus == 'all':
+                bet_status.append('cancelled')
+
+            if qstatus == 'cancelled':
+                bet_status = ['cancelled']
+
+            data = [dict(row) for row in queryset if row.status in bet_status]
+        else:
+            queryset = queryset.filter(status__in=bet_status).allow_filtering()
+            data = [dict(row) for row in queryset]
+        
         serializer = CancelBetsSerializer(data)
         datetime_from_uuid1(uuid_from_time(time.time()+28800)).strftime('%Y%m%d%H%M%S')
         return Response(serializer.data, status=status.HTTP_200_OK)
