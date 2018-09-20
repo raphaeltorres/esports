@@ -139,6 +139,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
             sql = """SELECT *,
                         ev.id,
+                        ev.event_name as event_name,
                         cp.id as competition_id,
                         cp.name as competition_name,
                         cp.competition_logo,
@@ -272,7 +273,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
                 event_data = {
                         'event_id' : raw['id'],
-                        'event_name' : raw['name'],
+                        'event_name' : raw['event_name'],
                         'event_date' : raw['event_date'].isoformat() + 'Z',
                         'scoreline' : raw['scoreline'],
                         'competition_id' : raw['competition_id'],
