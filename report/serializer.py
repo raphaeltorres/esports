@@ -107,7 +107,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			account_bets = BetPlacement.filter(partner_account=row.id)
 
 			if eventid:
-				account_bets = account_bets.filter(event_id=eventid)
+				account_bets = account_bets.filter(event_id=eventid).allow_filtering()
 
 			if from_date and to_date:
 				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
