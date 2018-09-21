@@ -633,7 +633,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				field_name = row
 				old_value = changes[row][0]
 				new_value = changes[row][1]
-				CassAuditChanges.data_changes(audit.id, field_name, old_value, new_value)
+				CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
 		instance.save()
 		
