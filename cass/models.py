@@ -50,8 +50,8 @@ class CassAuditChanges(Model):
 		audit_changes = CassAuditChanges(
 			audit_id=audit_id,
 			field_name=field_name,
-			old_value=old_value,
-			new_value=new_value)
+			old_value=str(old_value),
+			new_value=str(new_value))
 		
 		audit_changes.save()
 

@@ -69,7 +69,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
 		validated_data['competition_logo'] = None
 
-		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Competition', 'Competition', validated_data)
+		request = self.context['request']
+		audit = CassAuditLogs.esport_audit_logs(instance.name, 'Update', 'Competition', 'Competition', validated_data, request.user.username)
 
 		if instance.changes():
 			changes = instance.changes()
@@ -77,7 +78,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
 				field_name = row
 				old_value = changes[row][0]
 				new_value = changes[row][1]
-				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+				CassAuditChanges.data_changes(audit.id, field_name, old_value, new_value)
 
 		instance.save()
 		return instance
@@ -220,7 +221,8 @@ class EventSerializer(serializers.ModelSerializer):
 		validated_data['event_date'] = event.event_date.strftime('%Y-%m-%d %H:%M:%S')
 		validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
-		audit = AuditLogs.esport_audit_logs(event.name, 'Create', 'Event', 'Event', validated_data)
+		request = self.context['request']
+		audit = CassAuditLogs.esport_audit_logs(event.name, 'Create', 'Event', 'Event', validated_data, request.user.username)
 
 		return event
 
@@ -253,7 +255,8 @@ class EventSerializer(serializers.ModelSerializer):
 		validated_data['event_date'] = instance.event_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_date', False) else None
 		validated_data['event_closed_date'] = instance.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_closed_date', False) else None
 
-		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Event', 'Event', validated_data)
+		request = self.context['request']
+		audit = CassAuditLogs.esport_audit_logs(instance.name, 'Update', 'Event', 'Event', validated_data, request.user.username)
 
 		if instance.changes():
 			changes = instance.changes()
@@ -261,7 +264,7 @@ class EventSerializer(serializers.ModelSerializer):
 				field_name = row
 				old_value = changes[row][0]
 				new_value = changes[row][1]
-				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+				CassAuditChanges.data_changes(audit.id, field_name, old_value, new_value)
 
 		instance.save()
 		return instance
