@@ -1300,7 +1300,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
-							if result_type == 'Scoreline':
+							if result_type == 'Scoreline' and row.market_option.lower() == 'match':
 								home, away = value.split(':', 1)
 								home = float(home)
 								away = float(away)
