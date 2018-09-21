@@ -158,14 +158,15 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 						if bt.result == 'win':
 							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
-
+							winnings =  floor(bt.winnings*100)/100
+							
 							transaction = Transaction.objects.create(**{
 								'operator_id' : partner_account.partner_account.id,
 								'member' : partner_account,
 								'transaction_type' : 'win',
 								'description' : 'Winnings',
 								'currency' : 'RMB',
-								'amount' : bt.winnings,
+								'amount' : winnings,
 								'reference_no' : bt.id,
 								'odd' : Odds.objects.get(pk=bt.odds_id)
 							})
@@ -175,7 +176,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 								"member": partner_account,
 								"operator_id": partner_account.partner_account.id,
 								"currency": 'RMB',
-								"balance": bt.winnings
+								"balance": winnings
 							})
 
 						bt.status = 'settled'
