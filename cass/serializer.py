@@ -444,7 +444,6 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     	counter = 1
 
     	for row in obj:
-    		winnings = round(floor(row['winnings']*100)/100,2)
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -454,10 +453,10 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'event_name' : row['event_name'],
 				'competition_name' :row['competition_name'],
 				'game_type_name' : row['game_type_name'],
-				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
-				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
-				'earnings-f' : '{} {}'.format(winnings, row['currency']),
-				'earnings-l' : '{} {}'.format(winnings, row['currency']),
+				'stake-f' : '{} {}'.format(round(row['bet_amount'],2), row['currency']),
+				'stake-l' : '{} {}'.format(round(row['bet_amount'],2), row['currency']),
+				'earnings-f' : '{} {}'.format(row['winnings'], row['currency']),
+				'earnings-l' : '{} {}'.format(row['winnings'], row['currency']),
 				'datetime' : str(row['date_created'].isoformat() + 'Z'),
 				'result' : row['result'] if row['result'] else 'pending settlement',
 				'game_market_name' : row['game_market_name'],
