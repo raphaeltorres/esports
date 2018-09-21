@@ -46,7 +46,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		bet_id = request.query_params.get('bet_id')
 		game_type_id = request.query_params.get('game_type_id')
 		wager_no = request.query_params.get('wager_no')
-		event_id = request.query_params.get('event_id', False)
+		event_id = request.query_params.get('event_id')
 		enquiry_status = request.query_params.get('status')
 
 		queryset = BetPlacement.objects.all()
@@ -63,7 +63,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			# queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
 
 			if 'wager-report-transaction' in request.build_absolute_uri():
-				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+				queryset = queryset.filter(date_created__gte=start_date, date_created__gte=end_date).allow_filtering()
 			else:
 				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
