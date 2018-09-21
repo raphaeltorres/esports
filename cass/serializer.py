@@ -444,7 +444,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     	counter = 1
 
     	for row in obj:
-    		winnings = floor(row['winnings']*100)/100
+    		winnings = round(floor(row['winnings']*100)/100,2)
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
