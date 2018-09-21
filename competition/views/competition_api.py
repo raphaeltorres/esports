@@ -336,7 +336,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             odds_search.update({
                                 'game_market_name' : odds['game_market_name'] if odds['game_market_name'] is not None else odds['market_type_name'],
                                 'selection_won' : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
-                                'bet_short_name' : odds['bet_type_short_name']
+                                'bet_short_name' : odds['bet_type_short_name'],
+                                "market_option" : odds['market_option']
                             })
 
                             if result_type.lower() == 'proposition':
