@@ -10,7 +10,7 @@ from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
 from math import floor
-import datetime
+import math, datetime
 from django.db import transaction
 
 BET_OPTION_STATUS = (
