@@ -140,6 +140,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
             sql = """SELECT *,
                         ev.id,
+                        ev.live_stream as ev_live,
                         ev.in_play,
                         ev.name as event_name,
                         cp.id as competition_id,
@@ -283,7 +284,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         'market_profile_id' : None,
                         'participant_home' : raw['participant_home'],
                         'participant_away' : raw['participant_away'],
-                        'live_stream' : raw['live_stream'],
+                        'live_stream' : raw['ev_live'],
                         'num_markets' : raw['num_markets'],
                         'odds' : event_odds
                 }
@@ -719,5 +720,3 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
             return market_straight
             
         return Response(market_straight, status=status.HTTP_200_OK)
-
-
