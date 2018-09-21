@@ -194,7 +194,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				'confirm_wager' : confirm_wager,
 				'cancel_amount' : cancel_amount,
 				'cancel_wager' : cancel_wager,
-				'company_win_loss' : user_win_loss,
+				'company_win_loss' : floor(user_win_loss*100)/100,
 				'bets_details': bets_details
 			}
 
