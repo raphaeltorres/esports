@@ -185,7 +185,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
 			user_win_loss = sum(user_win) + sum(user_loss)
-			company_win_loss.append(19.6001)
+			company_win_loss.append(user_win_loss)
 
 			account = {
 				'id' : row.id,
