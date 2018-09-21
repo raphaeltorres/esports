@@ -43,8 +43,9 @@ class CompetitionSerializer(serializers.ModelSerializer):
 		validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
 		validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
 		validated_data['competition_logo'] = None
-		
-		audit = AuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data)
+
+		request = self.context['request']
+		audit = CassAuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data, request.user.username)
 
 		return competition
 
