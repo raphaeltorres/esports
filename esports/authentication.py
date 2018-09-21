@@ -16,7 +16,7 @@ class EsportsAuthentication(authentication.BaseAuthentication):
         	return None
 
         token_clean = token.replace(" ", "")
-        expiry_date = datetime.datetime.now() + datetime.timedelta(hours=24)
+        expiry_date = datetime.datetime.now() + datetime.datetime.timedelta(hours=24)
 
         try:
             user = User.objects.get(auth_token=token_clean.replace("Token",""))
