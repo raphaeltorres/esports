@@ -76,7 +76,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		if member_code:
 			queryset = queryset.filter(member_code=member_code).allow_filtering()
 
-		if event_id:
+		if event_id and event_id != "":
 			queryset = queryset.filter(event_id=event_id).allow_filtering()
 
 		if enquiry_status:
