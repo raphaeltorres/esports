@@ -3,6 +3,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from .models import *
+from cass.models import *
 from datetime import timedelta
 import json
 
@@ -13,13 +14,20 @@ class AuditLogsSerializer(serializers.BaseSerializer):
         data = []
         counter = 1
         for row in obj:
+            data_changes = CassAuditChanges.objects.filter(audit_id=row['id'])
+    
             data.append({
                 'id' : counter,
                 'activity' : row['activity'],
                 'activity_type' : row['activity_type'],
                 'activity_data' : json.loads(row['activity_data']),
                 'user' : row['user'],
-                'date_created' : str(row['date_created'].isoformat() + 'Z')
+                'date_created' : str(row['date_created'].isoformat() + 'Z'),
+                'data_changes' : [{
+                    'field_name': rw['field_name'],
+                    'old_value' : rw['old_value'],
+                    'new_value' : rw['new_value']
+                } for rw in data_changes]
             })
 
             counter = counter + 1
