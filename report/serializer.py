@@ -208,5 +208,5 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			'cancel_amount' : sum(cancelled_amount),
 			'confirm_wager' : len(confirmed_amount),
 			'cancel_wager' : len(cancelled_amount),
-			'company_win_loss' : sum(company_win_loss)
+			'company_win_loss' : floor(sum(company_win_loss)*100)/100
 		}
