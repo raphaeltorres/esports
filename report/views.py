@@ -65,7 +65,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			if 'wager-report-transaction' in request.build_absolute_uri():
 				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
 			else:
-				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
 
 		if partner_id:
 			queryset = queryset.filter(partner_id=partner_id).allow_filtering()
