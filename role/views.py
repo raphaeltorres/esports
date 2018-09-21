@@ -94,8 +94,8 @@ class AuditLogsViewSet(viewsets.GenericViewSet):
             raise ParseError('Invalid date range.')
 
     def list(self, request):
-        start_date = request.query_params.get('from_date')
-        end_date = request.query_params.get('to_date')
+        start_date = request.query_params.get('date_from')
+        end_date = request.query_params.get('date_to')
 
         audit_log = []
         queryset = CassAuditLogs.objects.all()
