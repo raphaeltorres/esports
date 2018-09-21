@@ -152,9 +152,9 @@ DATABASES = {
                     'retry_connect': True
                 },
             'session': {
-                'default_timeout': 60,
-                'default_fetch_size': 20000
-                }
+                'default_timeout': 300,
+                'default_fetch_size': 50000
+            }
         }
     }
 }
