@@ -129,8 +129,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				game_type_name = bets.game_type_name
 				event_id = bets.event_id
 				event_name = bets.event_name
-				original_amount = round((bets.bet_amount / bets.exchange_rate),2)
-				exchange_amount = round((original_amount * bets.exchange_rate),2)
+				original_amount = floor(round((bets.bet_amount / bets.exchange_rate),2)*100)/100
+				exchange_amount = floor(round((original_amount * bets.exchange_rate),2)*100)/100
 				odds = bets.odds
 
 				if bets.result:
@@ -139,9 +139,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					if bets.result == 'win':
 						stakef = original_amount
 						stakel = exchange_amount
-						winlossf = round((bets.winnings / bets.exchange_rate),2)
+						winlossf = floor(round((bets.winnings / bets.exchange_rate),2)*100)/100
 						winlossl = floor(bets.winnings*100)/100
-						user_win.append(float(winlossl))
+						user_win.append(winlossl)
 						
 					elif settlement == 'loss':
 						stakef = original_amount
