@@ -203,12 +203,12 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				'bets_details': bets_details
 			}
 
-			partner_accounts.append(account)
+			# partner_accounts.append(account)
 
 		return { 
 			'id' : obj.id,
 			'partner_code' : obj.partner_code,
-			'accounts' : partner_accounts,
+			# 'accounts' : partner_accounts,
 			'confirm_amount' : sum(confirmed_amount),
 			'cancel_amount' : sum(cancelled_amount),
 			'confirm_wager' : len(confirmed_amount),
