@@ -17,7 +17,7 @@ class AuditLogsSerializer(serializers.BaseSerializer):
                 'id' : counter,
                 'activity' : row['activity'],
                 'activity_type' : row['activity_type'],
-                'activity_data' : json.loads(row['activity_data']),
+                'activity_data' : row['activity_data'],
                 'user' : row['user'],
                 'date_created' : str(row['date_created'].isoformat() + 'Z')
             })
