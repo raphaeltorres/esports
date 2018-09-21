@@ -633,7 +633,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				field_name = row
 				old_value = changes[row][0]
 				new_value = changes[row][1]
-				CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+				CassAuditChanges.data_changes(audit.id, field_name, old_value, new_value)
 
 		instance.save()
 		
@@ -642,7 +642,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			instance.save()
 
 		if json.loads(old_odds) != instance.odds:
-			CassAuditChanges.data_changes(audit.id, 'odds', old_odds, str(instance.odds))
+			json_data = json.loads(old_odds)
+			CassAuditChanges.data_changes(audit.id, 'odds', json.dumps(json_data), json.dumps(instance.odds))
 			odds_socket = instance.odds_socket
 		
 		return instance
