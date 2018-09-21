@@ -9,6 +9,7 @@ from cerberus import Validator
 from django.conf import settings
 from django.db.models import Q
 import re, collections
+from cass.models import CassAuditLogs, CassAuditChanges
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -619,7 +620,8 @@ class OddsSerializer(serializers.ModelSerializer):
 			'handicap' : instance.handicap
 		}
 
-		audit = AuditLogs.esport_audit_logs(instance.id, 'Update', 'Odds', 'Odds', audit_data)
+		request = self.context['request']
+		audit = CassAuditLogs.esport_audit_logs(instance.id, 'Update', 'Odds', 'Odds', validated_data, request.user.username)
 
 		if instance.changes():
 			changes = instance.changes()
@@ -627,7 +629,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				field_name = row
 				old_value = changes[row][0]
 				new_value = changes[row][1]
-				AuditChanges.data_changes(audit, field_name, old_value, new_value)
+				CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
 		instance.save()
 		
@@ -636,8 +638,9 @@ class OddsSerializer(serializers.ModelSerializer):
 			instance.save()
 
 		if json.loads(old_odds) != instance.odds:
+			CassAuditChanges.data_changes(audit.id, 'odds', old_odds, str(instance.odds))
 			odds_socket = instance.odds_socket
-
+		
 		return instance
 
 	def to_representation(self, obj):

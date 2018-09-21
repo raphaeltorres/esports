@@ -25,14 +25,37 @@ class CassAuditLogs(Model):
 	user = columns.Text(required=False)
 	date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 
-	def esport_audit_logs(name, action, activity, activity_type, activity_data):
+	def esport_audit_logs(name, action, activity, activity_type, activity_data, username):
 		audit = CassAuditLogs()
 		audit.activity = '{} {} {}'.format(action, activity, name)
 		audit.activity_type = activity_type
 		audit.activity_data = json.dumps(activity_data)
+		audit.user = username
+		audit.date_created = datetime.datetime.now()
 		audit.save()
 
 		return audit
+
+class CassAuditChanges(Model):
+	__table_name__ = 'audit_changes'
+
+	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	audit_id = columns.UUID(required=True, primary_key=True, index=True, clustering_order="ASC")
+	field_name = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
+	old_value = columns.Text(required=True)
+	new_value = columns.Text(required=False)
+	date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+
+	def data_changes(audit_id, field_name, old_value, new_value):
+		audit_changes = CassAuditChanges(
+			audit_id=audit_id,
+			field_name=field_name,
+			old_value=old_value,
+			new_value=new_value)
+		
+		audit_changes.save()
+
+		return audit_changes
 
 class BetPlacement(Model):
 	__table_name__ = 'bets'

@@ -19,6 +19,7 @@ from .serializer import *
 from .models import *
 from datetime import datetime
 from django.db import connection
+from cass.models import *
 import json
 
 class AuthUserViewSet(viewsets.ViewSet):
@@ -75,13 +76,9 @@ class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
 	serializer_class = GroupSerializer
 	queryset = Group.objects.all()
 
-
-class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-
-    model = AuditLogs
+class AuditLogsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = AuditLogsSerializer
-    queryset = AuditLogs.objects.all().order_by('id')
+    queryset = CassAuditLogs.objects.all()
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -97,36 +94,18 @@ class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
             raise ParseError('Invalid date range.')
 
     def list(self, request):
-        start_date = request.query_params.get('date_from', False)
-        end_date = request.query_params.get('date_to', False)
-
-        where = ''
-
-        if start_date and end_date:
-            self.datevalidation(start_date, end_date)
-            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            
-            if where == '':
-                where = "where al.date_created BETWEEN '{}' AND '{}'".format(start_date, end_date) 
-
-        queryset = "SELECT * FROM audit_log al LEFT JOIN auth_user au ON au.id = al.user_id {} order by al.id ASC".format(where)
-
-        cursor = connection.cursor()
-        cursor.execute(queryset)
-        desc = cursor.description
+        start_date = request.query_params.get('from_date')
+        end_date = request.query_params.get('to_date')
 
         audit_log = []
+        queryset = CassAuditLogs.objects.all()
 
-        for row in cursor.fetchall():
-            raw = dict(zip([col[0] for col in desc], row))
-            audit_log.append({
-                'id' : raw.get('id'),
-                'activity' : raw.get('activity'),
-                'activity_type' : raw.get('activity_type'),
-                'activity_data' : json.loads(raw.get('activity_data')),
-                'date_created' : raw.get('date_created'),
-                'user' : raw.get('username')
-            })
-
-        return Response(audit_log, status=status.HTTP_200_OK)
+        if  start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+        
+        data = [dict(row) for row in queryset]
+        serializer = AuditLogsSerializer(data)
+        return Response(serializer.data, status=status.HTTP_200_OK)

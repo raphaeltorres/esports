@@ -4,27 +4,47 @@ from django.contrib.auth import authenticate
 from rest_framework import serializers
 from .models import *
 from datetime import timedelta
+import json
 
-class AuditLogsSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = AuditLogs
-        fields = ('id',)
+class AuditLogsSerializer(serializers.BaseSerializer):
+    id = serializers.CharField(source="bet_id")
 
     def to_representation(self, obj):
-        return {
-            'id' : obj.id,
-            'activity' : obj.activity,
-            'activity_type' : obj.activity_type,
-            'activity_data' : obj.activity_data,
-            'date_created' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
-            'user' : obj.user.username
-            # 'data_changes' : [{
-            #     'field_name' : row.field_name,
-            #     'old_value' : row.old_value,
-            #     'new_value' : row.new_value
-            # } for row in obj.audit_changes.all().order_by('id')]
-        }
+        data = []
+        counter = 1
+        for row in obj:
+            data.append({
+                'id' : counter,
+                'activity' : row['activity'],
+                'activity_type' : row['activity_type'],
+                'activity_data' : json.loads(row['activity_data']),
+                'user' : row['user'],
+                'date_created' : str(row['date_created'].isoformat() + 'Z')
+            })
+
+            counter = counter + 1
+        return data
+
+# class AuditLogsSerializer(serializers.ModelSerializer):
+
+#     class Meta:
+#         model = AuditLogs
+#         fields = ('id',)
+
+#     def to_representation(self, obj):
+#         return {
+#             'id' : obj.id,
+#             'activity' : obj.activity,
+#             'activity_type' : obj.activity_type,
+#             'activity_data' : obj.activity_data,
+#             'date_created' : obj.date_created.strftime("%m/%d/%Y %H:%M:%S"),
+#             'user' : obj.user.username
+#             # 'data_changes' : [{
+#             #     'field_name' : row.field_name,
+#             #     'old_value' : row.old_value,
+#             #     'new_value' : row.new_value
+#             # } for row in obj.audit_changes.all().order_by('id')]
+#         }
 
 class GroupSerializer(serializers.ModelSerializer):
     """
