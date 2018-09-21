@@ -67,6 +67,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'bet_selection' : row['bet_selection_type'],
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
+				'event_id' : row['event_id'],
 				'odds' :  round(row['odds'],2)})
 
     	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
