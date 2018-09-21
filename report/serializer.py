@@ -139,7 +139,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					if bets.result == 'win':
 						stakef = original_amount
 						stakel = exchange_amount
-						winlossf = round((bets.winnings / bets.exchange_rate),2)
+						winlossf = floor((bets.winnings / bets.exchange_rate)*100)/100
 						winlossl = floor(bets.winnings*100)/100
 						user_win.append(winlossl)
 						
