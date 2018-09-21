@@ -63,7 +63,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			# queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
 
 			if 'wager-report-transaction' in request.build_absolute_uri():
-				queryset = queryset.filter(date_created__gte=start_date, date_created__gte=end_date).allow_filtering()
+				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 			else:
 				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
