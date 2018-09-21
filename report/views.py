@@ -46,7 +46,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		bet_id = request.query_params.get('bet_id')
 		game_type_id = request.query_params.get('game_type_id')
 		wager_no = request.query_params.get('wager_no')
-		event_id = request.query_params.get('event_id')
+		event_id = request.query_params.get('event_id', False)
 		enquiry_status = request.query_params.get('status')
 
 		queryset = BetPlacement.objects.all()
@@ -76,7 +76,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		if member_code:
 			queryset = queryset.filter(member_code=member_code).allow_filtering()
 
-		if event_id and event_id != "":
+		if event_id:
 			queryset = queryset.filter(event_id=event_id).allow_filtering()
 
 		if enquiry_status:
