@@ -16,13 +16,13 @@ class EsportsAuthentication(authentication.BaseAuthentication):
         	return None
 
         token_clean = token.replace(" ", "")
-        expiry_date = datetime.datetime.now() + datetime.datetime.timedelta(hours=24)
+        expiry_date = datetime.now() + datetime.timedelta(hours=24)
 
         try:
             user = User.objects.get(auth_token=token_clean.replace("Token",""))
             if(user.is_superuser is False):
                 expiry = user.auth_token.token_expiry.latest().expiry_date.strftime("%Y%m%d%H%M%S")
-                now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+                now = datetime.now().strftime("%Y%m%d%H%M%S")
                 if now > expiry:
                     error = {'token' : ['Session has been expired.']}
                     raise ParseError({'detail' :  error })
