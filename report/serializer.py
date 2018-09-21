@@ -94,7 +94,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		status = request.query_params.get('status')
-		# event_id = request.query_params.get('event_id')
+		event_id = request.query_params.get('event_id')
 
 		for row in obj.partner_accounts.all():
 
@@ -106,8 +106,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 
 			account_bets = BetPlacement.filter(partner_account=row.id)
 
-			# if event_id:
-			# 	account_bets = account_bets.filter(event_id=event_id).allow_filtering()
+			if event_id and event_id != "":
+				account_bets = account_bets.filter(event_id=event_id).allow_filtering()
 
 			if from_date and to_date:
 				start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
