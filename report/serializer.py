@@ -129,8 +129,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				game_type_name = bets.game_type_name
 				event_id = bets.event_id
 				event_name = bets.event_name
-				original_amount = floor(round((bets.bet_amount / bets.exchange_rate),2)*100)/100
-				exchange_amount = floor(round((original_amount * bets.exchange_rate),2)*100)/100
+				original_amount = floor((bets.bet_amount / bets.exchange_rate)*100)/100
+				exchange_amount = floor((original_amount * bets.exchange_rate)*100)/100
 				odds = bets.odds
 
 				if bets.result:
