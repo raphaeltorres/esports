@@ -331,13 +331,15 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     if results:
                         odds_search = next((item for item in json.loads(results) if item["odds_id"] == odds['odds_id']), False)
                         selection = [v for k,v in enumerate(odds['odds'])]
-            
+                        result_type = 'Scoreline' if odds['result_type'] == 'S' else 'Proposition'
+                        
                         if odds_search:
                             odds_search.update({
                                 'game_market_name' : odds['game_market_name'] if odds['game_market_name'] is not None else odds['market_type_name'],
                                 'selection_won' : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
                                 'bet_short_name' : odds['bet_type_short_name'],
-                                "market_option" : odds['market_option']
+                                'result_type': result_type,
+                                'market_option': odds['market_option']
                             })
 
                             if result_type.lower() == 'proposition':
