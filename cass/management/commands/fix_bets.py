@@ -13,7 +13,7 @@ class Command(BaseCommand):
         for row in BetPlacement.objects.filter(partner_code='E8007'):
         	back = BetBack()
         	back.id = row.id
-        	back.ip_address
+        	back.ip_address = row.ip_address
         	back.country = row.country
         	back.event_name= row.event_name
         	back.competition_name = row.competition_name
