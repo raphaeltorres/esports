@@ -143,6 +143,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             raise ParseError('Invalid date range.')
 
     def list(self, request):
+        response = {}
         partner_id = request.query_params.get('partner_id', False)
         game_type_id = request.query_params.get('game_type_id', False)
         member_code = request.query_params.get('member_code', False)
@@ -170,14 +171,16 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             if uuid_patern.match(wager_no) is not None:
                 queryset = queryset.filter(id=wager_no)
             else:
-                raise ParseError('wager_no is invalid.')
+                response['errors'] = 'wager_no is invalid.'
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
         if event_id:
             if event_id:
                 try:
                     int(event_id)
                 except ValueError:
-                    raise ParseError('Event id is invalid.')
+                    response['errors'] = 'wager_no is invalid.'
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             queryset = queryset.filter(event_id=event_id).allow_filtering()
 
