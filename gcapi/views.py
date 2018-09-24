@@ -233,7 +233,13 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 
             datenow = datetime.datetime.now().strftime("%Y-%m-%d")
             logging.basicConfig(filename='{}/logs/live_stream_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-            logging.info(ids)
+            
+            for_log = """
+            =================================
+            {}
+            =================================
+            """.format(ids)
+            logging.info(for_log)
             event = connection.cursor()
 
             sql = """SELECT ev.id,
