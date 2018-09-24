@@ -169,6 +169,12 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             queryset = queryset.filter(id=wager_no)
 
         if event_id:
+            if event_id:
+                try:
+                    int(event_id)
+                except ValueError:
+                    raise ParseError('Event id is invalid.')
+
             queryset = queryset.filter(event_id=event_id).allow_filtering()
 
         if  start_date and end_date:

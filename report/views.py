@@ -81,8 +81,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			try:
 				int(event_id)
 			except ValueError:
-				response['errors'] = 'Event id is invalid.'
-				return Response(response, status=status.HTTP_400_BAD_REQUEST)
+				raise ParseError('Event id is invalid.')
 
 			queryset = queryset.filter(event_id=event_id).allow_filtering()
 
