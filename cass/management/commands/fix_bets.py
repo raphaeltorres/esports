@@ -10,8 +10,8 @@ class Command(BaseCommand):
     def odds_update(self):
         self.stdout.write('=======Bets Update=======')
 
-        for row in BetPlacement.objects.filter(partner_code='E8007'):
-        	back = BetBack()
+        for row in BetBack.objects.filter(partner_code='E8007'):
+        	back = BetPlacement()
         	back.id = row.id
         	back.ip_address = row.ip_address
         	back.country = row.country
