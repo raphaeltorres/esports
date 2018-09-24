@@ -217,6 +217,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     queryset = Event.objects.filter(
         status=True,
         live_stream__isnull=False,
+        odds_event__bet_type=1,
         # event_date__lte=datetime.datetime.now(),
         # event_closed_date__gte=datetime.datetime.now(),
         event_date__lte=timezone.now(),
