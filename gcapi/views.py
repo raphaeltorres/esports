@@ -22,6 +22,8 @@ from django.db import connection
 from django.utils import timezone
 from collections import OrderedDict
 
+import logging
+
 class TestViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
@@ -227,6 +229,10 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         
         if ids:
             print(ids)
+
+            datenow = datetime.now().strftime("%Y-%m-%d")
+            logging.basicConfig(filename='{}/logs/live_stream_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+            logging.info(ids)
             event = connection.cursor()
 
             sql = """SELECT ev.id,
