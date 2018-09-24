@@ -419,7 +419,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
 			'competition_name' : obj['bets'].competition_name,
-			'market_name' : odds_data.market_type_name if odds_data.market_type_name else odds_data.game_market_name,
+			'market_name' : odds_data.game_market_name if odds_data.game_market_name else odds_data.market_type_name,
 			'selection' : obj['bets'].bet_selection_type,
 			'ip_address' : obj['bets'].ip_address,
 			'odds_value' : obj['bets'].odds,
