@@ -35,7 +35,7 @@ class Command(BaseCommand):
         	back.event_id = row.event_id
         	back.exchange_rate = row.exchange_rate
         	back.handicap = row.handicap
-        	back.rember_remarks = row.rember_remarks
+        	back.member_remarks = row.member_remarks
         	back.member_status = row.member_status
         	back.odds = row.odds
         	back.odds_id = row.odds_id
