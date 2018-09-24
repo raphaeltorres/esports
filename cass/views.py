@@ -166,7 +166,9 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             queryset = queryset.filter(member_code=member_code).allow_filtering()
 
         if wager_no:
-            queryset = queryset.filter(id=wager_no)
+            uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+            if uuid_patern.match(wager_no) is not None:
+                queryset = queryset.filter(id=wager_no)
 
         if event_id:
             if event_id:
