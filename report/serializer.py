@@ -96,6 +96,12 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		status = request.query_params.get('status')
 		eventid = request.query_params.get('event_id')
 
+		if eventid:
+			try:
+				int(eventid)
+			except ValueError:
+				raise serializers.ValidationError({'errors': 'Event id is invalid.'})
+
 		for row in obj.partner_accounts.all():
 
 			confirm = []

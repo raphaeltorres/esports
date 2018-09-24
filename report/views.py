@@ -39,6 +39,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 	queryset = BetPlacement.objects.all()
 
 	def list(self, request):
+		response = {}
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		partner_id = request.query_params.get('partner_id')
@@ -77,6 +78,12 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			queryset = queryset.filter(member_code=member_code).allow_filtering()
 
 		if event_id:
+			try:
+				int(event_id)
+			except ValueError:
+				response['errors'] = 'Event id is invalid.'
+				return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
 			queryset = queryset.filter(event_id=event_id).allow_filtering()
 
 		if enquiry_status:
