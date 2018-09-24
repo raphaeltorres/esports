@@ -57,6 +57,51 @@ class CassAuditChanges(Model):
 
 		return audit_changes
 
+class BetBack(Model):
+	__table_name__ = 'bets_back'
+	
+	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	bet_selection_type = columns.Text(required=True)
+	ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
+	country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
+	bet_amount = columns.Float(required=True)
+	odds = columns.Float(required=True)
+	
+	other_odds = columns.Float(required=False)
+	exchange_rate = columns.Float(required=False, default=1)
+	odds_style = columns.Text(required=False, default="euro")
+
+	event_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	competition_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	game_type_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	partner_name = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
+	game_market_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+	competition_short_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
+
+	partner_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
+	member_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
+	member_remarks = columns.Text(required=False)
+	account_category_name = columns.Text(required=False) 
+	account_category_color_code = columns.Text(required=False)
+
+	result = columns.Text(required=False)
+	currency = columns.Text(required=False, default="RMB")
+	winnings = columns.Float(required=True)
+	
+	partner_account = columns.Integer(index=True)
+	odds_id = columns.Integer(required=True, index=True)
+	partner_id = columns.Integer(primary_key=True, index=True)
+	game_type_id = columns.Integer(primary_key=True, index=True)
+	event_id = columns.Integer(required=True, index=True)
+
+	member_status = columns.Text(required=False)
+	handicap = columns.Float(required=False)
+	status = columns.Text(required=True, index=True)
+	settlement_date_created = columns.DateTime()
+	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+	created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
+
+
 class BetPlacement(Model):
 	__table_name__ = 'bets'
 	
