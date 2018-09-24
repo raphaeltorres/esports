@@ -535,6 +535,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             odds_data.append({
                 'odds_id' : odds_raw['odds_id'],
+                'game_market_name' : odds_raw['game_market_name'],
                 'market_option' : odds_raw['market_option'],
                 'market_name' : odds_raw['bet_type_name'] if odds_raw['bet_type_id'] else odds_raw['market_type_name'],
                 'handicap' : odds_raw['handicap'],
