@@ -12,41 +12,41 @@ class Command(BaseCommand):
 
         for row in BetPlacement.objects.filter(partner_code='E8007'):
         	back = BetBack()
-			back.id = row.id
-			back.ip_address
-			back.country = row.country
-			back.event_name= row.event_name
-			back.competition_name = row.competition_name
-			back.game_type_name = row.game_type_name
-			back.partner_name = row.partner_name
-			back.game_market_name = row.game_market_name
-			back.competition_short_name = row.competition_short_name
-			back.partner_code = row.partner_code
-			back.member_code = row.member_code
-			back.partner_id = row.partner_id
-			back.game_type_id= row.game_type_id
-			back.date_created = row.date_created
-			back.account_category_color_code = row.account_category_color_code
-			back.account_category_name = row.account_category_nam
-			back.bet_amount = row.bet_amount
-			back.bet_selection_type = row.bet_selection_type
-			back.created_at = row.created_at
-			back.currency = row.currency
-			back.event_id = row.event_id
-			back.exchange_rate = row.exchange_rate
-			back.handicap = row.handicap
-			back.rember_remarks = row.rember_remarks
-			back.member_status = row.member_status
-			back.odds = row.odds
-			back.odds_id = row.odds_id
-			back.odds_style = row.odds_style
-			back.other_odds = row.other_odds
-			back.partner_account = row.partner_account
-			back.result = row.result
-			back.settlement_date_created = row.settlement_date_created
-			back.status = row.status
-			back.winnings = row.winnings
-			back.save()
-			print(row.id)
+        	back.id = row.id
+        	back.ip_address
+        	back.country = row.country
+        	back.event_name= row.event_name
+        	back.competition_name = row.competition_name
+        	back.game_type_name = row.game_type_name
+        	back.partner_name = row.partner_name
+        	back.game_market_name = row.game_market_name
+        	back.competition_short_name = row.competition_short_name
+        	back.partner_code = row.partner_code
+        	back.member_code = row.member_code
+        	back.partner_id = row.partner_id
+        	back.game_type_id= row.game_type_id
+        	back.date_created = row.date_created
+        	back.account_category_color_code = row.account_category_color_code
+        	back.account_category_name = row.account_category_nam
+        	back.bet_amount = row.bet_amount
+        	back.bet_selection_type = row.bet_selection_type
+        	back.created_at = row.created_at
+        	back.currency = row.currency
+        	back.event_id = row.event_id
+        	back.exchange_rate = row.exchange_rate
+        	back.handicap = row.handicap
+        	back.rember_remarks = row.rember_remarks
+        	back.member_status = row.member_status
+        	back.odds = row.odds
+        	back.odds_id = row.odds_id
+        	back.odds_style = row.odds_style
+        	back.other_odds = row.other_odds
+        	back.partner_account = row.partner_account
+        	back.result = row.result
+        	back.settlement_date_created = row.settlement_date_created
+        	back.status = row.status
+        	back.winnings = row.winnings
+        	back.save()
+        	print(row.id)
 
         self.stdout.write('=======Bets Success=======')
