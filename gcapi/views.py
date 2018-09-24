@@ -231,7 +231,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         if ids:
             print(ids)
 
-            datenow = datetime.now().strftime("%Y-%m-%d")
+            datenow = datetime.datetime.now().strftime("%Y-%m-%d")
             logging.basicConfig(filename='{}/logs/live_stream_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
             logging.info(ids)
             event = connection.cursor()
