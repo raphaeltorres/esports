@@ -894,6 +894,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											map_winnner = 'even'
 										else:
 											map_winnner = 'odd'
+										forlog = """
+										{} 
+										>>>>>TRACE3 {}""".format(forlog, map_winnner)
 										markets.bet_selection_won = map_winnner
 										markets.save()
 
