@@ -826,7 +826,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										else:
 											winner = "draw"
 							else:
-								forlog = "{} \n\r WALAEH".format(forlog)
+								forlog = "{} WALAEH".format(forlog)
 						row.bet_selection_won = winner
 						row.save()
 
@@ -906,6 +906,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
+											forlog = """
+											{} 
+											OVER IN MAP_SELECTION""".format(forlog)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
