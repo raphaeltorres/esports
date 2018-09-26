@@ -259,33 +259,27 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     'handicap_value' : odd_js['handicap'],
                     'interval' : odd_js['interval'],
                     'base_spread' : odd_js['base_spread'],
-                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection),
-                    'total_bets_home' : 0,
-                    'total_bets_away' : 0,
-                    'total_bets_draw' : 0,
-                    'number_bets_home' : 0,
-                    'number_bets_away' : 0,
-                    'number_bets_draw' : 0
+                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection)
                 }
 
                 for selection_type_name in selection:
-                    # bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").allow_filtering()
+                    bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").allow_filtering()
 
                     try:
                         if selection_type_name in selection_odds:
-                            # total_bets = list(bets.filter(bet_selection_type=selection_type_name).values_list('bet_amount', flat=True).allow_filtering())
+                            #total_bets = list(bets.filter(bet_selection_type=selection_type_name).values_list('bet_amount', flat=True).allow_filtering())
                             
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
-                            # 'total_bets_{}'.format(selection_type_name):millify(sum(total_bets)),
-                            # 'number_bets_{}'.format(selection_type_name): len(total_bets)
+                            'total_bets_{}'.format(selection_type_name): 0,
+                            'number_bets_{}'.format(selection_type_name): 0
                             })
                     except:
                         total_bets_draw = list(bets.filter(bet_selection_type="draw").values_list('bet_amount', flat=True).allow_filtering())
-                    #     event_odds.update({
-                    #     # 'total_bets_draw' : millify(sum(total_bets_draw)),
-                    #     # 'total_bets_draw' : len(total_bets_draw)
-                    # })
+                        event_odds.update({
+                        'total_bets_draw' : millify(sum(total_bets_draw)),
+                        'total_bets_draw' : len(total_bets_draw)
+                    })
 
                     if selection_type_name == 'home':
                         event_odds.update({
