@@ -797,6 +797,11 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										elif (home+away) < handicap_value:
 											winner = selection[1]
 
+										forlog = """
+{}
+~~~~~~~~~~~~~{}~~~~~~~~~~~~~~~~~
+""".format(forlog, winner)
+
 									elif 'home' in selection:
 										home_score = home
 										away_score = away
