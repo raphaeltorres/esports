@@ -874,8 +874,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
 
 								forlog = """
-								{}
-								>>>market_search: {}""".format(forlog, market_search)
+{}
+>>>market_search: {}""".format(forlog, market_search)
 
 								if market_search:
 
@@ -894,10 +894,20 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									map_winnner = ''
 									
 									if ('even' or 'odd') in map_selection:
+
+										forlog = """
+{}
+:::::::::: map_selection {}""".format(forlog, map_selection)
+
 										if (home+away) % 2 == 0:
 											map_winnner = 'even'
 										else:
 											map_winnner = 'odd'
+
+										forlog = """
+{}
+:::::::::: T1 map_winnner {}""".format(forlog, map_winnner)
+
 										markets.bet_selection_won = map_winnner
 										markets.save()
 
@@ -907,6 +917,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
+
+											forlog = """
+{}
+:::::::::: T2 map_winnner {}""".format(forlog, map_winnner)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
@@ -922,6 +936,11 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[1]
 											elif home_score == away_score:
 												map_winnner = "draw"
+
+											forlog = """
+{}
+:::::::::: T3 map_winnner {}""".format(forlog, map_winnner)
+
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
