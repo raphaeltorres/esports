@@ -728,7 +728,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		settlement_status = instance.settlement_status
 
 		instance.event.odds_event.all().update(bet_selection_won=None)
-		event_odds = data.get('event').odds_event.filter(status='resulting')
+		event_odds = data.get('event').odds_event.filter(status='resulting').exclude(market_option="map", handicap__isnull=False)
 
 		if data_result:
 			for row in event_odds:
