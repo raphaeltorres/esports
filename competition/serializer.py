@@ -827,9 +827,11 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						forlog = """
 						==========================================================
 						{}
-						{}
+						game_market_name: {}
+						bet_selection_won: {}
+						value: {}
 						==========================================================
-						""".format(row, row.bet_selection_won)
+						""".format(row, row.game_market_name, row.bet_selection_won,value)
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
