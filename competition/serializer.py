@@ -910,9 +910,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 										forlog = """
 {}
-
 :::::::::: T1 map_winnner {}
-:::::::::: bet_selection_won: {}""".format(forlog, map_winnner, markets.bet_selection_won)
+:::::::::: bet_selection_won: {}
+""".format(forlog, map_winnner, markets.bet_selection_won)
 
 									if map_allow_handicap and map_handicap_value:
 										if 'over' in map_selection:
@@ -920,14 +920,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
-											# markets.bet_selection_won = map_winnner
-											# markets.save()
+											markets.bet_selection_won = map_winnner
+											markets.save()
 
 											forlog = """
 {}
-
 :::::::::: T2 map_winnner {}
-:::::::::: bet_selection_won: {}""".format(forlog, map_winnner, markets.bet_selection_won)
+:::::::::: bet_selection_won: {}
+""".format(forlog, map_winnner, markets.bet_selection_won)
 
 										elif 'home' in map_selection:
 											if map_handicap_value < 0:
@@ -942,16 +942,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											elif home_score == away_score:
 												map_winnner = "draw"
 
-											# markets.bet_selection_won = map_winnner
-											# markets.save()
+											markets.bet_selection_won = map_winnner
+											markets.save()
 
 											forlog = """
 {}
-
 :::::::::: T3 map_winnner {}
-:::::::::: bet_selection_won: {}""".format(forlog, map_winnner, markets.bet_selection_won)
-										markets.bet_selection_won = map_winnner
-										markets.save()
+:::::::::: bet_selection_won: {}
+""".format(forlog, map_winnner, markets.bet_selection_won)
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
