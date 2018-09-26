@@ -831,14 +831,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						row.save()
 
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						forlog = """
-						{}
-						{}
-						game_market_name: {}
-						bet_selection_won: {}
-						value: {}
-						----------------------------------------------------------
-						""".format(forlog, row, row.game_market_name, row.bet_selection_won,value)
+						# forlog = """
+						# {}
+						# {}
+						# game_market_name: {}
+						# bet_selection_won: {}
+						# value: {}
+						# ----------------------------------------------------------
+						# """.format(forlog, row, row.game_market_name, row.bet_selection_won,value)
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
 							if result_type.lower() == 'scoreline':
@@ -867,6 +867,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner')
 							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
 
+							forlog = """
+							{}
+							>>>mapmarkets: {}""".format(forlog, map_markets)
+
 							for markets in map_markets:
 								home_score = home
 								away_score = away
@@ -894,9 +898,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											map_winnner = 'even'
 										else:
 											map_winnner = 'odd'
-										forlog = """
-										{} 
-										>>>>>TRACE3 {}: {}""".format(forlog, map_market_name, map_winnner)
+										# forlog = """
+										# {} 
+										# >>>>>TRACE3 {}: {}""".format(forlog, map_market_name, map_winnner)
 										markets.bet_selection_won = map_winnner
 										markets.save()
 
@@ -906,9 +910,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
-											forlog = """
-											{} 
-											>>>>>TRACE1 {}: {}""".format(forlog, map_market_name, map_winnner)
+											# forlog = """
+											# {} 
+											# >>>>>TRACE1 {}: {}""".format(forlog, map_market_name, map_winnner)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
@@ -925,9 +929,9 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											elif home_score == away_score:
 												map_winnner = "draw"
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
-											forlog = """
-											{} 
-											>>>>>TRACE2 {}: {}""".format(forlog, map_market_name, map_winnner)
+											# forlog = """
+											# {} 
+											# >>>>>TRACE2 {}: {}""".format(forlog, map_market_name, map_winnner)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
