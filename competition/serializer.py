@@ -770,7 +770,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 						if result_type.lower() == 'proposition':
 							winner = value
-							row.bet_selection_won = "r1" + winner
+							row.bet_selection_won = winner
 							row.save()
 
 						if row.market_option in ['match', 'round']:
@@ -778,6 +778,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								home, away = value.split(':', 1)
 								home = float(home)
 								away = float(away)
+
+								old_winner = ''
+								if winner:
+									old_winner = old_winner +" - "+ winner
 
 								if allow_handicap and handicap_value:
 									if 'over' in selection:
@@ -823,7 +827,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = "t7 - {}<{}".format(home,away)
 										else:
 											winner = "draw"
-						row.bet_selection_won = "r2" + winner
+						row.bet_selection_won = old_winner
 						row.save()
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
@@ -845,7 +849,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									else:
 										winner = "draw"
 
-							row.bet_selection_won = "r3" + winner
+							row.bet_selection_won = winner
 							row.save()
 
 							map_market_name = row.game_market_name
@@ -880,7 +884,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											map_winnner = 'even'
 										else:
 											map_winnner = 'odd'
-										markets.bet_selection_won = "r4" + map_winnner
+										markets.bet_selection_won = map_winnner
 										markets.save()
 
 									if map_allow_handicap and map_handicap_value:
@@ -889,7 +893,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
-											markets.bet_selection_won = "r5" + map_winnner
+											markets.bet_selection_won = map_winnner
 											markets.save()
 
 										elif 'home' in map_selection:
@@ -905,7 +909,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											elif home_score == away_score:
 												map_winnner = "draw"
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
-											markets.bet_selection_won = "r6" + map_winnner
+											markets.bet_selection_won = map_winnner
 											markets.save()
 
 		# Check if all market has values. If all markets has result, then settlement_status can be changed to process
