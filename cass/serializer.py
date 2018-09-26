@@ -1,6 +1,6 @@
 from django.db.models.functions import Lower
 from rest_framework import serializers
-from competition.models import Odds
+from competition.models import Odds, ResultProcessing, Event
 from game.models import GameSettings
 from partner.models import PartnerAccount
 from bet.models import BetSelectionTypeDetail
@@ -445,6 +445,20 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
     	for row in obj:
     		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
+
+    		result = 'pending settlement'
+    		if row['result']:
+    			result = row['result']
+
+    		if not row['settlement_date_created'] and row['status'] == 'cancelled':
+    			
+    			event =  Event.objects.get(pk=row['event_id'])
+    			result_process = event.resultprocessing_event.first()
+
+    			if result_process:
+    				if result_process.settlement_status.lower() == 'processed':
+    					result = 'settled'
+
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -459,7 +473,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'earnings-f' : '{} {}'.format(round(winnings,2), row['currency']),
 				'earnings-l' : '{} {}'.format(round(winnings,2), row['currency']),
 				'datetime' : str(row['date_created'].isoformat() + 'Z'),
-				'result' : row['result'] if row['result'] else 'pending settlement',
+				'result' : result,
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],
@@ -468,6 +482,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'odds' :  round(row['odds'],2),
 				'status' : row['status']
 			})
+
     		counter = counter + 1
 
     	return data
