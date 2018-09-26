@@ -875,7 +875,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 								forlog = """
 {}
->>>market_search: {}""".format(forlog, market_search)
+>>>market_search: {}
+>>>map_markets: {}""".format(forlog, market_search, map_markets)
 
 								if market_search:
 
