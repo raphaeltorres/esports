@@ -784,10 +784,12 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										print("over under flow")
 										if (home+away) > handicap_value:
 											winner = selection[0]
+											winner = "t1 - {}+{}>{}".format(home,away,handicap_value)
 										elif (home+away) < handicap_value:
 											winner = selection[1]
+											winner = "t2 - {}+{}<{}".format(home,away,handicap_value)
 										else:
-											winner = "t1 - {}+{}:{}".format(home,away,handicap_value)
+											winner = "t3 - {}+{}:{}".format(home,away,handicap_value)
 
 									elif 'home' in selection:
 										home_score = home
@@ -800,8 +802,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 																				
 										if home_score > away_score:
 											winner = selection[0]
+											winner = "t4 - {}>{}".format(home_score,away_score)
 										elif home_score < away_score:
 											winner = selection[1]
+											winner = "t5 - {}<{}".format(home_score,away_score)
 										else:
 											winner = "draw"
 								else:
@@ -813,8 +817,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									else:
 										if home > away:
 											winner = selection[0]
+											winner = "t6 - {}>{}".format(home,away)
 										elif home < away:
 											winner = selection[1]
+											winner = "t7 - {}<{}".format(home,away)
 										else:
 											winner = "draw"
 						row.bet_selection_won = winner
