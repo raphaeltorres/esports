@@ -249,7 +249,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 		if validated_data.get('event_date'):
 			event_date = instance.event_date.strftime("%Y%m%d%H%M%S")
-			now = datetime.now().strftime("%Y%m%d%H%M%S")
+			now = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
 			if (event_date > now):
 				instance.in_play_trigger = False
 	
