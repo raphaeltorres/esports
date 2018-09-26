@@ -865,14 +865,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 									map_allow_handicap = markets.bet_type.allow_handicap
 									map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
-									map_winnner = '-'
+									map_winnner = ''
 									
 									if ('even' or 'odd') in map_selection:
 										if (home+away) % 2 == 0:
 											map_winnner = 'even'
 										else:
 											map_winnner = 'odd'
-										markets.bet_selection_won = map_winnner
+										markets.bet_selection_won = "t1 - {}".format(map_winnner)
 										markets.save()
 
 									if map_allow_handicap and map_handicap_value:
@@ -881,7 +881,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[0]
 											elif (home+away) < map_handicap_value:
 												map_winnner = map_selection[1]
-											markets.bet_selection_won = map_winnner
+											markets.bet_selection_won = "t2 - {}".format(map_winnner)
 											markets.save()
 
 										elif 'home' in map_selection:
@@ -897,7 +897,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											elif home_score == away_score:
 												map_winnner = "draw"
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
-											markets.bet_selection_won = map_winnner
+											markets.bet_selection_won = "t3 - {}".format(map_winnner)
 											markets.save()
 
 		# Check if all market has values. If all markets has result, then settlement_status can be changed to process
