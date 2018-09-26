@@ -262,7 +262,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection),
                     'total_bets_home' : 0,
                     'total_bets_away' : 0,
-                    'total)bets_draw' : 0
+                    'total_bets_draw' : 0
                 }
 
                 # for selection_type_name in selection:
