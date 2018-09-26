@@ -287,7 +287,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                 #             'number_bets_draw': 0
                 #     })
 
-                # odds_data.append(event_odds)
+                odds_data.append(event_odds)
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
