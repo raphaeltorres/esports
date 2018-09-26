@@ -779,11 +779,17 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 						if row.market_option in ['match', 'round']:
 							if result_type.lower() == 'scoreline' and (value != "" and value is not None):
+								forlog = "=========================================================="
 								home, away = value.split(':', 1)
 								home = float(home)
 								away = float(away)
 
 								if allow_handicap and handicap_value:
+									forlog = """
+									{}
+									allow_handicap: {}
+									handicap_value: {}""".format(forlog, allow_handicap, handicap_value)
+									
 									if 'over' in selection:
 										print("over under flow")
 										if (home+away) > handicap_value:
@@ -825,7 +831,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						# print(datenow)
 
 						forlog = """
-						==========================================================
+						
 						{}
 						game_market_name: {}
 						bet_selection_won: {}
