@@ -11,6 +11,10 @@ from django.db.models import Q
 import re, collections
 from cass.models import CassAuditLogs, CassAuditChanges
 
+import logging, datetime
+from django.conf import settings
+from django.utils import timezone
+
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
 	game_profile = serializers.PrimaryKeyRelatedField(required=True, queryset=GameProfile.objects.all())
@@ -779,21 +783,13 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 								home = float(home)
 								away = float(away)
 
-								old_winner = ''
-								if winner:
-									old_winner = old_winner +" - "+ winner
-
 								if allow_handicap and handicap_value:
 									if 'over' in selection:
 										print("over under flow")
 										if (home+away) > handicap_value:
 											winner = selection[0]
-											winner = "t1 - {}+{}>{}".format(home,away,handicap_value)
 										elif (home+away) < handicap_value:
 											winner = selection[1]
-											winner = "t2 - {}+{}<{}".format(home,away,handicap_value)
-										else:
-											winner = "t3 - {}+{}:{}".format(home,away,handicap_value)
 
 									elif 'home' in selection:
 										home_score = home
@@ -806,10 +802,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 																				
 										if home_score > away_score:
 											winner = selection[0]
-											winner = "t4 - {}>{}".format(home_score,away_score)
 										elif home_score < away_score:
 											winner = selection[1]
-											winner = "t5 - {}<{}".format(home_score,away_score)
 										else:
 											winner = "draw"
 								else:
@@ -821,13 +815,17 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									else:
 										if home > away:
 											winner = selection[0]
-											winner = "t6 - {}>{}".format(home,away)
 										elif home < away:
 											winner = selection[1]
-											winner = "t7 - {}<{}".format(home,away)
 										else:
 											winner = "draw"
-						row.bet_selection_won = old_winner
+						row.bet_selection_won = winner
+
+						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+						# print(datenow)
+
+						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+						logging.info(row)
 						row.save()
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
