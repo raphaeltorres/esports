@@ -831,14 +831,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						row.save()
 
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						# forlog = """
-						# {}
-						# {}
-						# game_market_name: {}
-						# bet_selection_won: {}
-						# value: {}
-						# ----------------------------------------------------------
-						# """.format(forlog, row, row.game_market_name, row.bet_selection_won,value)
+						forlog = """
+						{}
+						{}
+						game_market_name: {}
+						bet_selection_won: {}
+						value: {}
+						----------------------------------------------------------
+						""".format(forlog, row, row.game_market_name, row.bet_selection_won,value)
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
 							if result_type.lower() == 'scoreline':
