@@ -824,6 +824,13 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
 						# print(datenow)
 
+						forlog = """
+						==========================================================
+						{}
+						{}
+						==========================================================
+						""".format(row, row.bet_selection_won)
+
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(row)
 						row.save()
