@@ -830,16 +830,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						row.bet_selection_won = winner
 						row.save()
 
-						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						forlog = """
-						{}
-						{}
-						game_market_name: {}
-						bet_selection_won: {}
-						value: {}
-						----------------------------------------------------------
-						""".format(forlog, row, row.game_market_name, row.bet_selection_won,value)
-
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
 							if result_type.lower() == 'scoreline':
 								home, away = value.split(':', 1)
@@ -924,6 +914,17 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
 											markets.bet_selection_won = map_winnner
 											markets.save()
+
+						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+						forlog = """
+						{}
+						{}
+						game_market_name: {}
+						bet_selection_won: {}
+						markets.bet_selection_won: {}
+						value: {}
+						----------------------------------------------------------
+						""".format(forlog, row, row.game_market_name, row.bet_selection_won, markets.bet_selection_won,value)
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
