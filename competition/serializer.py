@@ -770,7 +770,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 						if result_type.lower() == 'proposition':
 							winner = value
-							row.bet_selection_won = winner
+							row.bet_selection_won = "t4 - {}".format(winner)
 							row.save()
 
 						if row.market_option in ['match', 'round']:
@@ -815,7 +815,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = selection[1]
 										else:
 											winner = "draw"
-						row.bet_selection_won = winner
+						row.bet_selection_won = "t5 - {}".format(winner)
 						row.save()
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
@@ -837,7 +837,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									else:
 										winner = "draw"
 
-							row.bet_selection_won = winner
+							row.bet_selection_won = "t6 - {}".format(winner)
 							row.save()
 
 							map_market_name = row.game_market_name
