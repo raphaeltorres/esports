@@ -896,7 +896,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											map_winnner = 'odd'
 										forlog = """
 										{} 
-										>>>>>TRACE3 {}""".format(forlog, map_winnner)
+										>>>>>TRACE3 {}: {}""".format(forlog, map_market_name, map_winnner)
 										markets.bet_selection_won = map_winnner
 										markets.save()
 
@@ -908,7 +908,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[1]
 											forlog = """
 											{} 
-											>>>>>TRACE1 {}""".format(forlog, map_winnner)
+											>>>>>TRACE1 {}: {}""".format(forlog, map_market_name, map_winnner)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
@@ -927,7 +927,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
 											forlog = """
 											{} 
-											>>>>>TRACE2 {}""".format(forlog, map_winnner)
+											>>>>>TRACE2 {}: {}""".format(forlog, map_market_name, map_winnner)
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
