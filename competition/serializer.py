@@ -776,9 +776,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							winner = value
 							row.bet_selection_won = winner
 							row.save()
+						
+						forlog = "=========================================================="
 
 						if row.market_option in ['match', 'round']:
-							forlog = "=========================================================="
 							if result_type.lower() == 'scoreline' and (value != "" and value is not None):
 								home, away = value.split(':', 1)
 								home = float(home)
@@ -820,15 +821,11 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = selection[1]
 										else:
 											winner = "draw"
-							else:
-								forlog = "{} WALA EH".format(forlog)
 						row.bet_selection_won = winner
+						row.save()
 
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						# print(datenow)
-
 						forlog = """
-						
 						{}
 						game_market_name: {}
 						bet_selection_won: {}
@@ -838,7 +835,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
-						row.save()
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
 							if result_type.lower() == 'scoreline':
