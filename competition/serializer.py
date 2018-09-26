@@ -905,9 +905,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											markets.bet_selection_won = map_winnner
 											markets.save()
 
-						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-						logging.info(forlog)
-
 		# Check if all market has values. If all markets has result, then settlement_status can be changed to process
 		for row in data.get('result'):
 			if not row.get('value'):
