@@ -832,7 +832,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						""".format(row, row.bet_selection_won)
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-						logging.info(row)
+						logging.info(forlog)
 						row.save()
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
