@@ -927,13 +927,11 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											markets.save()
 						forlog = """
 						{}
-						{}
 						ISANGLOOP
-						game_market_name: {}
 						bet_selection_won: {}
 						value: {}
 						----------------------------------------------------------
-						""".format(forlog, row, row.game_market_name, markets.bet_selection_won,value)
+						""".format(forlog, markets.bet_selection_won,value)
 
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
