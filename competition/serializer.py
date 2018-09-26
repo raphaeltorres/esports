@@ -759,6 +759,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 					})
 
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
+						
+					forlog = "=========================================================="
 
 					if odds_result_search:
 						odds_id = odds_result_search.get('odds_id')
@@ -778,8 +780,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							row.save()
 
 						if row.market_option in ['match', 'round']:
-						
-							forlog = "=========================================================="
+							forlog = """
+							{}
+							MATCH/ROUND""".format(forlog)
+
 							if result_type.lower() == 'scoreline' and (value != "" and value is not None):
 								home, away = value.split(':', 1)
 								home = float(home)
@@ -822,7 +826,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										else:
 											winner = "draw"
 							else:
-								forlog = "{} WALAEH".format(forlog)
+								forlog = "{} \n\r WALAEH".format(forlog)
 						row.bet_selection_won = winner
 						row.save()
 
@@ -833,13 +837,14 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						game_market_name: {}
 						bet_selection_won: {}
 						value: {}
-						==========================================================
+						----------------------------------------------------------
 						""".format(forlog, row, row.game_market_name, row.bet_selection_won,value)
 
-						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-						logging.info(forlog)
-
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
+							forlog = """
+							{}
+							:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+							""".format(forlog)
 							if result_type.lower() == 'scoreline':
 								home, away = value.split(':', 1)
 								home = float(home)
@@ -920,7 +925,19 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											# print('(home: {}, away: {})[{}]'.format(home_score, away_score, map_handicap_value))
 											markets.bet_selection_won = map_winnner
 											markets.save()
+						forlog = """
+						{}
+						{}
+						ISANGLOOP
+						game_market_name: {}
+						bet_selection_won: {}
+						value: {}
+						----------------------------------------------------------
+						""".format(forlog, row, row.game_market_name, markets.bet_selection_won,value)
 
+
+						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+						logging.info(forlog)
 		# Check if all market has values. If all markets has result, then settlement_status can be changed to process
 		for row in data.get('result'):
 			if not row.get('value'):
