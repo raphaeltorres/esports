@@ -865,7 +865,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
 									map_allow_handicap = markets.bet_type.allow_handicap
 									map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
-									map_winnner = ''
+									map_winnner = '-'
 									
 									if ('even' or 'odd') in map_selection:
 										if (home+away) % 2 == 0:
