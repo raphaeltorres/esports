@@ -759,8 +759,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 					})
 
 					odds_result_search = next((item for item in data_result if item["odds_id"] == row.id), False)
-						
-					forlog = "=========================================================="
 
 					if odds_result_search:
 						odds_id = odds_result_search.get('odds_id')
@@ -780,10 +778,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							row.save()
 
 						if row.market_option in ['match', 'round']:
-							forlog = """
-							{}
-							MATCH/ROUND""".format(forlog)
-
 							if result_type.lower() == 'scoreline' and (value != "" and value is not None):
 								home, away = value.split(':', 1)
 								home = float(home)
@@ -796,11 +790,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = selection[0]
 										elif (home+away) < handicap_value:
 											winner = selection[1]
-
-										forlog = """
-{}
-~~~~~~~~~~~~~{}~~~~~~~~~~~~~~~~~
-""".format(forlog, winner)
 
 									elif 'home' in selection:
 										home_score = home
@@ -830,20 +819,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = selection[1]
 										else:
 											winner = "draw"
-							else:
-								forlog = "{} WALAEH".format(forlog)
 						row.bet_selection_won = winner
 						row.save()
-
-						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						forlog = """
-						{}
-						{}
-						game_market_name: {}
-						bet_selection_won: {}
-						value: {}
-						----------------------------------------------------------
-						""".format(forlog, row, row.game_market_name, row.bet_selection_won,value)
 
 						if row.market_option == 'map' and row.bet_type.name.lower() == 'winner' and  (value != "" and value is not None):
 							if result_type.lower() == 'scoreline':
@@ -878,11 +855,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 								market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
 
-								forlog = """
-{}
->>>market_search: {}
->>>map_markets: {}""".format(forlog, market_search, map_markets)
-
 								if market_search:
 
 									market_res = self.get_result_dict(rp_result, key='odds_id')
@@ -900,11 +872,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 									map_winnner = ''
 									
 									if ('even' or 'odd') in map_selection:
-
-										forlog = """
-{}
-:::::::::: map_selection {}""".format(forlog, map_selection)
-
 										if (home+away) % 2 == 0:
 											map_winnner = 'even'
 										else:
@@ -912,13 +879,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 										markets.bet_selection_won = map_winnner
 										markets.save()
-
-										forlog = """
-{}
-:::::::::: T1 map_winnner {}
-:::::::::: bet_selection_won: {}
-:::::::::: markets: {}
-""".format(forlog, map_winnner, markets.bet_selection_won, markets)
 
 									if map_allow_handicap and map_handicap_value:
 										if 'over' in map_selection:
@@ -928,13 +888,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 												map_winnner = map_selection[1]
 											markets.bet_selection_won = map_winnner
 											markets.save()
-
-											forlog = """
-{}
-:::::::::: T2 map_winnner {}
-:::::::::: bet_selection_won: {}
-:::::::::: markets: {}
-""".format(forlog, map_winnner, markets.bet_selection_won, markets)
 
 										elif 'home' in map_selection:
 											if map_handicap_value < 0:
@@ -951,13 +904,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 											markets.bet_selection_won = map_winnner
 											markets.save()
-
-											forlog = """
-{}
-:::::::::: T3 map_winnner {}
-:::::::::: bet_selection_won: {}
-:::::::::: markets: {}
-""".format(forlog, map_winnner, markets.bet_selection_won, markets)
 
 						logging.basicConfig(filename='{}/logs/resultprocess_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
