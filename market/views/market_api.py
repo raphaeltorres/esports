@@ -79,16 +79,16 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
     filter_class = MarketStraightFilter
 
-    # def retrieve(self, request, pk=None):
-    #     try:
-    #         event = Event.objects.get(pk=pk)
-    #         result_process = event.resultprocessing_event.all().first()
-    #         if result_process and result_process.settlement_status == 'Processed':
-    #             raise Http404
-    #         serializer = MarketStraightDetailSerializer(event)
-    #         return Response(serializer.data,status=status.HTTP_200_OK)
-    #     except ObjectDoesNotExist:
-    #         raise Http404
+    def retrieve(self, request, pk=None):
+        try:
+            event = Event.objects.get(pk=pk)
+            result_process = event.resultprocessing_event.all().first()
+            if result_process and result_process.settlement_status == 'Processed':
+                raise Http404
+            serializer = MarketStraightDetailSerializer(event)
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        except ObjectDoesNotExist:
+            raise Http404
     
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -126,12 +126,12 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         serializer = MarketStraightSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def retrieve(self, request, pk):
-        self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
-        if self.queryset.count() == 0:
-            raise Http404
-        event =  self.list(request, True)
-        return Response(next(iter(event)), status=status.HTTP_200_OK) 
+    # def retrieve(self, request, pk):
+    #     self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
+    #     if self.queryset.count() == 0:
+    #         raise Http404
+    #     event =  self.list(request, True)
+    #     return Response(next(iter(event)), status=status.HTTP_200_OK) 
 
     # def list(self, request, callback=False):
     #     competition_id = request.query_params.get('competition_id', False)
