@@ -102,6 +102,25 @@ class BetBack(Model):
 	created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
 
+class BetsTotalNumber(Model):
+	__table_name__ = 'bets_total_number'
+
+	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	odds_id = columns.Integer(required=True, index=True)
+	bet_selection_type = columns.Text(required=True)
+	total_bets = columns.Float(required=False, default=0)
+	numbers_bets = columns.Float(required=False, default=0)
+
+	def update_totals(self, bet_amount):
+		self.total_bets = self.total_bets + bet_amount
+		self.numbers_bets = self.numbers_bets + 1
+		self.save()
+
+	def deduct_totals(self, bet_amount):
+		self.total_bets = self.total_bets - bet_amount
+		self.numbers_bets = self.numbers_bets - 1
+		self.save()
+
 class BetPlacement(Model):
 	__table_name__ = 'bets'
 	

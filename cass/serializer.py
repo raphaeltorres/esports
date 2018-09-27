@@ -4,7 +4,7 @@ from competition.models import Odds, ResultProcessing, Event
 from game.models import GameSettings
 from partner.models import PartnerAccount
 from bet.models import BetSelectionTypeDetail
-from cass.models import BetPlacement
+from cass.models import BetPlacement, BetsTotalNumber
 from django.core.exceptions import ObjectDoesNotExist
 from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
@@ -12,6 +12,7 @@ from datetime import datetime,tzinfo,timedelta
 from math import floor
 import math, datetime
 from django.db import transaction
+from django.utils import timezone
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -40,32 +41,38 @@ class BetsSerializer(serializers.BaseSerializer):
 
 		if instance.status == 'confirmed':
 			instance.status = validated_data.get('status', instance.status)
+			instance.settlement_date_created = timezone.now()
 			instance.return_balance
-			odds = Odds.objects.get(pk=instance.odds_id)
-			h = ['home', 'odd', 'over', 'yes']
-			a = ['away', 'even', 'under', 'no']
-			d = ['draw']
+
+			total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
+			tbn = total_bet_number.first()
+			tbn.deduct_totals(instance.bet_amount)
+
+			# odds = Odds.objects.get(pk=instance.odds_id)
+			# h = ['home', 'odd', 'over', 'yes']
+			# a = ['away', 'even', 'under', 'no']
+			# d = ['draw']
 			
-			if instance.bet_selection_type in h:
-				total_bets = odds.total_bets_home
-				i = total_bets.index(instance.bet_amount)
-				del total_bets[i]
-				odds.total_bets_home = total_bets
-				odds.save()
+			# if instance.bet_selection_type in h:
+			# 	total_bets = odds.total_bets_home
+			# 	i = total_bets.index(instance.bet_amount)
+			# 	del total_bets[i]
+			# 	odds.total_bets_home = total_bets
+			# 	odds.save()
 
-			if instance.bet_selection_type in a:
-				total_bets = odds.total_bets_away
-				i = total_bets.index(instance.bet_amount)
-				del total_bets[i]
-				odds.total_bets_away = total_bets
-				odds.save()
+			# if instance.bet_selection_type in a:
+			# 	total_bets = odds.total_bets_away
+			# 	i = total_bets.index(instance.bet_amount)
+			# 	del total_bets[i]
+			# 	odds.total_bets_away = total_bets
+			# 	odds.save()
 
-			if instance.bet_selection_type in d:
-				total_bets = total_bets_draw
-				i = total_bets.index(instance.bet_amount)
-				del total_bets[i]
-				odds.total_bets_draw = total_bets
-				odds.save()
+			# if instance.bet_selection_type in d:
+			# 	total_bets = total_bets_draw
+			# 	i = total_bets.index(instance.bet_amount)
+			# 	del total_bets[i]
+			# 	odds.total_bets_draw = total_bets
+			# 	odds.save()
 
 		if errors:
 			raise serializers.ValidationError({'errors' : errors})
@@ -389,6 +396,19 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		validated_data['bets'] = bets
 		validated_data['odd_data'] = market_rules
 		bets.deduct_wallet(partner_account_data, odds_data)
+
+		total_bet_number = BetsTotalNumber.objects.filter(odds_id=bets.odds_id, bet_selection_type=bets.bet_selection_type).allow_filtering()
+		
+		if not total_bet_number:
+			bet_total_number = BetsTotalNumber()
+			bet_total_number.odds_id = bets.odds_id
+			bet_total_number.bet_selection_type = bets.bet_selection_type
+			bet_total_number.total_bets = bets.bet_amount
+			bet_total_number.numbers_bets = 1
+			bet_total_number.save()
+		else:
+			obj = total_bet_number.first()
+			obj.update_totals(bets.bet_amount)
 
 		if 0 in market_rules.odds.values() or sum(1 for row in market_rules.odds.values() if row < 0) == 2:
 			market_rules.status = 'closed'
