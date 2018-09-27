@@ -846,8 +846,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 							map_market_name = row.game_market_name
 							map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
-							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner')
-							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
+							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner', bet_result_type='P')
+							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)})
 
 							for markets in map_markets:
 								home_score = home
