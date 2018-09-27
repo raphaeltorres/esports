@@ -71,7 +71,7 @@ class MarketProfileSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelM
     filter_fields = ('game_type_id')
     queryset = MarketProfileSetting.objects.all().order_by('id')
 
-class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
@@ -314,7 +314,7 @@ class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
         # serializer = MarketStraightSerializer(queryset, many=True)
         return Response(market_straight, status=status.HTTP_200_OK)
 
-class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
