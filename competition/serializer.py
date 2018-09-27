@@ -772,12 +772,15 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						allow_handicap = row.bet_type.allow_handicap
 						handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
 
-						if result_type.lower() == 'proposition':
-							winner = value
-							row.bet_selection_won = winner
-							row.save()
+						# if result_type.lower() == 'proposition':
+						# 	winner = value
+						# 	row.bet_selection_won = winner
+						# 	row.save()
 
-						if row.market_option in ['match', 'round']:
+						if row.market_option in ['match', 'round', 'map']:
+							if result_type.lower() == 'proposition':
+								winner = value
+							
 							if result_type.lower() == 'scoreline' and (value != "" and value is not None):
 								home, away = value.split(':', 1)
 								home = float(home)
@@ -819,6 +822,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											winner = selection[1]
 										else:
 											winner = "draw"
+
 						row.bet_selection_won = winner
 						row.save()
 
@@ -850,6 +854,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
 
 							for markets in map_markets:
+								print(markets.id, markets.bet_result_type)
 								home_score = home
 								away_score = away
 

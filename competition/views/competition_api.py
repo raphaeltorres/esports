@@ -264,7 +264,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         rp.result,
                         rp.result_status,
                         rp.settlement_status
-                     FROM esportsdb.event ev
+                     FROM event ev
                      LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
                      LEFT JOIN competition cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type gm ON gm.id = cp.game_type_id
