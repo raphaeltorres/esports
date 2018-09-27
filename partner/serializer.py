@@ -123,8 +123,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				
 				for bt in bet_odds.filter(status='confirmed').allow_filtering():
 					if odd.bet_selection_won:
-
-						if allow_handicap and handicap_value and row.get('result_type') == 'Scoreline':
+						if allow_handicap and handicap_value and row.get('result_type').lower() == 'scoreline':
 							home, away = result.split(':', 1)
 							home = float(home)
 							away = float(away)
@@ -139,11 +138,19 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 								print('[{}+{}]({}) = {}'.format(home,away,bt.handicap, winner))
 
 							if 'home' in selection:
+								# print(bt.bet_selection_type)
 
-								if bt.handicap < 0:
-									home = float(home) + (bt.handicap)
-								elif bt.handicap > 0:
-									away = float(away) + (bt.handicap)
+								if bt.bet_selection_type == 'home':
+									if bt.handicap > 0:
+										home = float(home) + bt.handicap
+									elif bt.handicap < 0:
+										home = float(home) - abs(bt.handicap)
+									
+								if bt.bet_selection_type == 'away':
+									if bt.handicap > 0:
+										away = float(away) + bt.handicap
+									elif bt.handicap < 0:
+										away = float(away) - abs(bt.handicap)
 
 								if home > away:
 									winner = selection[0]
@@ -152,7 +159,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 								else:
 									winner = "draw"
 								
-								print('[{}:{}]({}) = {}'.format(home,away,bt.handicap, winner))
+								#print('selection:{} [{}:{}]({}) = {}'.format(bt.bet_selection_type,home,away,bt.handicap, winner))
 
 							if bt.bet_selection_type == winner:
 								bt.result = 'win'
