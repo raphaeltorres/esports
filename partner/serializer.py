@@ -407,16 +407,10 @@ class BetOddsSerializer(serializers.ModelSerializer):
 			bets = BetPlacement.filter(odds_id=obj.id, status="confirmed").allow_filtering()
 			total_bets = list(bets.filter(bet_selection_type=rw).values_list('bet_amount', flat=True).allow_filtering())
 
-			total_bets = 0
-			number_bets = 0
-
-			total_bet_number = BetsTotalNumber.objects.filter(odds_id=obj.id, bet_selection_type=rw).allow_filtering()
-			tbn = total_bet_number.first()
-
 			odds_data.update({
 				rw : obj.odds[rw],
-				'number_bets_{}'.format(rw): tbn.numbers_bets,
-				'total_bets_{}'.format(rw): obj.millify(tbn.total_bets)
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): obj.millify(sum(total_bets))
 			})
 
 		return odds_data
