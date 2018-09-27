@@ -921,6 +921,16 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		return instance
 
 	def create(self, data):
+
+		forlog = """
+		==================================================
+		{}
+		==================================================
+		""".format(data)
+		datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+		logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+		logging.info(forlog)
+
 		event = data.get('event')
 
 		try:
