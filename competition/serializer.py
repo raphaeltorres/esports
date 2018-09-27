@@ -846,8 +846,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 							map_market_name = row.game_market_name
 							map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
-							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner')
-							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_result_type='P')
+							map_markets = event_odds.filter(market_option='map').exclude(bet_type__name='Winner',bet_type__result_type='P')
+							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)})
 
 							for markets in map_markets:
 								home_score = home
@@ -1011,7 +1011,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 				if game_market_name is None:
 					game_market_name = ""
 				
-				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'proposition'
+				result_type = 'Scoreline' if row.bet_type.result_type == 'S' else 'Proposition'
 
 				if row.market_option =='match' or (row.market_option =='map' and row.bet_type.name.lower() == 'winner') or (row.market_option =='round' and result_type.lower() == 'proposition'):
 					x = {
