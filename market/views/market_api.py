@@ -230,7 +230,7 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                 }
 
                 for selection_type_name in selection:
-                    bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").count()
+                    bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed")..allow_filtering()
 
                     try:
                         if selection_type_name in selection_odds:
@@ -241,7 +241,7 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                             'total_bets_{}'.format(selection_type_name):millify(sum([])),
-                            'bets' : bets,
+                            'bets' : bets.count(),
                             'number_bets_{}'.format(selection_type_name): len([])
                             })
                     except:
