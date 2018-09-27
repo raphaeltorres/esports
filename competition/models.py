@@ -738,7 +738,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	# odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
-	event = models.OneToOneField(Event, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+	event = models.ForeignKey(Event, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
 	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
 	result_status = models.CharField(default='NR', max_length=10, db_index=True, choices=RESULT_STATUS_OPTION, help_text="Result Status: Resulted/Not Resulted")
 	settlement_status = models.CharField(default='Opened', max_length=10, db_index=True, choices=SETTLEMENT_STATUS_OPTION, help_text="Settlement Status: Opened/Processed")
