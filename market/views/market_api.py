@@ -22,6 +22,8 @@ from datetime import datetime, timedelta
 from django.db import connection
 from esports.utils import *
 from cass.models import BetPlacement
+from cassandra.cluster import Cluster
+from django.conf import settings
 
 class MarketOddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -105,6 +107,14 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
         game_type_id = request.query_params.get('game_type_id', False)
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
+
+        cassndra = settings.DATABASES['cassandra']
+        cluster = Cluster([cassndra['HOST']])
+        session = cluster.connect(cassndra['NAME'])
+        cqlstring = "select count(*) as number_markets from bets;"
+
+        # for row in session.execute(cqlstring):
+        #     print(row.number_markets)
 
         queryset = self.queryset
         if start_date and end_date:
@@ -230,7 +240,19 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                 }
 
                 for selection_type_name in selection:
-                    bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").allow_filtering()
+                    # bets = BetPlacement.filter(odds_id=odd_js['odds_id'], status="confirmed").allow_filtering()
+
+                    cqlstring = """
+                                SELECT count(*) as number_markets, sum(bet_amount) as total_bets FROM bets 
+                                WHERE odds_id={} AND bet_selection_type='{}' AND status='confirmed' ALLOW FILTERING;
+                                """.format(odd_js['odds_id'], selection_type_name)
+                    
+                    total_bets = 0
+                    number_bets = 0
+
+                    for row in session.execute(cqlstring):
+                        total_bets = row.number_markets
+                        number_bets = row.total_bets
 
                     try:
                         if selection_type_name in selection_odds:
@@ -240,9 +262,8 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                             
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
-                            'total_bets_{}'.format(selection_type_name):millify(sum([])),
-                            'bets' : list(bets.values_list('clustering_key', flat=True)),
-                            'number_bets_{}'.format(selection_type_name): len([])
+                            'total_bets_{}'.format(selection_type_name):millify(total_bets),
+                            'number_bets_{}'.format(selection_type_name): number_bets
                             })
                     except:
                         total_bets_draw = [row.bet_amount for row in bets.filter(bet_selection_type="draw").allow_filtering()]
