@@ -241,7 +241,7 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                             'total_bets_{}'.format(selection_type_name):millify(sum([])),
-                            'bets' : bets.count(),
+                            'bets' : list(bets.values_list('clustering_key', flat=True)),
                             'number_bets_{}'.format(selection_type_name): len([])
                             })
                     except:
