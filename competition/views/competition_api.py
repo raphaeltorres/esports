@@ -404,7 +404,14 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
     def create(self, request):
         response = {}
-        serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+        event = request.data.get('event')
+
+        try:
+            result_process = ResultProcessing.objects.get(event=event)
+            serializer = ResultProcessingV2Serializer(result_process, data=request.data, context={'request': request})
+        except ObjectDoesNotExist:
+            serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+
         if serializer.is_valid():
             serializer.save()
             event = serializer.data['event_id']
