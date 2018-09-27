@@ -854,7 +854,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 
 							for markets in map_markets:
-								print(markets.id, markets.bet_result_type)
 								home_score = home
 								away_score = away
 

@@ -103,17 +103,25 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			if True in result_empty:
 				raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
 
+			now = datetime.now()
+
 			for row in instance.result:
 				result = row.get('value')
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
-				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'), status='confirmed').allow_filtering()
+				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'))
+
+				cancelled_bet = bet_odds.filter(status='cancelled').allow_filtering()
+				
+				for cn in cancelled_bet:
+					cn.settlement_date_created = now
+					cn.save()
 
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
 				allow_handicap = odd.bet_type.allow_handicap
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
-				for bt in bet_odds:
+				for bt in bet_odds.filter(status='confirmed').allow_filtering():
 					if odd.bet_selection_won:
 
 						if allow_handicap and handicap_value and row.get('result_type') == 'Scoreline':
@@ -180,7 +188,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							})
 
 						bt.status = 'settled'
-						bt.settlement_date_created = datetime.now()
+						bt.settlement_date_created = now
 						bt.save()
 
 					# if odd.market_option == 'map':
@@ -306,9 +314,15 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			odds = instance.event.odds_event.all()
 
 			for row in odds:
-				bets = BetPlacement.objects.filter(odds_id=row.id, status='settled').allow_filtering()
+				bets = BetPlacement.objects.filter(odds_id=row.id)
 
-				for rw in bets:
+				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
+
+				for cn in cancelled_bet:
+					cn.settlement_date_created = None
+					cn.save()
+
+				for rw in bets.filter(status='settled').allow_filtering():
 					try:
 						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type='win')
 						balance = transaction.balance_transaction.balance
