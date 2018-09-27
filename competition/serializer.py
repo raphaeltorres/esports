@@ -923,18 +923,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 	def create(self, data):
 		event = data.get('event')
 
-		for_log = """
-		=================================
-		REQUEST:
-		request_data: {}
-		=================================
-		""".format(data)
-
-		datenow = datetime.now().strftime("%Y-%m-%d")
-
-		logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-		logging.info(for_log)
-
 		try:
 			result_processing = ResultProcessing.objects.get(event=event)
 		except ObjectDoesNotExist:
