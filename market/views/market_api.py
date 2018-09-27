@@ -80,6 +80,19 @@ class V2MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
     queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
     filter_class = MarketStraightFilter
 
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
     def retrieve(self, request, pk):
         self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
         if self.queryset.count() == 0:
