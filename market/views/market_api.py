@@ -102,7 +102,7 @@ class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404
-
+    
     def retrieve(self, request, pk):
         self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
         if self.queryset.count() == 0:
@@ -246,19 +246,19 @@ class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                     try:
                         if selection_type_name in selection_odds:
                             total_bets = 0
-                            num_markets = 0 
+                            numbers_bets = 0 
 
                             total_bet_number = bets.filter(bet_selection_type=selection_type_name).allow_filtering()
                             tbn = total_bet_number.first()
 
                             if tbn:
                                 total_bets = tbn.total_bets
-                                num_markets = tbn.num_markets
+                                numbers_bets = tbn.numbers_bets
                             
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
-                            'total_bets_{}'.format(selection_type_name):millify(total_bets),
-                            'number_bets_{}'.format(selection_type_name): num_markets
+                                'total_bets_{}'.format(selection_type_name):millify(total_bets),
+                                'number_bets_{}'.format(selection_type_name): numbers_bets
                             })
                     except:
                         total_bets_draw = bets.filter(bet_selection_type="draw").allow_filtering()
@@ -269,11 +269,11 @@ class MarketStraightV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, 
                         
                         if obj:
                             total_bet_draw = obj.total_bets
-                            num_market_draw = obj.num_markets
+                            numbers_bets_draw = obj.numbers_bets
 
                         event_odds.update({
                         'total_bets_draw' : millify(total_bet_draw),
-                        'total_bets_draw' : num_market_draw
+                        'total_bets_draw' : numbers_bets_draw
                     })
 
                     if selection_type_name == 'home':
