@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.db.models.functions import Lower
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import Partner, Bets
-from competition.models import Odds, ResultProcessing
+from competition.models import Event, Odds, ResultProcessing
 from datetime import datetime
 from cass.models import *
 from math import floor
@@ -18,6 +18,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     	counter = 0
 
     	for row in obj:
+    		event = Event.objects.get(pk=row['event_id'])
+
     		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
     		stakef = original_amount
@@ -68,6 +70,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
 				'event_id' : row['event_id'],
+				'event_start_date' : event.event_date,
 				'odds' :  round(row['odds'],2)})
 
     	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
