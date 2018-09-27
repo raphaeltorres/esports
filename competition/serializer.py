@@ -928,10 +928,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		except ObjectDoesNotExist:
 			odds = Odds.objects.filter(event=event.id, status='resulting')
 			can_settle = True
-			
-			request = self.context['request']
-			audit = CassAuditLogs.esport_audit_logs(event.id, 'Create', 'Result Process', 'Result Process', data, request.user.username)
-			
+
 			for row in odds:
 				odds_id = row.id
 				status = row.status
