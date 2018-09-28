@@ -524,7 +524,6 @@ class Odds(ChangesMixin, models.Model):
 
 		elif bet_amount >= jump_trigger:
 			# if someone bets 1600 (which is 80% of the market), it will jump 8 points and pause (edited)
-			odds_id.status = 'pause'
 			jump_point = trigger_times
 			print("trace2")
 			print("jump_point: {}".format(jump_point))
