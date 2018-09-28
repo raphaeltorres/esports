@@ -98,6 +98,13 @@ class PartnerAccount(ChangesMixin, models.Model):
         wallet_balance = self.balance_partner_account
         return sum(wallet_balance.values_list('balance',flat=True))
 
+@receiver(models.signals.post_save, sender=PartnerAccount)
+def partner_account_category(sender, instance, created, *args, **kwargs):
+    if created:
+        if not instance.category:
+            instance.category = AccountCategory.objects.get(pk=1)
+            instance.save()
+
 class PartnerToken(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     partner_account = models.ForeignKey(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="partner_account_token", help_text="Partner Account Token")
