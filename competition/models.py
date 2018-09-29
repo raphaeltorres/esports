@@ -501,7 +501,6 @@ class Odds(ChangesMixin, models.Model):
 
 		# If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
-			print("old_max_bet_amount: {}".format(max_bet_amount))
 			max_bet_amount = allowed_bet_amount
 
 		if not max_bet_amount:
@@ -518,15 +517,15 @@ class Odds(ChangesMixin, models.Model):
 
 		if bet_amount > max_bet_amount:
 			print("trace1")
-			print("if bet_amount > max_bet_amount")
 			return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
 			# jump_point = jump_maxbet
 
 		elif bet_amount >= jump_trigger:
-			# if someone bets 1600 (which is 80% of the market), it will jump 8 points and pause (edited)
-			jump_point = trigger_times
 			print("trace2")
-			print("jump_point: {}".format(jump_point))
+			jump_point = trigger_times
+			# print("t2 jump_point: {}".format(jump_point))
+			# print("t2 jump_trigger: {}".format(jump_trigger))
+			# print("t2 jump_maxbet: {}".format(jump_maxbet))
 		else:
 			print("trace3")
 			jump_point = round(bet_amount / jump_trigger)
@@ -539,15 +538,32 @@ class Odds(ChangesMixin, models.Model):
 			if bet_amount >= jump_trigger:
 				jump_point = trigger_times
 			print("trace4")
-			print("max_bet: {}".format(max_bet))
-			print("jump_point: {}".format(jump_point))
+			# print("t4 jump_point: {}".format(jump_point))
+			# print("t4 jump_trigger: {}".format(jump_trigger))
+			# print("t4 jump_maxbet: {}".format(jump_maxbet))
 
 
 		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
+			print("trace5")
 			odds_id.status = 'pause'
 			jump_point = jump_maxbet
-			print("trace5")
-			print("jump_point: {}".format(jump_point))
+
+		# print("=================================")
+		# print("max_bet_amount: {}".format(max_bet_amount))
+		# print("max_bet: {}".format(max_bet))
+		# print("spread: {}".format(spread))
+		# print("max_bet_weightage: {}".format(max_bet_weightage))
+		# print("max_payout: {}".format(max_payout))
+		# print("euro_odds: {}".format(euro_odds))
+		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		# print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+		# print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
+		# print("trigger_times: {}".format(trigger_times))
+		# print("jump_point: {}".format(jump_point))
+		# print("jump_trigger: {}".format(jump_trigger))
+		# print("market_option: {}".format(odds_id.market_option))
+		# print("bet_type_name: {}".format(odds_id.bet_type_name))
+		# print("=================================")
 
 		for_log = """
 		=================================
@@ -555,7 +571,6 @@ class Odds(ChangesMixin, models.Model):
 		odds_id: {}
 		bet_amount: {}
 		odds: {}
-		spread: {}
 
 		RESPONSE:
 		max_bet_amount: {}
@@ -576,7 +591,6 @@ class Odds(ChangesMixin, models.Model):
 				odds_id,
 				bet_amount,
 				odds,
-				spread,
 				max_bet_amount,
 				max_bet,
 				max_bet_weightage,
