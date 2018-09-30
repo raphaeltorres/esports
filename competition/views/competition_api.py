@@ -18,6 +18,9 @@ from ..filters import *
 from django.db.models import Q, F
 from datetime import timedelta
 from django.db import connection
+import logging
+from django.conf import settings
+from datetime import datetime,tzinfo,timedelta
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -29,6 +32,22 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     filter_class = CompetitionFilter
     filter_fields = ('id','game_type_id','name')
     queryset = Competition.objects.all().order_by('name')
+
+    def list(self, request):
+        competition_id = request.query_params.get('id')
+        game_type_id = request.query_params.get('game_type_id')
+        game_profile_id = request.query_params.get('game_profile_id')
+        market_profile_id = request.query_params.get('market_profile_id')
+        name = request.query_params.get('name')
+        cstatus = request.query_params.get('status')
+
+        queryset = self.queryset
+
+        if competition_id:
+            queryset = queryset.filter(pk=competition_id)
+
+        serializer = CompetitionSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
@@ -405,6 +424,14 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     def create(self, request):
         response = {}
         event = request.data.get('event')
+        for_log = """
+        =================================
+        =================================
+        """.format(request.data)
+        
+        datenow = datetime.now().strftime("%Y-%m-%d")
+        logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        logging.info(for_log)
 
         try:
             result_process = ResultProcessing.objects.get(event=event)
