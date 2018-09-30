@@ -424,11 +424,13 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
     def create(self, request):
         response = {}
         event = request.data.get('event')
+        
         for_log = """
         =================================
+        request: {}
         =================================
         """.format(request.data)
-        
+
         datenow = datetime.now().strftime("%Y-%m-%d")
         logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
         logging.info(for_log)
