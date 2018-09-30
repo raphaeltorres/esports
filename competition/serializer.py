@@ -730,6 +730,16 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		instance.event.odds_event.all().update(bet_selection_won=None)
 		event_odds = data.get('event').odds_event.filter(status='resulting')
 
+		for rw in event_odds:
+			if not any(d.get('odds_id', None) == rw.id for d in rp_result):
+				rp_result.append({
+						"odds_id": rw.id,
+						"game_market_name": rw.game_market_name,
+						"market_option" : rw.market_option,
+						"result_type": rw.bet_result_type,
+						"value": None
+				})
+
 		if data_result:
 			for row in event_odds.exclude(market_option="map", handicap__isnull=False):
 				odds_search = next((item for item in rp_result if item["odds_id"] == row.id), False)
@@ -854,11 +864,16 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 							map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 
 							for markets in map_markets:
+								
 								home_score = home
 								away_score = away
 
 								market_search = next((item for item in rp_result if item["odds_id"] == markets.id), False)
-
+								map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
+								map_allow_handicap = markets.bet_type.allow_handicap
+								map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
+								map_winnner = ''
+				
 								if market_search:
 
 									market_res = self.get_result_dict(rp_result, key='odds_id')
@@ -869,12 +884,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 										'result_type' : result_type,
 										'value' : value
 									})
-
-									map_selection = [sel.bet_selection_type_details.name.lower() for sel in markets.bet_type.bet_selection_type.filter(selected=True)]
-									map_allow_handicap = markets.bet_type.allow_handicap
-									map_handicap_value = float(markets.handicap) if markets.handicap is not 'NA' and markets.handicap is not None else False
-									map_winnner = ''
-									
+		
 									if ('even' or 'odd') in map_selection:
 										if (home+away) % 2 == 0:
 											map_winnner = 'even'
