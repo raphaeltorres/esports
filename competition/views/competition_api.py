@@ -33,21 +33,21 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     filter_fields = ('id','game_type_id','name')
     queryset = Competition.objects.all().order_by('name')
 
-    def list(self, request):
-        competition_id = request.query_params.get('id')
-        game_type_id = request.query_params.get('game_type_id')
-        game_profile_id = request.query_params.get('game_profile_id')
-        market_profile_id = request.query_params.get('market_profile_id')
-        name = request.query_params.get('name')
-        cstatus = request.query_params.get('status')
+    # def list(self, request):
+    #     competition_id = request.query_params.get('id')
+    #     game_type_id = request.query_params.get('game_type_id')
+    #     game_profile_id = request.query_params.get('game_profile_id')
+    #     market_profile_id = request.query_params.get('market_profile_id')
+    #     name = request.query_params.get('name')
+    #     cstatus = request.query_params.get('status')
 
-        queryset = self.queryset
+    #     queryset = self.queryset
 
-        if competition_id:
-            queryset = queryset.filter(pk=competition_id)
+    #     if competition_id:
+    #         queryset = queryset.filter(pk=competition_id)
 
-        serializer = CompetitionSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    #     serializer = CompetitionSerializer(queryset, many=True)
+    #     return Response(serializer.data, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
