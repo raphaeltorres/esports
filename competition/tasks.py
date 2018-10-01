@@ -62,7 +62,7 @@ class EventResultTask(Task):
 		for row in events.filter(in_play=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
-				for odds in row.odds_event.all():
+				for odds in row.odds_event.exclude(status='resutling'):
 					if (sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0) or odds.bet_type.id == 1:
 						odds.status = 'resulting'
 						odds.in_play_trigger = True
@@ -77,7 +77,7 @@ class EventResultTask(Task):
 		for in_play_true in events.filter(in_play=True):
 			event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
-				for odds in in_play_true.odds_event.all():
+				for odds in in_play_true.odds_event.exclude(status='resutling'):
 					odds.status = 'pause'
 					odds.in_play_trigger = True
 					odds.save()
