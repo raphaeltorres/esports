@@ -214,21 +214,23 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = LiveEventSerializer
+    # queryset = Event.objects.filter(
+    #     status=True,
+    #     live_stream__isnull=False,
+    #     odds_event__bet_type=1,
+    #     # event_date__lte=datetime.datetime.now(),
+    #     # event_closed_date__gte=datetime.datetime.now(),
+    #     event_date__lte=timezone.now(),
+    #     # event_closed_date__gte=timezone.now(),
+    #     odds_event__status__in=["open", "paused"],
+    #     odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
+    
     queryset = Event.objects.filter(
         status=True,
         live_stream__isnull=False,
         odds_event__bet_type=1,
-        # event_date__lte=datetime.datetime.now(),
-        # event_closed_date__gte=datetime.datetime.now(),
-        event_date__lte=timezone.now(),
-        # event_closed_date__gte=timezone.now(),
-        odds_event__status__in=["open", "paused"],
-        odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
-    queryset = Event.objects.filter(
-        status=True,
-        odds_event__bet_type=1,
         odds_event__status__in=["open","pause"],
-        odds_event__market_option="match").order_by('event_date').distinct()
+        odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
 
     def list(self, request):
         live_event = []
