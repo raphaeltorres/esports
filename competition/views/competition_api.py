@@ -33,21 +33,90 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     filter_fields = ('id','game_type_id','name')
     queryset = Competition.objects.all().order_by('name')
 
-    # def list(self, request):
-    #     competition_id = request.query_params.get('id')
-    #     game_type_id = request.query_params.get('game_type_id')
-    #     game_profile_id = request.query_params.get('game_profile_id')
-    #     market_profile_id = request.query_params.get('market_profile_id')
-    #     name = request.query_params.get('name')
-    #     cstatus = request.query_params.get('status')
+    def retrieve(self, request, pk):
+        self.queryset = Competition.objects.filter(pk=pk)
+        if self.queryset.count() == 0:
+            raise Http404
+        competition = self.list(request, True)
+        return Response(next(iter(competition)), status=status.HTTP_200_OK) 
 
-    #     queryset = self.queryset
+    def list(self, request, callback=False):
+        competition_id = request.query_params.get('id')
+        game_type_id = request.query_params.get('game_type_id')
+        game_profile_id = request.query_params.get('game_profile_id')
+        market_profile_id = request.query_params.get('market_profile_id')
+        name = request.query_params.get('name')
+        cstatus = request.query_params.get('status')
 
-    #     if competition_id:
-    #         queryset = queryset.filter(pk=competition_id)
+        queryset = self.queryset
 
-    #     serializer = CompetitionSerializer(queryset, many=True)
-    #     return Response(serializer.data, status=status.HTTP_200_OK)
+        if competition_id:
+            queryset = queryset.filter(pk=competition_id)
+
+        if game_type_id:
+            queryset = queryset.filter(game_type__id=game_type_id)
+
+        if game_profile_id:
+            queryset = queryset.filter(game_profile__id=game_profile_id)
+
+        if market_profile_id:
+            queryset = queryset.filter(market_profile__id=market_profile_id)
+
+        if name:
+            queryset = queryset.filter(name=name)
+
+        if cstatus:
+            queryset = queryset.filter(status=cstatus)
+
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        competition_list = []
+
+        if ids:
+            competition = connection.cursor()
+
+            sql = """
+                    SELECT *, 
+                        competition.id as competition_id,
+                        competition.name as competition_name,
+                        competition.short_name as competition_short_name,
+                        competition.status as competition_status,
+                        game_type.id as game_type_id,
+                        game_type.name as game_type_name,
+                        game_profile.id as game_profile_id
+                    FROM competition 
+                    LEFT JOIN game_type on competition.game_type_id = game_type.id
+                    LEFT JOIN game_profile on game_profile.id = competition.game_profile_id WHERE competition.id IN ({})
+                    ORDER BY competition.name ASC""".format(ids)
+
+            competition.execute(sql)
+            competition_desc = competition.description
+
+            for row in competition.fetchall():
+                raw = dict(zip([col[0] for col in competition_desc], row))
+                
+                competition_list.append({
+                    'id' : raw.get('competition_id'),
+                    'name' : raw.get('competition_name'),
+                    'short_name' : raw.get('competition_short_name'),
+                    'game_type_id' : raw.get('game_type_id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'game_profile_id' : raw.get('game_profile_id'),
+                    'game_profile_name' : raw.get('game_profile_name'),
+                    'market_profile_id' : None,
+                    'market_profile_name' : None,
+                    'order_number': raw.get('order_number'),
+                    'status' : True if raw.get('competition_status') else False,
+                    'combo_bet': raw.get('combo_bet'),
+                    'start_date': raw.get('start_date').isoformat() + 'Z' if raw.get('start_date') else None,
+                    'end_date' : raw.get('end_date').isoformat() + 'Z' if raw.get('end_date') else None,
+                    'live_stream' : raw.get('live_stream'),
+                    'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(raw.get('competition_logo')) if raw.get('competition_logo') else None
+                })
+        if callback:
+            return competition_list
+
+        # serializer = CompetitionSerializer(queryset, many=True)
+        return Response(competition_list, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
