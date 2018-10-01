@@ -216,6 +216,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     serializer_class = LiveEventSerializer
     queryset = Event.objects.filter(
         status=True,
+        live_stream__isnull=False,
         odds_event__bet_type=1,
         odds_event__status__in=["open","pause"],
         odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
