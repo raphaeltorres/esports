@@ -41,7 +41,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         status=True,
         odds_event__bet_type=1,
         odds_event__status__in=["open"],
-        odds_event__market_option="match").order_by('event_date').distinct().values_list('id',flat=True)
+        odds_event__market_option="match").exclude(resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct().values_list('id',flat=True)
 
     def list(self, request):
         featured_event = []
@@ -230,7 +230,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         live_stream__isnull=False,
         odds_event__bet_type=1,
         odds_event__status__in=["open","pause"],
-        odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
+        odds_event__market_option="match").exclude(live_stream='',resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct()
 
     def list(self, request):
         live_event = []
