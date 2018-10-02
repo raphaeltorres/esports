@@ -159,6 +159,8 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 							if bt.bet_selection_type == winner:
 								bt.result = 'win'
+							elif odd.bet_selection_won == 'draw':
+								bt.result = 'draw'
 							else:
 								bt.result = 'loss'
 						elif odd.bet_type_name.lower() != '1x2':
