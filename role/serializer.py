@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User , Group , Permission
 from django.core.exceptions import ObjectDoesNotExist
+from rest_framework.validators import UniqueValidator
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from .models import *
@@ -58,24 +59,8 @@ class GroupSerializer(serializers.ModelSerializer):
     """
     GroupSerializer - used to retrieve , create and update group.
     """
-    name = serializers.CharField(required=True, max_length=100)
+    name = serializers.CharField(required=True, max_length=100, validators=[UniqueValidator(queryset=Group.objects.all())])
     permissions = serializers.PrimaryKeyRelatedField(required=False,many=True,queryset=Permission.objects.all())
-
-    # Validation if group name already exist
-    def validate_name(self, value):
-        request = self.context['request']
-        if request.method == 'POST':
-            duplicate = Group.objects.filter(name=value)
-            if(duplicate.count() != 0):
-                raise serializers.ValidationError('Group name already exist.')
-        
-        if request.method == 'PUT':
-            if self.instance.name != value:
-                name_exist = Group.objects.filter(name__icontains=value)
-                if(name_exist.count() != 0):
-                    raise serializers.ValidationError('Group name already exist.')
-
-        return value
 
     class Meta:
     	model = Group
@@ -87,8 +72,8 @@ class GroupSerializer(serializers.ModelSerializer):
 
         if permissions:
             group.permissions.set(permissions)
+            validated_data['permissions'] = [row.id for row in permissions]
 
-        validated_data['permissions'] = [row.id for row in permissions]
         audit = AuditLogs.esport_audit_logs(group.name, 'Create', 'Role', 'Role', validated_data)
 
         return group

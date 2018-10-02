@@ -126,7 +126,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         status=True,
         odds_event__bet_type=1,
         odds_event__status__in=["open","pause"],
-        odds_event__market_option="match").exclude(odds_event__status='resulting').order_by('event_date').distinct()
+        odds_event__market_option="match").exclude(resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct()
 
     def list(self, request):
         upcoming_event = []
