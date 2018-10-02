@@ -227,10 +227,11 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     
     queryset = Event.objects.filter(
         status=True,
+        live_stream__isnull=False,
         event_date__lte=timezone.now(),
         odds_event__bet_type=1,
         odds_event__status__in=["open","pause"],
-        odds_event__market_option="match").exclude(live_stream__isnull=True,live_stream='',resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct()
+        odds_event__market_option="match").exclude(live_stream='',resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct()
 
     def list(self, request):
         live_event = []
