@@ -130,16 +130,13 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							winner = ''
 
 							if 'over' in selection:
-								# print("over under flow")
 								if (home+away) > bt.handicap:
 									winner = selection[0]
 								elif (home+away) < bt.handicap:
 									winner = selection[1]
-								print('[{}+{}]({}) = {}'.format(home,away,bt.handicap, winner))
+								#print('[{}+{}]({}) = {}'.format(home,away,bt.handicap, winner))
 
 							if 'home' in selection:
-								# print(bt.bet_selection_type)
-
 								if bt.bet_selection_type == 'home':
 									if bt.handicap > 0:
 										home = float(home) + bt.handicap
@@ -158,32 +155,44 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									winner = selection[1]
 								else:
 									winner = "draw"
-								
 								#print('selection:{} [{}:{}]({}) = {}'.format(bt.bet_selection_type,home,away,bt.handicap, winner))
 
 							if bt.bet_selection_type == winner:
 								bt.result = 'win'
 							else:
 								bt.result = 'loss'
-						else:
+						elif odd.bet_type_name.lower() != '1x2':
+							if bt.bet_selection_type == odd.bet_selection_won and odd.bet_selection_won != 'draw':
+								bt.result = 'win'
+							elif odd.bet_selection_won == 'draw':
+								bt.result = 'draw'
+							else:
+								bt.result = 'loss'
+						elif odd.bet_type_name.lower() == '1x2':
 							if bt.bet_selection_type == odd.bet_selection_won:
 								bt.result = 'win'
 							else:
 								bt.result = 'loss'
 
-						if bt.result == 'win':
+						if bt.result == 'win' or bt.result == 'draw':
 							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
-							winnings =  floor(bt.winnings*100)/100
 							
+							if bt.result == 'win':
+								description = 'Winnings'
+								amount = floor(bt.winnings*100)/100
+							elif bt.result == 'draw':
+								description = 'Draw'
+								amount = bt.bet_amount
+
 							transaction = Transaction.objects.create(**{
 								'operator_id' : partner_account.partner_account.id,
 								'member' : partner_account,
-								'transaction_type' : 'win',
-								'description' : 'Winnings',
+								'transaction_type' : bt.result,
+								'description' : description,
 								'currency' : 'RMB',
-								'amount' : winnings,
+								'amount' : amount,
 								'reference_no' : bt.id,
-								'odd' : Odds.objects.get(pk=bt.odds_id)
+								'odd' : odd
 							})
 							
 							balance = Balance.objects.create(**{
@@ -191,7 +200,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 								"member": partner_account,
 								"operator_id": partner_account.partner_account.id,
 								"currency": 'RMB',
-								"balance": winnings
+								"balance": amount
 							})
 
 						bt.status = 'settled'
@@ -331,10 +340,10 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 				for rw in bets.filter(status='settled').allow_filtering():
 					try:
-						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type='win')
+						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type__in=['win','draw'])
 						balance = transaction.balance_transaction.balance
 
-						transaction.description = 'Unsettle winnings'
+						transaction.description = 'Unsettle'
 						transaction.transaction_type = 'unsettle'
 						transaction.amount = 0
 						transaction.balance_transaction.balance = 0
