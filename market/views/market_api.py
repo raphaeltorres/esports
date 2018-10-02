@@ -76,6 +76,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketStraightSerializer
+    # queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
     queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
     filter_class = MarketStraightFilter
 
@@ -104,7 +105,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     #         raise Http404
     
     def retrieve(self, request, pk):
-        self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
+        # self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
+        self.queryset = Event.objects.filter(pk=pk,status=True)
         if self.queryset.count() == 0:
             raise Http404
         event =  self.list(request, True)
