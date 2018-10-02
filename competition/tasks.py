@@ -67,7 +67,7 @@ class EventResultTask(Task):
 		} 
 
 	def run(self, *args, **kwargs):
-		events = self._model('Event').objects.filter(in_play_trigger=False)
+		events = self._model('Event').objects.filter(in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
 		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):
