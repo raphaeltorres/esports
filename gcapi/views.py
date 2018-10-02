@@ -284,7 +284,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
-                     WHERE ev.id IN ({})""" .format(ids)
+                     WHERE ev.id IN ({}) and ev.live_stream is not null and ev.live_stream != '' """ .format(ids)
 
             event.execute(sql)
             event_desc = event.description
