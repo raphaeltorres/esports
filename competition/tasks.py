@@ -54,9 +54,20 @@ class EventResultTask(Task):
 	def _model(self, model_name):
 		return apps.get_model('competition', model_name)
 
+	def socket_notification(self, obj):
+		url = 'https://socket.r4espt.com:7001/joinPush'
+		game_client =  {
+			'room' : 'gameclient', 
+			'event': 'gameclient-socket'
+		}
+
+		trading = {
+			'room' : 'odds', 
+			'event': 'update'
+		} 
+
 	def run(self, *args, **kwargs):
 		events = self._model('Event').objects.filter(in_play_trigger=False)
-		# now = datetime.now().strftime("%Y%m%d%H%M%S")
 		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):
