@@ -592,9 +592,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_away' : raw.get('participant_away'),
                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
                 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
-                'selection': selection,
-                'scoreline': scoreline,
-                'enumerate': json.loads(raw.get('json_odds'))['odds'],
+                # 'selection': selection,
+                # 'scoreline': scoreline,
                 'odds' : odds_data
         }
 
