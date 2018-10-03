@@ -595,6 +595,19 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'odds' : odds_data
         }
 
+
+
+        forlog = """
+===========================================================================
+SELECTION: {}
+SCORELINE: {}
+{}
+===========================================================================
+        """.format(selection, scoreline, data)
+        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+        logging.basicConfig(filename='{}/logs/gc_result_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        logging.info(forlog)
+
         return Response(data, status=status.HTTP_200_OK)
 
     def list(self, request):
