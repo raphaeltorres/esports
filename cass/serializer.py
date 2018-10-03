@@ -271,11 +271,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 					self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
 
-					if odds.status == 'new' or odds.status == 'pause':
-						errors.update({'status': ['Bet market is not yet open.'] })
+					if odds.status != 'open':
+						errors.update({'status': ['Bet market status is {}.'.format(odds.status)] })
+					# if odds.status == 'new' or odds.status == 'pause':
+					# 	errors.update({'status': ['Bet market is not yet open.'] })
 					# elif odds.status == 'closed' or odds.status == 'resulting':
-					elif odds.status == 'closed':
-						errors.update({'status': ['Bet market is already in {} status.'.format(odds.status)] })
+						
 
 					if bet_selection_type not in odds.odds:
 						errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
