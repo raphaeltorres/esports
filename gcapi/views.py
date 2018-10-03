@@ -60,7 +60,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})""" .format(ids)
         
-            odds_sql = """SELECT *,co.id as odds_id,(select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
+            odds_sql = """SELECT *,co.id as odds_id, co.status as odds_status, (select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
                           LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id 
                           WHERE bet_type_id=1 AND event_id IN ({}) and co.status='open' and market_option='match'""".format(ids)
       
@@ -81,7 +81,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 odds_data = {
                     'odds_id' : odds_raw.get('odds_id'),
                     'event_id' : odds_raw.get('event_id'),
-                    'status' : odds_raw.get('status'),
+                    'status' : odds_raw.get('odds_status'),
                     'max_bet_amount' : float(odds_raw.get('max_bet')) * float(odds_raw.get('max_bet_weightage'))
                 }
 
