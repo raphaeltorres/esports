@@ -408,7 +408,9 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 results = raw['result']
-                result_status = 'Not Resulted' if raw['result_status'] == 'NR' else 'Resulted'
+                result_status = 'Not Resulted'
+                if raw['result_status']:
+                    result_status = 'Not Resulted' if raw['result_status'] == 'NR' else 'Resulted'
                 settlement_status = raw['settlement_status'] if raw['settlement_status'] else "Opened"
                 event_odds = [rw for rw in odds_data if rw.get('event_id') == raw.get('event_id')]
                 result_json = []
