@@ -573,7 +573,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         row = event.fetchone()
         raw = dict(zip([col[0] for col in event_desc], row))
         score = raw.get('scoreline')
-        scoreline = score.split(':')
+        scoreline = [sc for sc in score.split(':')]
         selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
         data = {
