@@ -390,17 +390,18 @@ class Odds(ChangesMixin, models.Model):
 	@property
 	def odds_socket(self):
 		url = 'https://socket.r4espt.com:7001/joinPush'
-		odds_data = {
+		gameclient = {
 			'room' : 'gameclient', 
-			'event': 'gameclient-socket', 
-			'data' : {
+			'event': 'gameclient-socket'
+		}
+
+		gameclient_data = {
 				'handicap' : self.handicap,
 				'market_option' : self.market_option,
 				'odds_id' : self.id,
 				'status' : self.status,
 				'max_bet_amount' : self.max_bet_amount
-			} 
-		}
+		} 
 
 		fe_data = {
 			'handicap' : self.bet_type.allow_handicap,
@@ -431,13 +432,14 @@ class Odds(ChangesMixin, models.Model):
 		frontend = {
 			'room' : 'odds', 
 			'event': 'update', 
-			'data' : fe_data
+			'data' : [fe_data]
 		}
 
 		for i,j in enumerate(self.odds):
-			odds_data['data'].update({j : self.odds[j] })
+			gameclient_data.update({j : self.odds[j] })
 		
-		odds = requests.post(url, json=odds_data)
+		gameclient['data'] = [gameclient_data]
+		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
 
 		return odds.json()

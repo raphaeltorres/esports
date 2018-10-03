@@ -5,6 +5,7 @@ from datetime import datetime,tzinfo,timedelta
 from django.apps import apps
 from django.db import close_old_connections
 from django.utils import timezone
+import requests 
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -18,53 +19,48 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-class EventTask(Task):
-
-	def _model(self, model_name):
-		close_old_connections()
-		return apps.get_model('competition', model_name)
-
-	def run(self, event_id=None, *args, **kwargs):
-		# events = self._model('Event').objects.filter(id__in=ids)
-		events = self._model('Event').objects.all()
-		# now = datetime.now().strftime("%Y%m%d%H%M%S")
-		now = timezone.now().strftime("%Y%m%d%H%M%S")
-
-		for row in events.filter(in_play_trigger=False):
-			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-			if not row.in_play_trigger:
-				if (event_date < now):
-					in_play_status = 'pause' if row.in_play else 'closed'
-					for odds_event in row.odds_event.all():
-						odds_event.status = in_play_status
-						odds_event.save()
-						socket = odds_event.odds_socket
-					row.in_play_trigger = True
-					row.save()
-
-		# for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=datetime.now()).distinct():
-		for res in events.filter(in_play_trigger=True, odds_event__status__in=['closed'], event_closed_date__lte=timezone.now()).distinct():
-			for odds_event in res.odds_event.all():
-				odds_event.status = 'resulting'
-				odds_event.save()
-				socket = odds_event.odds_socket
-
 class EventResultTask(Task):
 
 	def _model(self, model_name):
 		return apps.get_model('competition', model_name)
 
-	def socket_notification(self, obj):
-		url = 'https://socket.r4espt.com:7001/joinPush'
-		game_client =  {
-			'room' : 'gameclient', 
-			'event': 'gameclient-socket'
-		}
+	def socket_notification(self, ids):
+		odds =  self._model('Odds').objects.filter(id__in=ids)
 
-		trading = {
-			'room' : 'odds', 
-			'event': 'update'
-		} 
+		url = 'https://socket.r4espt.com:7001/joinPush'
+		game_client =  {'room' : 'gameclient', 'event': 'gameclient-socket', 'data' : [] }
+		trading = {'room' : 'odds', 'event': 'update','data' : [] }
+
+		for row in odds:
+			
+			gc_data = {
+				'handicap' : row.handicap,
+				'market_option' : row.market_option,
+				'odds_id' : row.id,
+				'status' : row.status,
+				'max_bet_amount' : row.max_bet_amount
+			}
+
+			trading_data ={
+				'handicap' : row.bet_type.allow_handicap,
+				'status' : row.status,
+				'market_option' : row.market_option,
+				'handicap_value' : row.handicap,
+				'odds_id' : row.id
+			}
+
+			for i,j in enumerate(row.odds):
+				gc_data.update({j : row.odds[j] })
+				trading_data.update({j : row.odds[j] })
+			
+			game_client['data'].append(gc_data)
+			trading['data'].append(trading_data)
+
+		game_client_socket = requests.post(url, json=game_client)
+		trading_socket = requests.post(url, json=trading)
+
+		# print(game_client_socket.json())
+		# print(trading_socket.json())
 
 	def run(self, *args, **kwargs):
 		events = self._model('Event').objects.filter(in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
@@ -73,28 +69,31 @@ class EventResultTask(Task):
 		for row in events.filter(in_play=False):
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
-				for odds in row.odds_event.exclude(status='resutling'):
+				resulting = []
+				closed = []
+
+				event_odds = row.odds_event.exclude(status='resulting')
+
+				for odds in event_odds:
 					if (sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0) or odds.bet_type.id == 1:
-						odds.status = 'resulting'
-						odds.in_play_trigger = True
-						odds.save()
+						resulting.append(odds.id)
 					else:
-						odds.status = 'closed'
-						odds.in_play_trigger = True
-						odds.save()
+						closed.append(odds.id)
+				event_odds.filter(id__in=resulting).update(status='resulting',in_play_trigger=True)
+				event_odds.filter(id__in=closed).update(status='closed',in_play_trigger=True)
 				row.in_play_trigger=True
 				row.save()
+				self.socket_notification([*resulting, *closed])
 
 		for in_play_true in events.filter(in_play=True):
 			event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
-				for odds in in_play_true.odds_event.exclude(status='resutling'):
-					odds.status = 'pause'
-					odds.in_play_trigger = True
-					odds.save()
+				pause = [odds.id for odds in in_play_true.odds_event.exclude(status='resulting')]
+				in_play_true.odds_event.filter(id__in=pause).update(status='pause',in_play_trigger=True)
 				in_play_true.in_play_trigger=True
 				in_play_true.save()
-
+				self.socket_notification(pause)
+				
 class CompetitionTask(Task):
 
 	def run(self, *args, **kwargs):
