@@ -594,6 +594,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
                 'selection': selection,
                 'scoreline': scoreline,
+                'enumerate': json.loads(raw.get('json_odds'))['odds'],
                 'odds' : odds_data
         }
 
