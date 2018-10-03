@@ -576,6 +576,10 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         scoreline = [sc for sc in score.split(':')]
         selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
+        result_h = {}
+        for s in range(0, len(selection)):
+            result_h.update({selection[s]: scoreline[s]})
+
         data = {
                 'event_id' : raw.get('id'),
                 'event_name' : raw.get('name'),
@@ -592,21 +596,17 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_away' : raw.get('participant_away'),
                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
                 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
-                'selection': selection,
+                'result_h' : result_h,
                 'odds' : odds_data
         }
-
-
 
         forlog = """
 ===========================================================================
 SELECTION: {}
-SCORELINE: {}
-{}
 ===========================================================================
-        """.format(selection, scoreline, data)
+        """.format(selection)
         datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-        logging.basicConfig(filename='{}/logs/gc_result_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        logging.basicConfig(filename='{}/logs/gcresult_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
         logging.info(forlog)
 
         return Response(data, status=status.HTTP_200_OK)
