@@ -576,10 +576,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         scoreline = [sc for sc in score.split(':')]
         # selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
-        selection = []
-        for k,v in enumerate(json.loads(raw.get('json_odds'))['odds']):
-            selection.append(v.lower())
-
         data = {
                 'event_id' : raw.get('id'),
                 'event_name' : raw.get('name'),
@@ -598,19 +594,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
                 'odds' : odds_data
         }
-
-
-
-        forlog = """
-===========================================================================
-SELECTION: {}
-SCORELINE: {}
-{}
-===========================================================================
-        """.format(selection, scoreline, data)
-        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-        logging.basicConfig(filename='{}/logs/gc_result_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-        logging.info(forlog)
 
         return Response(data, status=status.HTTP_200_OK)
 
