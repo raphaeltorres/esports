@@ -71,7 +71,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'handicap_value': row['handicap'],
 				'event_id' : row['event_id'],
 				'event_start_date' : event.event_date,
-				'odds' :  round(row['odds'],2)})
+				'odds' :  round(row['odds'],2),
+				'euro_odds' : round(row['other_odds'],2)})
 
     	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
 
