@@ -86,7 +86,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 handicap_value = row['odds'].pop('handicap_value')
 
                 row['odds'].update({'handicap_value' : bet_handicap})
-                odds_data = {"room" : "odds", "event": "update", "data" : row['odds'] }
+                odds_data = {"room" : "odds", "event": "update", "data" : [row['odds']] }
                 odds_push = requests.post(url, json=odds_data)
                 print('====================ODDS ROOM========================')
                 print(odds_push.json())
