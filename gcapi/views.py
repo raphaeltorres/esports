@@ -632,7 +632,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                    (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
+                    (SELECT json_object('odd_id', id, 'odds' , odds, 'status' , status) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                     FROM event AS ev 
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
@@ -662,6 +662,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'status' : json.loads(raw.get('json_odds'))['status'],
                     'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
                 }
 
