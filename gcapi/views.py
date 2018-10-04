@@ -584,9 +584,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         result_header = {}
         for x in selection:
             if x in h:
-                result_header.update({x: selection[0]})
+                result_header.update({x: scoreline[0]})
             if x in a:
-                result_header.update({x: selection[1]})
+                result_header.update({x: scoreline[1]})
 
         data = {
                 'event_id' : raw.get('id'),
