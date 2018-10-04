@@ -63,7 +63,7 @@ class EventResultTask(Task):
 		print(trading_socket.json())
 
 	def run(self, *args, **kwargs):
-		events = self._model('Event').objects.filter(in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
+		events = self._model('Event').objects.filter(status=True,in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
 		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
 		for row in events.filter(in_play=False):

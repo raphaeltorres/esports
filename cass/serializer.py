@@ -265,7 +265,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			try:
 				with transaction.atomic():
 					odds = Odds.objects.select_for_update().get(pk=odds_id)
-					# odds = Odds.objects.get(pk=odds_id)
 					data['odds_data'] = odds
 					print('partner_account: {}'.format(partner_account))
 
@@ -273,10 +272,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 					if odds.status != 'open':
 						errors.update({'status': ['Bet market status is {}.'.format(odds.status)] })
-					# if odds.status == 'new' or odds.status == 'pause':
-					# 	errors.update({'status': ['Bet market is not yet open.'] })
-					# elif odds.status == 'closed' or odds.status == 'resulting':
-						
 
 					if bet_selection_type not in odds.odds:
 						errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
@@ -501,7 +496,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
 				'odds' :  round(row['odds'],2),
-				'euro_odds' :  round(row['other_odds'],2),
+				'euro_odds' : round(row['other_odds'],2),
 				'status' : row['status']
 			})
 
