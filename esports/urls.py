@@ -91,6 +91,7 @@ router.register(r'transfer-status', transaction.TransferStatusViewSet,'transfer-
 
 router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features')
 router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')
+router.register(r'game-client/upcoming-matches', gcapi.UpcomingMatchesViewSet,'gc-upcoming-matches')
 router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
 router.register(r'game-client/result', gcapi.ResultEventViewSet,'gc-result')
