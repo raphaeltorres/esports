@@ -493,7 +493,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         odds_event__status__in=["resulting"],
         odds_event__market_option="match").order_by('-event_closed_date').distinct()
 
-
     def retrieve(self, request, pk):
         self.queryset = Event.objects.filter(
             pk=pk,
@@ -528,14 +527,14 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     FROM event AS ev 
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
-                    WHERE ev.id IN ({})""" .format(pk)
+                    WHERE ev.id IN ({}) AND ev.status = 1""" .format(pk)
 
         event.execute(sql)
         event_desc = event.description
 
         odds_sql = """SELECT *,co.id as odds_id, co.handicap as handicap, 
                         co.bet_type_id as bet_type_id, bt.name as bet_type_name,
-                        bt.short_name as bet_short_name
+                        bt.short_name as bet_short_name, co.status as odds_status
                       FROM competition_odds as co
                       LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id  
                       WHERE event_id = {} and bet_selection_won is not null""".format(pk)
@@ -565,6 +564,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'handicap' : odds_raw['handicap'],
                 'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() != 'ou' else sorted(selection),
                 'map_option' : map_option,
+                'status' : odds_raw['odds_status'],
                 'result' : {
                     'winner' : odds_raw['bet_selection_won']
                 }
@@ -636,7 +636,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     FROM event AS ev 
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
-                    WHERE ev.id IN ({})""" .format(ids)
+                    WHERE ev.id IN ({}) AND ev.status = 1""" .format(ids)
 
             event.execute(sql)
             event_desc = event.description
@@ -647,7 +647,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 scoreline = score.split(':')
                 selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
-        
                 data = {
                     'event_id' : raw.get('id'),
                     'event_name' : raw.get('name'),
