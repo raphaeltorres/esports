@@ -350,7 +350,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'max_bet_amount' : raw.get('max_bet') * json_odds['max_bet_weightage'],
                     'num_markets' : raw.get('num_markets'),
                     'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
-                    'other_match_market' : []
+                    'other_match_markets' : []
                 }
 
                 for k,v in enumerate(json_odds['odds']):
@@ -372,7 +372,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
                         selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
 
-                        data['other_match_market'].append({
+                        data['other_match_markets'].append({
                                 'odds_id' : odds['odds_id'],
                                 'market_option' : odds['market_option'],
                                 'game_market_name' : odds['game_market_name'],
