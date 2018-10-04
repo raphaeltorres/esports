@@ -574,7 +574,19 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         raw = dict(zip([col[0] for col in event_desc], row))
         score = raw.get('scoreline')
         scoreline = [sc for sc in score.split(':')]
-        # selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
+        selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
+
+        h = ['home', 'odd', 'over', 'yes']
+        a = ['away', 'even', 'under', 'no']
+        d = ['draw']
+        
+
+        result_header = {}
+        for x in selection:
+            if x in h:
+                result_header.update({x: selection[0]})
+            if x in a:
+                result_header.update({x: selection[1]})
 
         data = {
                 'event_id' : raw.get('id'),
@@ -591,7 +603,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                 'participant_away' : raw.get('participant_away'),
                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
-                'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
+                'result_header' : result_header,
+                # 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
                 'odds' : odds_data
         }
 
