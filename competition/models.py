@@ -1,4 +1,4 @@
-import math, json, requests, datetime, pytz
+import math, json, requests, pytz
 from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
@@ -7,7 +7,7 @@ from django_model_changes import ChangesMixin
 from role.models import *
 from django.dispatch import receiver
 from django.utils import timezone
-from datetime import datetime,tzinfo,timedelta
+from datetime import datetime, tzinfo, timedelta
 from django.db import connection
 from bet.models import BetType
 from .tasks import *
