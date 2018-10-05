@@ -4,8 +4,9 @@ from celery.registry import tasks
 from datetime import datetime,tzinfo,timedelta
 from django.apps import apps
 from django.db import close_old_connections
+from django.conf import settings
 from django.utils import timezone
-import requests 
+import requests , datetime, pytz, logging
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -31,36 +32,51 @@ class EventResultTask(Task):
 		game_client =  {'room' : 'gameclient', 'event': 'gameclient-socket', 'data' : [] }
 		trading = {'room' : 'odds', 'event': 'update','data' : [] }
 
-		for row in odds:
+		if odds:
+			for row in odds:
 			
-			gc_data = {
-				'handicap' : row.handicap,
-				'market_option' : row.market_option,
-				'odds_id' : row.id,
-				'status' : row.status,
-				'max_bet_amount' : row.max_bet_amount
-			}
+				gc_data = {
+					'handicap' : row.handicap,
+					'market_option' : row.market_option,
+					'odds_id' : row.id,
+					'status' : row.status,
+					'max_bet_amount' : row.max_bet_amount
+				}
 
-			trading_data ={
-				'handicap' : row.bet_type.allow_handicap,
-				'status' : row.status,
-				'market_option' : row.market_option,
-				'handicap_value' : row.handicap,
-				'odds_id' : row.id
-			}
+				trading_data ={
+					'handicap' : row.bet_type.allow_handicap,
+					'status' : row.status,
+					'market_option' : row.market_option,
+					'handicap_value' : row.handicap,
+					'odds_id' : row.id
+				}
 
-			for i,j in enumerate(row.odds):
-				gc_data.update({j : row.odds[j] })
-				trading_data.update({j : row.odds[j] })
+				for i,j in enumerate(row.odds):
+					gc_data.update({j : row.odds[j] })
+					trading_data.update({j : row.odds[j] })
+				
+				game_client['data'].append(gc_data)
+				trading['data'].append(trading_data)
+
+			game_client_socket = requests.post(url, json=game_client)
+			trading_socket = requests.post(url, json=trading)
+			now = timezone.now()
+
+			for_log = """
+					=================================
+					event_id: {}
+					datetime: {}
+					socket_response: 
+					{}
+					=================================
+					""".format(odds.first().event.id, trading_socket.json(), now.strftime("%Y%m%d%H%M%S"))
 			
-			game_client['data'].append(gc_data)
-			trading['data'].append(trading_data)
-
-		game_client_socket = requests.post(url, json=game_client)
-		trading_socket = requests.post(url, json=trading)
-
-		print(game_client_socket.json())
-		print(trading_socket.json())
+			datenow = now.strftime("%Y-%m-%d")
+			logging.basicConfig(filename='{}/logs/in_play_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+			logging.info(for_log)
+			
+			print(game_client_socket.json())
+			print(trading_socket.json())
 
 	def run(self, *args, **kwargs):
 		events = self._model('Event').objects.filter(status=True,in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
