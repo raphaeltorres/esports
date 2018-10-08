@@ -673,7 +673,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     serializer_class = ResultEventSerializer
     queryset = Event.objects.filter(
         status=True,
-        event_closed_date__range=[datetime.datetime.now() - datetime.timedelta(days=7), datetime.datetime.now()],
+        event_date__range=[timezone.now() - datetime.timedelta(days=7), datetime.datetime.now()],
         odds_event__bet_type=1,
         odds_event__status__in=["resulting"],
         odds_event__market_option="match").order_by('-event_closed_date').distinct()
@@ -682,7 +682,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         self.queryset = Event.objects.filter(
             pk=pk,
             status=True,
-            event_closed_date__range=[datetime.datetime.now() - datetime.timedelta(days=7), datetime.datetime.now()],
+            event_date__range=[timezone.now() - datetime.timedelta(days=7), datetime.datetime.now()],
             odds_event__bet_type=1,
             odds_event__status__in=["resulting"],
             odds_event__market_option="match").order_by('-event_closed_date').distinct()
