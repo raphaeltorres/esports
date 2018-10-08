@@ -44,7 +44,12 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         odds = connection.cursor()
 
         if ids:
-            sql = """SELECT ev.id,competition_logo,game_logo,gt.name AS game_type_name,
+            sql = """SELECT 
+                        ev.id,
+                        competition_logo,
+                        game_logo,
+                        gt.name AS game_type_name,
+                        cp.name AS competition_name,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
@@ -76,6 +81,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'odds_id' : odds_raw.get('odds_id'),
                     'event_id' : odds_raw.get('event_id'),
                     'status' : odds_raw.get('odds_status'),
+                    'game_market_name' :odds_raw.get('game_market_name'),
                     'max_bet_amount' : float(odds_raw.get('max_bet')) * float(odds_raw.get('max_bet_weightage'))
                 }
 
@@ -101,7 +107,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
-                    'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True))
+                    'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True)),
+                    'competition_name' : raw.get('competition_name')
                 })
 
                 idx = next((i for i,d in enumerate(winner_odds) if featured_event[i].get('event_id') == raw.get('id')), None)
