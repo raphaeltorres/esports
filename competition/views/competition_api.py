@@ -234,6 +234,68 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     filter_fields = ('id','status','game_type_id','name')
     queryset = Participant.objects.all().order_by('name')
 
+    def list(self, request):
+        participant_id = request.query_params.get('id')
+        game_type_id = request.query_params.get('game_type_id')
+        name = request.query_params.get('name') 
+        cstatus= request.query_params.get('status') 
+        participant_type = request.query_params.get('participant_type')
+
+        queryset = self.queryset
+
+        if participant_id:
+            queryset = queryset.filter(pk=participant_id)
+
+        if game_type_id:
+            queryset = queryset.filter(game_type__id=game_type_id)
+
+        if name:
+            queryset = queryset.filter(name=name)
+
+        if cstatus:
+            queryset = queryset.filter(status=cstatus)
+
+        if participant_type:
+            queryset = queryset.filter(participant_type=participant_type)
+
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        participant_list = []
+
+        if ids:
+            participant = connection.cursor()
+
+            sql = """
+                   SELECT *,
+                    participant.id as participant_id,
+                    participant.name as participant_name,
+                    participant.status as participant_status,
+                    game_type.name as game_type_name , 
+                    participant.short_name as participant_short_name
+                   FROM participant LEFT JOIN game_type ON game_type.id = participant.game_type_id
+                   WHERE participant.id IN ({})
+                   ORDER BY participant.name ASC
+                  """.format(ids)
+
+            participant.execute(sql)
+            participant_desc = participant.description
+
+            for row in participant.fetchall():
+                raw = dict(zip([col[0] for col in participant_desc], row))
+
+                participant_list.append({
+                    'id' : raw.get('participant_id'),
+                    'name' : raw.get('participant_name'),
+                    'participant_type' : raw.get('participant_type'),
+                    'game_type_id' : raw.get('game_type_id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'short_name' : raw.get('participant_short_name'),
+                    'participant_logo' : settings.CLOUD_FRONT_URL + settings.MEDIA_URL + raw.get('participant_logo') if raw.get('participant_logo') else None,
+                    'status' : True if raw.get('participant_status') == 1 else False
+
+                })
+
+        return Response(participant_list, status=status.HTTP_200_OK)
+
 class OddsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = Odds

@@ -152,7 +152,7 @@ DATABASES = {
                     'retry_connect': True
                 },
             'session': {
-                'default_timeout': 300,
+                'default_timeout': 3000,
                 'default_fetch_size': 50000
             }
         }
@@ -202,6 +202,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR,'media')
 MEDIA_URL = '/media/'
 # S3_URL = 'https://s3-ap-southeast-1.amazonaws.com/esports-game-client-assets/media/'
 S3_URL = 'https://d3579mw1muzqiv.cloudfront.net/media/'
+CLOUD_FRONT_URL = 'https://d3579mw1muzqiv.cloudfront.net'
 
 BOOTSTRAP_ADMIN_SIDEBAR_MENU = False
 
