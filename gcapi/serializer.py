@@ -357,7 +357,7 @@ class GameSerializer(serializers.ModelSerializer):
                 		  (SELECT participant_logo FROM participant WHERE id=event.away_participant_id) AS participant_away_logo,
                	 		  (SELECT `name` FROM participant WHERE id=event.home_participant_id) AS participant_home,
                 		  (SELECT `name` FROM participant WHERE id=event.away_participant_id) AS participant_away,
-						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status='open' LIMIT 1) as json_odds,
+						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status IN ('open','pause') LIMIT 1) as json_odds,
 						  (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
 						  FROM event LEFT JOIN competition ON competition.id = event.competition_id 
 						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} and event_date >= '{}'
