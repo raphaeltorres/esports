@@ -113,8 +113,6 @@ router.register(r'spi/partner-account-logout', spi.LogoutPartnerAccountViewSet,'
 router.register(r'spi/bet-transaction', spi.SPIBetTransactionViewSet,'bet-transaction')
 
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
-router.register(r'test', gcapi.TestViewSet,'test')
-
 
 urlpatterns = [
     path('admin/', admin.site.urls),

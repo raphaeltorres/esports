@@ -24,11 +24,6 @@ from collections import OrderedDict
 import datetime
 import logging
 
-class TestViewSet(viewsets.GenericViewSet):
-
-    def list(self, request):
-        return Response({'token' : 'abc'}, status=status.HTTP_200_OK)
-
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
@@ -152,6 +147,8 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
@@ -192,6 +189,8 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
                     'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
@@ -254,6 +253,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
@@ -273,24 +274,6 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
             event.execute(sql)
             event_desc = event.description
-
-            # odds_sql = """SELECT event_id as event_id,
-            #                     competition_odds.id as odds_id,
-            #                     odds,
-            #                     market_option,
-            #                     game_market_name,
-            #                     market_type_name,
-            #                     lock_bets,
-            #                     handicap,
-            #                     competition_odds.status as status,
-            #                     order_number,
-            #                     competition_odds.bet_type_id as bet_type,
-            #                     bet_type.name as bet_type_name,
-            #                     bet_type.short_name as bet_short_name,
-            #                     bet_type.max_bet_weightage as max_bet_weightage 
-            #                 FROM competition_odds 
-            #                 LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id 
-            #                 WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1""".format(ids)
 
             odds_sql = """SELECT event_id,
                             JSON_OBJECT(
@@ -344,6 +327,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
                     'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
@@ -387,9 +372,6 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'order_number' : odds['order_number']
                             })
 
-                # other_match_market.append()
-                # data.update(other_match_market)
-
                 upcoming_event.append(data)
      
         return Response(sorted(upcoming_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
@@ -398,18 +380,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = LiveEventSerializer
-    # queryset = Event.objects.filter(
-    #     status=True,
-    #     live_stream__isnull=False,
-    #     odds_event__bet_type=1,
-    #     # event_date__lte=datetime.datetime.now(),
-    #     # event_closed_date__gte=datetime.datetime.now(),
-    #     event_date__lte=timezone.now(),
-    #     # event_closed_date__gte=timezone.now(),
-    #     odds_event__status__in=["open", "paused"],
-    #     odds_event__market_option="match").exclude(live_stream='').order_by('event_date').distinct()
-    
+    serializer_class = LiveEventSerializer    
     queryset = Event.objects.filter(
         status=True,
         live_stream__isnull=False,
@@ -553,6 +524,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
@@ -617,6 +590,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'max_bet' : raw.get('max_bet'),
                     'max_payout' : raw.get('max_payout'),
                     'live_stream' : raw.get('live_stream'),
