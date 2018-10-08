@@ -22,7 +22,6 @@ from django.db import connection
 from django.utils import timezone
 from collections import OrderedDict
 import datetime
-
 import logging
 
 class TestViewSet(viewsets.GenericViewSet):
@@ -310,7 +309,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'bet_short_name' , bet_type.short_name ,
                                 'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                            WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1""".format(ids)
+                            WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1 
+                            AND competition_odds.status IN ('open','pause')""".format(ids)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
