@@ -263,7 +263,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                         WHERE event_id = ev.id 
-                        -- AND competition_odds.bet_type_id=1 
+                        AND competition_odds.bet_type_id=1 
                         AND market_option = 'match' 
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
                      FROM event AS ev 
