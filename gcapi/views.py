@@ -383,6 +383,52 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
      
         return Response(sorted(upcoming_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
+class LiveCheckerViewSet(viewsets.GenericViewSet):
+
+    def retrieve(self, request, pk):
+        timezone_now = timezone.now()
+        live_stream = {}
+
+        try:
+            event = Event.objects.get(pk=pk)
+
+            event_result_process = event.resultprocessing_event.all().first()
+            event_odds = event.odds_event.filter(bet_type=1, status__in=["open","pause"], market_option="match")
+
+            settlement_status = 'Open'
+
+            if event_result_process:
+                settlement_status = event_result_process.settlement_status
+
+            live_stream.update({
+                'event_date' : {
+                  'condition' : 'now() > event_date', 
+                  'value' : '{} > {}'.format(timezone_now, event.event_date), 
+                  'result' : timezone_now > event.event_date
+                },
+                'live_stream' : {
+                  'condition' : 'live_stream__isnull',
+                  'value' : event.live_stream,
+                  'result' :True if event.live_stream and event.live_stream != '' else False
+                },
+                'winner_open_pause_market':{
+                    'condition' : 'bet_type: winner , status: open/pause, market_option: match',
+                    'value' : event_odds.count(),
+                    'result' : True if event_odds.count() > 0 else False
+                },
+                'result_process' : {
+                      'condition' : 'settlement_status=Open',
+                      'value' : event_result_process.settlement if event_result_process else 'Open',
+                      'result' : True if settlement_status == 'Open' else False
+                }
+            })
+
+        except ObjectDoesNotExist:
+            pass
+
+        return Response(live_stream, status=status.HTTP_200_OK)
+
+
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
