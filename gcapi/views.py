@@ -241,6 +241,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
         if ids:
             event = connection.cursor()
             odds = connection.cursor()
+            map_odds = connection.cursor()
 
             sql = """SELECT ev.id,
                             ev.live_stream,
@@ -281,6 +282,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
             event.execute(sql)
             event_desc = event.description
+            odds_limit = 6
 
             odds_sql = """SELECT event_id,
                             JSON_OBJECT(
@@ -300,11 +302,14 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1 
-                            AND competition_odds.status IN ('open','pause')""".format(ids)
+                            AND competition_odds.status IN ('open','pause')
+                            LIMIT {}""".format(ids, odds_limit)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
             odds_data = []
+
+            
 
             for rw in odds.fetchall():
                 odds_raw = dict(zip([col[0] for col in odds_desc], rw))
@@ -316,9 +321,43 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 json_odds = json.loads(raw.get('json_odds'))
-                event_odds = [rw.get('event_odds') for rw in odds_data if rw.get('event_id') == raw.get('id')]
-                print(event_odds)
+                event_odds = []
 
+                for rw in odds_data:
+                    if rw.get('event_id') == raw.get('id') and len(event_odds) < odds_limit:
+                        event_odds.append(rw.get('event_odds'))
+
+                if len(event_odds) < odds_limit:
+                    print()
+
+                    map_sql = """SELECT event_id,
+                            JSON_OBJECT(
+                                'event_id', event_id,
+                                'odds_id',competition_odds.id,
+                                'odds',odds,
+                                'market_option', market_option,
+                                'game_market_name', game_market_name,
+                                'market_type_name', market_type_name,
+                                'lock_bets', lock_bets,
+                                'handicap',handicap,
+                                'status',competition_odds.status,
+                                'order_number',order_number,
+                                'bet_type', competition_odds.bet_type_id,
+                                'bet_type_name', bet_type.name ,
+                                'bet_short_name' , bet_type.short_name ,
+                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
+                            FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                            WHERE event_id IN ('{}') AND market_option = "map" AND bet_type_id = 1 
+                            AND competition_odds.status IN ('open','pause')
+                            LIMIT {}""".format(raw.get('id'), odds_limit - len(event_odds))
+
+                    map_odds.execute(map_sql)
+                    map_odds_desc = map_odds.description
+
+                    for maps in map_odds.fetchall():
+                        maps_raw = dict(zip([col[0] for col in map_odds_desc], maps))
+                        event_odds.append(json.loads(maps_raw.get('odds_json')))
+                
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
