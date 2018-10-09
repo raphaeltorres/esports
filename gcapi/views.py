@@ -328,7 +328,6 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                         event_odds.append(rw.get('event_odds'))
 
                 if len(event_odds) < odds_limit:
-                    print()
 
                     map_sql = """SELECT event_id,
                             JSON_OBJECT(
@@ -349,6 +348,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id IN ('{}') AND market_option = "map" AND bet_type_id = 1 
                             AND competition_odds.status IN ('open','pause')
+                            ORDER BY game_market_name ASC
                             LIMIT {}""".format(raw.get('id'), odds_limit - len(event_odds))
 
                     map_odds.execute(map_sql)
@@ -356,7 +356,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
                     for maps in map_odds.fetchall():
                         maps_raw = dict(zip([col[0] for col in map_odds_desc], maps))
-                        event_odds.append(json.loads(maps_raw.get('odds_json')))
+                        if len(event_odds) < odds_limit:
+                            event_odds.append(json.loads(maps_raw.get('odds_json')))
                 
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
