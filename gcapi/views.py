@@ -396,9 +396,10 @@ class LiveCheckerViewSet(viewsets.GenericViewSet):
             event_odds = event.odds_event.filter(bet_type=1, status__in=["open","pause"], market_option="match")
 
             settlement_status = 'Open'
-
-            if event_result_process:
+            try:
                 settlement_status = event_result_process.settlement_status
+            except:
+                pass
 
             live_stream.update({
                 'event_date' : {
