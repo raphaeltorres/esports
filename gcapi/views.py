@@ -343,7 +343,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'bet_short_name' , bet_type.short_name ,
                                 'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                            WHERE event_id IN ('{}') AND market_option = "map" AND bet_type_id = 1 
+                            WHERE event_id IN ('{}') AND market_option = "map"
                             AND competition_odds.status IN ('open','pause')
                             ORDER BY game_market_name ASC
                             LIMIT {}""".format(raw.get('id'), odds_limit - len(event_odds))
