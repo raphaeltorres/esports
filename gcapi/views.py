@@ -419,7 +419,7 @@ class LiveCheckerViewSet(viewsets.GenericViewSet):
                 },
                 'result_process' : {
                       'condition' : 'settlement_status=Open',
-                      'value' : event_result_process.settlement if event_result_process else 'Open',
+                      'value' : settlement_status,
                       'result' : True if settlement_status == 'Open' else False
                 }
             })
