@@ -345,7 +345,6 @@ class GameSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		all_games = 0
-		competitions = obj.competition_game_type.all().order_by('start_date')
 		event_data = []
 		event_count = 0 
 		now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -390,40 +389,6 @@ class GameSerializer(serializers.ModelSerializer):
 
 				event_count =  event_count + 1
 				event_data.append(odds)
-
-		# for row in competitions:
-		# 	events = row.event_set.filter(
-		# 		status=True,
-		# 		event_closed_date__lte=datetime.datetime.now(),
-		# 		odds_event__status__in=["open"],
-		# 		odds_event__market_option="match",
-		# 		odds_event__bet_type=1).order_by('event_date').distinct()
-
-		# 	for event in events:
-		# 		event_count =  event_count + 1
-		# 		winner_odds = event.odds_event.filter(market_option="match").first()
-
-		# 		odds = {
-		# 			'event_id' : event.id,
-		# 			'event_name' : event.name,
-		# 			'event_date' : event.event_date.strftime("%Y-%m-%d %H:%M:%S") if event.event_date else None,
-		# 			'event_closed_date' : event.event_closed_date.strftime("%Y-%m-%d %H:%M:%S") if event.event_closed_date else None,
-		# 			'game_market_name' : winner_odds.bet_type.name,
-		# 			'competition_id' : row.id,
-		# 			'competition_name' : row.name,
-		# 			'competition_date' : row.start_date.strftime("%Y-%m-%d %H:%M:%S") if row.start_date else None,
-		# 			'game_type_id' : obj.id, 
-		# 			'home' : event.home_participant.name,
-		# 			'home_logo' : settings.S3_URL + str(event.home_participant.participant_logo) if event.home_participant.participant_logo else None,
-		# 			'away' : event.away_participant.name,
-		# 			'away_logo:' : settings.S3_URL + str(event.away_participant.participant_logo) if event.away_participant.participant_logo else None
-		# 		}
-
-		# 		for bet_selection in winner_odds.bet_type.bet_selection_type.filter(selected=True):
-		# 			selection =  bet_selection.bet_selection_type_details.name.lower()
-		# 			
-
-		# 		event_data.append(odds)
 
 		return {
 			'id' : obj.id,

@@ -302,14 +302,11 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1 
-                            AND competition_odds.status IN ('open','pause')
-                            LIMIT {}""".format(ids, odds_limit)
+                            AND competition_odds.status IN ('open','pause')""".format(ids, odds_limit)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
             odds_data = []
-
-            
 
             for rw in odds.fetchall():
                 odds_raw = dict(zip([col[0] for col in odds_desc], rw))
@@ -930,6 +927,12 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
+
+    def list(self, request):
+        queryset = self.queryset
+
+        serializer = GameSerializer(queryset, many=True)
+        return Response(sorted(serializer.data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
 
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
