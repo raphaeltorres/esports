@@ -408,7 +408,7 @@ class LiveCheckerViewSet(viewsets.GenericViewSet):
                   'result' : timezone_now > event.event_date
                 },
                 'live_stream' : {
-                  'condition' : 'live_stream__isnull',
+                  'condition' : 'live_stream__isnull=False',
                   'value' : event.live_stream,
                   'result' :True if event.live_stream and event.live_stream != '' else False
                 },
