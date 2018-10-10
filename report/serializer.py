@@ -36,6 +36,10 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     			elif settlement == 'loss':
     				winlossf = original_amount
     				winlossl = exchange_amount
+
+    			elif settlement == 'draw':
+    				winlossf = 0
+    				winlossl = 0
     		else:
     			settlement = 'pending settlement'
     			winlossf = None
@@ -164,6 +168,12 @@ class WagerReportSerializer(serializers.ModelSerializer):
 						winlossf = original_amount
 						winlossl = exchange_amount
 						user_loss.append(-float(winlossl))
+
+					elif settlement == 'draw':
+						stakef = original_amount
+						stakel = exchange_amount
+						winlossf = 0
+						winlossl = 0
 				else:
 					settlement = 'pending settlement'
 					stakef = original_amount

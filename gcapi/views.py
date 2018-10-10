@@ -483,10 +483,8 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
     def list(self, request):
         live_event = []
         ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
-        
-        if ids:
-            print(ids)
 
+        if ids:
             datenow = datetime.datetime.now().strftime("%Y-%m-%d")
             logging.basicConfig(filename='{}/logs/live_stream_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
             
@@ -739,7 +737,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     serializer_class = ResultEventSerializer
     queryset = Event.objects.filter(
         status=True,
-        event_date__range=[timezone.now() - datetime.timedelta(days=7), datetime.datetime.now()],
+        event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
         odds_event__bet_type=1,
         odds_event__status__in=["resulting"],
         odds_event__market_option="match").order_by('-event_closed_date').distinct()
@@ -748,7 +746,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         self.queryset = Event.objects.filter(
             pk=pk,
             status=True,
-            event_date__range=[timezone.now() - datetime.timedelta(days=7), datetime.datetime.now()],
+            event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
             odds_event__bet_type=1,
             odds_event__status__in=["resulting"],
             odds_event__market_option="match").order_by('-event_closed_date').distinct()
