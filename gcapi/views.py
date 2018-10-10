@@ -53,8 +53,10 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         cp.short_name AS competition_short_name,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away
+                     (SELECT name FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                     (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name
                      FROM event AS ev 
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
@@ -109,6 +111,8 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True)),
                     'competition_name' : raw.get('competition_name')
                 })
@@ -264,8 +268,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT name FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                     (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
@@ -521,6 +525,8 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
@@ -563,6 +569,8 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
                     'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
@@ -783,6 +791,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                    (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                    (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                     FROM event AS ev 
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
@@ -864,6 +874,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                 'participant_away' : raw.get('participant_away'),
                 'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                'participant_home_short_name' : raw.get('participant_home_short_name'),
+                'participant_away_short_name' : raw.get('participant_away_short_name'),
                 'result_header' : result_header,
                 # 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
                 'odds' : odds_data
@@ -894,6 +906,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                    (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                    (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds, 'status' , status) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                     FROM event AS ev 
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
@@ -925,6 +939,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
                     'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],
                     'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
                 }
@@ -974,7 +990,11 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         transactions = []
 
         cursor = connection.cursor()
-        queryset = """SELECT *,transaction.date_created as transaction_date, competition.short_name as competition_short_name 
+        queryset = """SELECT *,
+                             transaction.date_created as transaction_date, 
+                             competition.short_name as competition_short_name,
+                             (SELECT short_name FROM participant WHERE id=event.home_participant_id) AS participant_home_short_name,
+                             (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name
                       FROM transaction
                       LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
                       LEFT JOIN event ON event.id = competition_odds.event_id
@@ -1016,6 +1036,8 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'game_market_name' : bet.game_market_name,
                     'competition_name' : bet.competition_name,
                     'competition_short_name' : raw.get('competition_short_name'),
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'event_name' : bet.event_name,
                     'currency' : bet.currency,
                     'amount' : bet.bet_amount,
