@@ -50,6 +50,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         game_logo,
                         gt.name AS game_type_name,
                         cp.name AS competition_name,
+                        cp.short_name AS competition_short_name,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
@@ -103,6 +104,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'game_type_name' : raw.get('game_type_name'),
                     'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'participant_home' : raw.get('participant_home'),
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
@@ -148,6 +150,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             competition_logo,
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
@@ -186,6 +189,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
                     'event_date' : raw.get('event_date').isoformat() + 'Z',
@@ -255,6 +259,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             competition_logo,
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
@@ -361,6 +366,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
                     'event_date' : raw.get('event_date').isoformat() + 'Z',
@@ -508,6 +514,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             competition_logo,
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
@@ -544,6 +551,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
                     'event_date' : raw.get('event_date').isoformat() + 'Z',
@@ -607,6 +615,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             competition_logo,
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
@@ -667,6 +676,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'event_id' : raw.get('id'),
                     'event_date' : raw.get('event_date').isoformat() + 'Z',
                     'event_name' : raw.get('event_name'),
@@ -767,6 +777,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             ev.scoreline,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
@@ -848,6 +859,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                 'competition_id' : raw.get('competition_id'),
                 'competition_name' : raw.get('competition_name'),
+                'competition_short_name' : raw.get('competition_short_name'),
                 'participant_home' : raw.get('participant_home'),
                 'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                 'participant_away' : raw.get('participant_away'),
@@ -876,6 +888,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             gt.id AS game_type_id,
                             cp.id AS competition_id,
                             cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
                             ev.scoreline,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
@@ -907,6 +920,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'participant_home' : raw.get('participant_home'),
                     'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
                     'participant_away' : raw.get('participant_away'),
@@ -956,16 +970,18 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     serializer_class = GCTransactionSerializer
     queryset = Transaction.objects.all().order_by('-date_created')
 
-    def list(self, request):
-        #transactions = Transaction.objects.filter(member=request.user.id).exclude(transaction_type__in=['win','unsettle']).order_by('-date_created')
-        #serializer = GCTransactionSerializer(transactions, many=True)
-        
+    def list(self, request):    
         transactions = []
 
         cursor = connection.cursor()
-        queryset = """SELECT *,transaction.date_created as transaction_date FROM transaction
+        queryset = """SELECT *,transaction.date_created as transaction_date, competition.short_name as competition_short_name 
+                      FROM transaction
+                      LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
+                      LEFT JOIN event ON event.id = competition_odds.event_id
+                      LEFT JOIN competition ON competition.id = event.competition_id
                       WHERE member_id={} and transaction_type IN ('deposit','withdraw','bet')
                       ORDER BY transaction.date_created DESC""".format(request.user.id)
+
         cursor.execute(queryset)
         desc = cursor.description
         for row in cursor.fetchall():
@@ -999,6 +1015,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     'game_type_name' : bet.game_type_name,
                     'game_market_name' : bet.game_market_name,
                     'competition_name' : bet.competition_name,
+                    'competition_short_name' : raw.get('competition_short_name'),
                     'event_name' : bet.event_name,
                     'currency' : bet.currency,
                     'amount' : bet.bet_amount,
