@@ -48,32 +48,6 @@ class BetsSerializer(serializers.BaseSerializer):
 			tbn = total_bet_number.first()
 			tbn.deduct_totals(instance.bet_amount)
 
-			# odds = Odds.objects.get(pk=instance.odds_id)
-			# h = ['home', 'odd', 'over', 'yes']
-			# a = ['away', 'even', 'under', 'no']
-			# d = ['draw']
-			
-			# if instance.bet_selection_type in h:
-			# 	total_bets = odds.total_bets_home
-			# 	i = total_bets.index(instance.bet_amount)
-			# 	del total_bets[i]
-			# 	odds.total_bets_home = total_bets
-			# 	odds.save()
-
-			# if instance.bet_selection_type in a:
-			# 	total_bets = odds.total_bets_away
-			# 	i = total_bets.index(instance.bet_amount)
-			# 	del total_bets[i]
-			# 	odds.total_bets_away = total_bets
-			# 	odds.save()
-
-			# if instance.bet_selection_type in d:
-			# 	total_bets = total_bets_draw
-			# 	i = total_bets.index(instance.bet_amount)
-			# 	del total_bets[i]
-			# 	odds.total_bets_draw = total_bets
-			# 	odds.save()
-
 		if errors:
 			raise serializers.ValidationError({'errors' : errors})
 
@@ -326,6 +300,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.odds = validated_data.get('odds')
 		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate	
 		bets.other_odds = bets.euro_odds
+		print(bets.euro_odds)
 		bets.winnings = round(float(bets.bet_amount * bets.euro_odds),2)
 		bets.currency = 'RMB'
 		bets.exchange_rate = exchange_rate
