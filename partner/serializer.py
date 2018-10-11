@@ -346,6 +346,15 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 				for rw in bets.filter(status='settled').allow_filtering():
 					try:
+						forlog = """
+						==================================================
+						reference_no: {}
+						==================================================
+						""".format(rw.id)
+						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+						logging.basicConfig(filename='{}/logs/bet_settlement_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+						logging.info(forlog)
+						
 						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type__in=['win','draw'])
 						balance = transaction.balance_transaction.balance
 
@@ -356,14 +365,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						transaction.balance_transaction.save()
 						transaction.save()
 					except ObjectDoesNotExist:
-						forlog = """
-						==================================================
-						reference_no: {}
-						==================================================
-						""".format(rw.id)
-						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						logging.basicConfig(filename='{}/logs/bet_settlement_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-						logging.info(forlog)
 						pass
 					
 					rw.status = 'confirmed'
