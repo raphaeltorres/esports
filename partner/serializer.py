@@ -348,13 +348,14 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					try:
 						forlog = """
 						==================================================
+						odds_id: {}
 						reference_no: {}
 						==================================================
-						""".format(rw.id)
+						""".format(row.id,rw.id)
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
 						logging.basicConfig(filename='{}/logs/bet_settlement_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
-						
+
 						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type__in=['win','draw'])
 						balance = transaction.balance_transaction.balance
 
