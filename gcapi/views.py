@@ -23,6 +23,7 @@ from django.utils import timezone
 from collections import OrderedDict
 import datetime
 import logging
+from esports.utils import *
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -100,6 +101,9 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 raw = dict(zip([col[0] for col in event_desc], row))
 
                 event_odds = next((winner_odds[i] for i,d in enumerate(winner_odds) if winner_odds[i].get('event_id') == raw.get('id')), None)
+
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
            
                 featured_event.append({
                     'event_id' : raw.get('id'),
@@ -108,9 +112,9 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_short_name' : raw.get('competition_short_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_home_logo' : participant_home_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'num_markets' : len(Odds.objects.filter(event=raw.get('id')).values_list('id', flat=True)),
@@ -199,6 +203,9 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 json_odds = json.loads(raw.get('json_odds'))
 
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
@@ -212,9 +219,9 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_home_logo' : participant_home_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
@@ -375,6 +382,9 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                         maps_raw = dict(zip([col[0] for col in map_odds_desc], maps))
                         if len(event_odds) < odds_limit:
                             event_odds.append(json.loads(maps_raw.get('odds_json')))
+
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
                 
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
@@ -389,9 +399,9 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_home_logo' : participant_home_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
@@ -690,6 +700,9 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                 scoreline = score.split(':')
                 event_odds = [rw.get('event_odds') for rw in odds_data if rw.get('event_id') == raw.get('id')]
 
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
@@ -705,9 +718,9 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_home_logo' : participant_home_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'max_bet' : raw.get('max_bet'),
@@ -869,6 +882,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             if x in a:
                 result_header.update({x: scoreline[1]})
 
+        participant_home_logo = formaturl(raw.get('participant_home_logo'))
+        participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
         data = {
                 'event_id' : raw.get('id'),
                 'event_name' : raw.get('name'),
@@ -882,9 +898,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'competition_name' : raw.get('competition_name'),
                 'competition_short_name' : raw.get('competition_short_name'),
                 'participant_home' : raw.get('participant_home'),
-                'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                'participant_home_logo' : participant_home_logo,
                 'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                'participant_away_logo' : participant_away_logo,
                 'participant_home_short_name' : raw.get('participant_home_short_name'),
                 'participant_away_short_name' : raw.get('participant_away_short_name'),
                 'result_header' : result_header,
@@ -934,6 +950,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 scoreline = score.split(':')
                 selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
 
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
                 data = {
                     'event_id' : raw.get('id'),
                     'event_name' : raw.get('name'),
@@ -947,9 +966,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'competition_name' : raw.get('competition_name'),
                     'competition_short_name' : raw.get('competition_short_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                    'participant_home_logo' : participant_home_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None,
+                    'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],

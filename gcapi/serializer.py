@@ -9,6 +9,7 @@ from django.db.models import Sum
 import datetime, re, math, json
 from datetime import timedelta
 from django.db import connection
+from esports.utils import *
 
 class FeautedEventSerializer(serializers.ModelSerializer):
 
@@ -19,6 +20,9 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		odds = {}
 		winner_odds = obj.odds_event.filter(status='open', market_option="match", bet_type=1).first()
+
+		participant_home_logo = formaturl(obj.home_participant.participant_logo)
+		participant_away_logo = formaturl(obj.away_participant.participant_logo)
 		
 		if winner_odds:
 			odds = {
@@ -27,9 +31,9 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 				'game_logo' : settings.S3_URL + str(obj.competition.game_type.game_logo) if obj.competition.game_type.game_logo else None,
 				'selection' : [sel.bet_selection_type_details.name.lower() for sel in winner_odds.bet_type.bet_selection_type.filter(selected=True)],
 				'participant_home' : obj.home_participant.name,
-				'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+				'participant_home_logo' : participant_home_logo,
 				'participant_away' : obj.away_participant.name,
-				'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+				'participant_away_logo' : participant_away_logo,
 				'competition_logo' : settings.S3_URL + str(obj.competition.competition_logo) if obj.competition.competition_logo else None,
 				'odds_id' : winner_odds.id if winner_odds else None,
 				'status' : winner_odds.status if winner_odds else None,
@@ -257,6 +261,9 @@ class ResultEventSerializer(serializers.ModelSerializer):
 		score = obj.scoreline
 		scoreline = score.split(':')
 
+		participant_home_logo = formaturl(obj.home_participant.participant_logo)
+		participant_away_logo = formaturl(obj.away_participant.participant_logo)
+
 		event_data = {
 			'event_id' : obj.id,
 			'event_name' : obj.name,
@@ -269,9 +276,9 @@ class ResultEventSerializer(serializers.ModelSerializer):
 			'competition_id' : obj.competition.id,
 			'competition_name' : obj.competition.name,
 			'participant_home' : obj.home_participant.name,
-			'participant_home_logo' : settings.S3_URL + str(obj.home_participant.participant_logo) if obj.home_participant.participant_logo else None,
+			'participant_home_logo' : participant_home_logo,
 			'participant_away' : obj.away_participant.name,
-			'participant_away_logo' : settings.S3_URL + str(obj.away_participant.participant_logo) if obj.away_participant.participant_logo else None,
+			'participant_away_logo' : participant_away_logo,
 			'result_header' : {
 				'home': int(scoreline[0]),
 				'away' : int(scoreline[1])
@@ -369,6 +376,9 @@ class GameSerializer(serializers.ModelSerializer):
 			if raw.get('json_odds'):
 				json_odds = json.loads(raw.get('json_odds'))['odds']
 
+				participant_home_logo = formaturl(raw.get('participant_home_logo'))
+				participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
 				odds = {
 					'event_id' : raw.get('event_id'),
 					'event_name' : raw.get('event_name'),
@@ -379,9 +389,9 @@ class GameSerializer(serializers.ModelSerializer):
 					'competition_date' : raw.get('start_date').isoformat() +'Z' if raw.get('start_date') else None,
 					'game_type_id' : raw.get('game_type_id'),
 					'home' : raw.get('participant_home'),
-                	'home_logo' : settings.S3_URL + raw.get('participant_home_logo') if raw.get('participant_home_logo') else None,
+                	'home_logo' : participant_home_logo,
                 	'away' : raw.get('participant_away'),
-                	'away_logo' : settings.S3_URL + raw.get('participant_away_logo') if raw.get('participant_away_logo') else None
+                	'away_logo' : participant_away_logo
 				}
 
 				for j,i in enumerate(json_odds):

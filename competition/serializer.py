@@ -14,6 +14,7 @@ from cass.models import CassAuditLogs, CassAuditChanges
 import logging, datetime
 from django.conf import settings
 from django.utils import timezone
+from esports.utils import *
 
 class CompetitionSerializer(serializers.ModelSerializer):
 	game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
@@ -369,6 +370,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 		return instance
 
 	def to_representation(self, obj):
+		participant_logo = formaturl(obj.participant_logo)
 		return {
 			'id' : obj.id,
 			'game_type_id' : obj.game_type.id,
@@ -376,7 +378,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 			'name' : obj.name,
 			'short_name' : obj.short_name,
 			'participant_type' : obj.participant_type,
-			'participant_logo' : settings.CLOUD_FRONT_URL + settings.MEDIA_URL + str(obj.participant_logo) if obj.participant_logo else None,
+			'participant_logo' : participant_logo,
 			'status' : obj.status
 		}
 
