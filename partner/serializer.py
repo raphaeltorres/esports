@@ -362,7 +362,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						==================================================
 						""".format(rw.id)
 						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+						logging.basicConfig(filename='{}/logs/bet_settlement_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
 						logging.info(forlog)
 						pass
 					
