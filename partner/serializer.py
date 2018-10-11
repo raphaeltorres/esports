@@ -12,6 +12,10 @@ from datetime import datetime,tzinfo,timedelta
 from math import floor
 from cass.models import BetPlacement, BetsTotalNumber
 
+import logging, datetime
+from django.conf import settings
+from django.utils import timezone
+
 class MemberAccountSerializer(serializers.ModelSerializer):
 
 	class Meta:
@@ -352,6 +356,14 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						transaction.balance_transaction.save()
 						transaction.save()
 					except ObjectDoesNotExist:
+						forlog = """
+						==================================================
+						reference_no: {}
+						==================================================
+						""".format(rw.id)
+						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+						logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+						logging.info(forlog)
 						pass
 					
 					rw.status = 'confirmed'
