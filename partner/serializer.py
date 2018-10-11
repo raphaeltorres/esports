@@ -107,7 +107,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			if True in result_empty:
 				raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
 
-			now = datetime.now()
+			now = datetime.datetime.now()
 
 			for row in instance.result:
 				result = row.get('value')
