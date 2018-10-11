@@ -137,7 +137,18 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
     def list(self, request):
         upcoming_event = []
-        ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
+
+        queryset = self.queryset
+
+        live_stream = request.query_params.get('live_stream')
+
+        if live_stream:
+            if live_stream == 'true':
+                queryset = queryset.filter(live_stream__isnull=False).exclude(live_stream='')
+            elif live_stream == 'false':
+                 queryset = queryset.filter(live_stream='')
+
+        ids = ','.join(map(str, queryset.values_list('id', flat=True)))
 
         if ids:
             event = connection.cursor()
