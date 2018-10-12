@@ -226,6 +226,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 				partner_account = PartnerAccount.objects.get(pk=partner_account_id)
 				wallet_balance = partner_account.wallet_balance
 
+				if wallet_balance >= 0 and wallet_balance < bet_amount:
+					errors.update({'partner_account': ['Insufficient balance.']})
+
 				if wallet_balance <= 0 and wallet_balance < bet_amount:
 					errors.update({'partner_account': ['Insufficient balance.']})
 
