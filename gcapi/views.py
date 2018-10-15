@@ -782,7 +782,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
         odds_event__bet_type=1,
         odds_event__status__in=["resulting"],
-        odds_event__market_option="match").order_by('-event_closed_date').distinct()
+        odds_event__market_option="match").order_by('-event_date').distinct()
 
     def retrieve(self, request, pk):
         self.queryset = Event.objects.filter(
@@ -791,7 +791,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
             odds_event__bet_type=1,
             odds_event__status__in=["resulting"],
-            odds_event__market_option="match").order_by('-event_closed_date').distinct()
+            odds_event__market_option="match").order_by('-event_date').distinct()
 
         if self.queryset.count() == 0:
             raise Http404
