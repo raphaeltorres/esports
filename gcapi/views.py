@@ -264,6 +264,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
         upcoming_event = []
         ids = ','.join(map(str, queryset.values_list('id', flat=True)))
 
+        gs = general_settings()
+
         if ids:
             event = connection.cursor()
             odds = connection.cursor()
@@ -432,18 +434,25 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
                         selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
 
+                        market_option = odds['market_option']
+                        market_name = odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name']
+                        max_bet_weightage = odds['max_bet_weightage']
+                        max_bet = raw.get('max_bet')
+
+                        max_bet_amount = get_max_bet_amount(market_option, market_name, max_bet_weightage, gs, max_bet)
+
                         data['other_match_markets'].append({
                                 'odds_id' : odds['odds_id'],
-                                'market_option' : odds['market_option'],
+                                'market_option' : market_option,
                                 'game_market_name' : odds['game_market_name'],
-                                'market_name' : odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name'],
+                                'market_name' : market_name,
                                 'lock_bets' : odds['lock_bets'],
                                 'handicap' : odds['handicap'],
                                 'status' : odds['status'],
                                 'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
                                 'selection_option' : OrderedDict(selection_sort),
                                 'map_option' : map_option,
-                                'max_bet_amount' : raw.get('max_bet') * odds['max_bet_weightage'],
+                                'max_bet_amount' : max_bet_amount,
                                 'order_number' : odds['order_number']
                             })
 
@@ -573,6 +582,8 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                 
                 json_odds = json.loads(raw.get('json_odds'))
 
+                max_bet_amount = get_max_bet_amount(market_option, market_name, max_bet_weightage, gs, max_bet)
+
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
@@ -624,6 +635,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
     def list(self, request, callback=False):
         events = []
         ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
+
+        gs = general_settings()
         
         if ids:
             event = connection.cursor()
@@ -750,18 +763,24 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
 
                         selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
 
+                        market_option = odds['market_option']
+                        market_name = odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name']
+                        max_bet_weightage = odds['max_bet_weightage']
+                        max_bet = raw.get('max_bet')
+                        max_bet_amount = get_max_bet_amount(market_option, market_name, max_bet_weightage, gs, max_bet)
+
                         data['odds'].append({
                             'odds_id' : odds['odds_id'],
-                            'market_option' : odds['market_option'],
+                            'market_option' : market_option,
                             'game_market_name' : odds['game_market_name'],
-                            'market_name' : odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name'],
+                            'market_name' : market_name,
                             'lock_bets' : odds['lock_bets'],
                             'handicap' : odds['handicap'],
                             'status' : odds['status'],
                             'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
                             'selection_option' : OrderedDict(selection_sort),
                             'map_option' : map_option,
-                            'max_bet_amount' : raw.get('max_bet') * odds['max_bet_weightage'],
+                            'max_bet_amount' : max_bet_amount,
                             'order_number' : odds['order_number']
                         })
 
