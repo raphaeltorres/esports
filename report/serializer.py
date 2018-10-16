@@ -8,6 +8,7 @@ from cass.models import *
 from math import floor
 from datetime import datetime,tzinfo,timedelta
 from cassandra.util import datetime_from_uuid1, uuid_from_time
+from django.db import connection
 
 class WagerEnquirySerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
@@ -16,10 +17,31 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     	data = []
 
     	counter = 0
+    	event_ids = []
+    	events = []
+
+    	for rw in obj:
+    		if rw['event_id'] not in events:
+    			event_ids.append(rw['event_id'])
+
+    	ids = ','.join(map(str, event_ids))
+    	sql = """SELECT ev.id, ev.event_date FROM event AS ev WHERE ev.id IN ({})""" .format(ids)
+    	event = connection.cursor()
+    	event.execute(sql)
+    	event_desc = event.description
+
+    	for ev in event.fetchall():
+    		raw = dict(zip([col[0] for col in event_desc], ev))
+    		event_data = {
+    			'event_id' : raw.get('id'),
+    			'event_date' : raw.get('event_date')
+    		}
+
+    		events.append(event_data)
 
     	for row in obj:
     		event = Event.objects.get(pk=row['event_id'])
-
+    		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
     		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
     		stakef = original_amount
@@ -74,7 +96,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
 				'event_id' : row['event_id'],
-				'event_start_date' : event.event_date,
+				'event_start_date' : str(event_search['event_date'].isoformat() + 'Z'),
 				'odds' :  round(row['odds'],2),
 				'euro_odds' : round(row['other_odds'],2)})
 
