@@ -106,7 +106,7 @@ class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
     name = serializers.CharField(required=True)
     password = serializers.CharField(required=False)
-    is_staff = serializers.BooleanField(required=False,default=True)
+    is_staff = serializers.BooleanField(required=False,default=False)
     is_active = serializers.BooleanField(required=False,default=True)
     groups = serializers.PrimaryKeyRelatedField(required=False, queryset=Group.objects.all())
    

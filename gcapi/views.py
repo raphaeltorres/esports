@@ -796,18 +796,30 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
     model = Event
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = ResultEventSerializer
-    queryset = Event.objects.filter(
-        status=True,
-        event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
-        odds_event__bet_type=1,
-        odds_event__status__in=["resulting"],
-        odds_event__market_option="match").order_by('-event_date').distinct()
+
+    def get_queryset(self):
+        start_date = timezone.now() - datetime.timedelta(days=3)
+        end_date = timezone.now()
+
+        queryset = Event.objects.filter(
+                    status=True,
+                    event_date__gte=start_date,
+                    event_date__lte=end_date.strftime('%Y-%m-%d 23:59:59'),
+                    odds_event__bet_type=1,
+                    odds_event__status__in=["resulting"],
+                    odds_event__market_option="match").order_by('-event_date').distinct()
+
+        return queryset
 
     def retrieve(self, request, pk):
+        start_date = timezone.now() - datetime.timedelta(days=3)
+        end_date = timezone.now()
+
         self.queryset = Event.objects.filter(
             pk=pk,
             status=True,
-            event_date__range=[timezone.now() - datetime.timedelta(days=7), timezone.now()],
+            event_date__gte=start_date,
+            event_date__lte=end_date.strftime('%Y-%m-%d 23:59:59'),
             odds_event__bet_type=1,
             odds_event__status__in=["resulting"],
             odds_event__market_option="match").order_by('-event_date').distinct()
@@ -931,7 +943,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
     def list(self, request):
         result_event = []
-        ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
+        ids = ','.join(map(str, self.get_queryset().values_list('id', flat=True)))
 
         if ids:
             event = connection.cursor()
