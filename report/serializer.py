@@ -40,7 +40,6 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		events.append(event_data)
 
     	for row in obj:
-    		event = Event.objects.get(pk=row['event_id'])
     		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
     		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
