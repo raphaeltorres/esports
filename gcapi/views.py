@@ -842,6 +842,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             ev.scoreline,
+                            SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
+                            SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
