@@ -1,7 +1,63 @@
 import math
 from django.conf import settings
+from django.utils import timezone
 from urllib.parse import urlparse
 from game.models import GameSettings
+from django.apps import apps
+import requests, logging
+
+def socket_notification(ids):
+    odds =  apps.get_model('competition', 'Odds').objects.filter(id__in=ids)
+
+    url = 'https://socket.r4espt.com:7001/joinPush'
+    game_client =  {'room' : 'gameclient', 'event': 'gameclient-socket', 'data' : [] }
+    trading = {'room' : 'odds', 'event': 'update','data' : [] }
+
+    if odds:
+        for row in odds:
+            
+            gc_data = {
+                'handicap' : row.handicap,
+                'market_option' : row.market_option,
+                'odds_id' : row.id,
+                'status' : row.status,
+                'max_bet_amount' : row.max_bet_amount
+            }
+
+            trading_data ={
+                'handicap' : row.bet_type.allow_handicap,
+                'status' : row.status,
+                'market_option' : row.market_option,
+                'handicap_value' : row.handicap,
+                'odds_id' : row.id
+            }
+
+            for i,j in enumerate(row.odds):
+                gc_data.update({j : row.odds[j] })
+                trading_data.update({j : row.odds[j] })
+                
+            game_client['data'].append(gc_data)
+            trading['data'].append(trading_data)
+
+        game_client_socket = requests.post(url, json=game_client)
+        trading_socket = requests.post(url, json=trading)
+        now = timezone.now()
+
+        for_log = """
+                    =================================
+                    event_id: {}
+                    datetime: {}
+                    socket_response: 
+                    {}
+                    =================================
+                    """.format(odds.first().event.id, trading_socket.json(), now.strftime("%Y%m%d%H%M%S"))
+            
+        datenow = now.strftime("%Y-%m-%d")
+        logging.basicConfig(filename='{}/logs/in_play_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        logging.info(for_log)
+            
+        print(game_client_socket.json())
+        print(trading_socket.json())
 
 def frange(x, y, jump):
 	while x < y:

@@ -21,6 +21,7 @@ from django.db import connection
 import logging
 from django.conf import settings
 from datetime import datetime,tzinfo,timedelta
+from esports.utils import *
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -328,17 +329,22 @@ class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         response = {}
 
         try:
+            resulting = []
+            closed = []
+            
             event = Event.objects.get(pk=pk)
-            for row in event.odds_event.exclude(market_option='match'):
+            event_odds = event.odds_event.all()
+            match_market = [match.id for match in event_odds.filter(market_option='match')]
+            
+            for row in event_odds.exclude(market_option='match'):
                 if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0) or row.bet_type.id == 1:
-                   row.status = 'resulting'
+                    resulting.append(row.id)
                 else:
-                    row.status = 'closed'
-                row.save()
+                    closed.append(row.id)
 
-            for match in event.odds_event.filter(market_option='match'):
-                match.status = 'resulting'
-                match.save()
+            event_odds.filter(id__in=[*resulting, *match_market]).update(status='resulting')
+            event_odds.filter(id__in=closed).update(status='closed')
+            socket_notification([*resulting, *match_market, *closed])
 
             serializer = EventSerializer(event)
             return Response(serializer.data, status=status.HTTP_200_OK)
