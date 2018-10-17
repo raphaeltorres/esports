@@ -981,12 +981,13 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                score = raw.get('scoreline')
-                scoreline = score.split(':')
-                selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
-
                 participant_home_logo = formaturl(raw.get('participant_home_logo'))
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
+                result_header = {
+                        'home' : int(raw.get('scoreline_home')),
+                        'away' : int(raw.get('scoreline_away'))
+                }
 
                 data = {
                     'event_id' : raw.get('id'),
@@ -1007,10 +1008,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],
-                    'result' : {
-                        'home' : int(raw.get('scoreline_home')),
-                        'away' : int(raw.get('scoreline_away'))
-                    }
+                    'result' : sorted(result_header)
                 }
 
                 result_event.append(data)
