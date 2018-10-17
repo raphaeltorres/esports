@@ -842,6 +842,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             ev.scoreline,
+                            SUBSTRING_INDEX(ev.scoreline, ':', 1) as scoreline_home,
+                            SUBSTRING_INDEX(ev.scoreline, ':', -1) as scoreline_away
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
@@ -909,9 +911,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         result_header = {}
         for x in selection:
             if x in h:
-                result_header.update({x: scoreline[0]})
+                result_header.update({x: raw.get('scoreline_home')})
             if x in a:
-                result_header.update({x: scoreline[1]})
+                result_header.update({x: raw.get('scoreline_away')})
 
         participant_home_logo = formaturl(raw.get('participant_home_logo'))
         participant_away_logo = formaturl(raw.get('participant_away_logo'))
@@ -935,7 +937,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_home_short_name' : raw.get('participant_home_short_name'),
                 'participant_away_short_name' : raw.get('participant_away_short_name'),
                 'result_header' : result_header,
-                # 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
                 'odds' : odds_data
         }
 
@@ -960,6 +961,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             ev.scoreline,
+                            SUBSTRING_INDEX(ev.scoreline, ':', 1) as scoreline_home,
+                            SUBSTRING_INDEX(ev.scoreline, ':', -1) as scoreline_away
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
