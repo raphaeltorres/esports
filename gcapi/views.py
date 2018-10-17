@@ -1008,8 +1008,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],
                     'result' : {
-                        'home' : raw.get('scoreline_home'),
-                        'away' : raw.get('scoreline_away')
+                        'home' : int(raw.get('scoreline_home')),
+                        'away' : int(raw.get('scoreline_away'))
                     }
                 }
 
