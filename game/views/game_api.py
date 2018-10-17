@@ -1,3 +1,4 @@
+from django.db import connection
 from django.shortcuts import render
 from django.contrib.auth import authenticate
 from rest_framework.parsers import JSONParser
@@ -48,6 +49,106 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     filter_class = GameProfileFilter
     filter_fields = ('game_type_id', 'status')
     queryset = GameProfile.objects.all().order_by('id')
+    
+    def retrieve(self, request, pk):
+        self.queryset = GameProfile.objects.filter(pk=pk)
+        if self.queryset.count() == 0:
+            raise Http404
+        game_profile =  self.list(request, True)
+        return Response(next(iter(game_profile)), status=status.HTTP_200_OK)
+
+    def list(self, request, callback=False):
+        game_type_id = request.query_params.get('game_type_id')
+
+        game_profile = []
+        queryset = self.queryset
+
+        if game_type_id:
+            queryset = queryset.filter(game_type__id=game_type_id)
+
+        ids = ','.join(map(str, queryset.values_list('id', flat=True)))
+        if ids:
+            gameprofile = connection.cursor()
+            gprofile_market = connection.cursor()
+            
+            sql = """SELECT *,
+                        game_profile.id as game_profile_id,
+                        game_type.id as game_type_id,
+                        game_type.name as game_type_name
+                     FROM game_profile 
+                     INNER JOIN game_type ON game_profile.game_type_id = game_type.id 
+                     WHERE game_profile.id IN ({})""" .format(ids)
+            
+            gameprofile.execute(sql)
+            gameprofile_desc = gameprofile.description
+
+            gpm = """SELECT
+                        gmp.id as game_market_profile_id,
+                        gmp.game_market_name as game_market_name,
+                        gmp.game_profile_id as game_profile_id,
+                        gmp.order_number as order_number,
+                        gmp.market_option as market_option,
+                        gmp.selected as selected,
+                        mt.id as market_type_id,
+                        mt.name as name,
+                        bt.short_name as bet_type,
+                        bt.result_type as result_type,
+                        bt.allow_handicap as handicap,
+                        (SELECT JSON_ARRAYAGG(name) FROM bet_selection_type bst
+                         LEFT JOIN bet_selection_type_details st ON st.id = bst.bet_selection_type_details_id 
+                         WHERE bet_type_id = bt.id
+                         GROUP BY bet_type_id) as selection
+                    FROM game_market_profile gmp
+                    LEFT JOIN market_type mt ON mt.id = gmp.market_type_id
+                    LEFT JOIN bet_type bt ON bt.id = mt.bet_type_id
+                    WHERE game_profile_id IN ({})""".format(ids)
+
+            gprofile_market.execute(gpm)
+            gpm_desc = gprofile_market.description
+
+            game_profile_market = []
+
+            for rw in gprofile_market.fetchall():
+                gpm_raw = dict(zip([col[0] for col in gpm_desc], rw))
+
+                game_profile_market.append({
+                    'game_profile_id' : gpm_raw.get('game_profile_id'),
+                    'game_profile_data' : {
+                        'id' : gpm_raw.get('game_market_profile_id'),
+                        'market_type' : gpm_raw.get('market_type_id'),
+                        'order_number' : gpm_raw.get('order_number'),
+                        'name' : gpm_raw.get('name'),
+                        'game_market_name' : gpm_raw.get('game_market_name'),
+                        'bet_type' : gpm_raw.get('bet_type'),
+                        'market_option' : gpm_raw.get('market_option'),
+                        'selection' :  json.loads(gpm_raw.get('selection')),
+                        'handicap' : True if gpm_raw.get('handicap') == 1 else False,
+                        'result_type' : 'Scoreline' if gpm_raw.get('result_type') == 'S' else 'Proposition',
+                        'selected' : True if gpm_raw.get('selected') == 1 else False
+                    }
+                    
+                })
+
+            for row in gameprofile.fetchall():
+                raw = dict(zip([col[0] for col in gameprofile_desc], row))
+                profilemarket = [rw['game_profile_data'] for rw in game_profile_market if rw.get('game_profile_id') == raw.get('game_profile_id')]
+
+                game_profile.append({
+                    'id' : raw.get('game_profile_id'),
+                    'game_type_id' : raw.get('game_type_id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'game_profile_name': raw.get('game_profile_name'),
+                    'description': raw.get('description'),
+                    'status': raw.get('status'),
+                    'num_maps' : raw.get('num_maps'),
+                    'num_rounds' : raw.get('num_rounds'),
+                    'profilemarket' : profilemarket
+                })
+
+        if callback:
+            return game_profile
+
+        return Response(game_profile, status=status.HTTP_200_OK)
 
 class GameSettingUpdate(APIView):
     permission_classes = [IsAuthenticated, IsAdminUser,]
