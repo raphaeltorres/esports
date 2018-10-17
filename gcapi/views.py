@@ -1008,7 +1008,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],
-                    'result' : sorted(result_header)
+                    'result' :result_header
                 }
 
                 result_event.append(data)
