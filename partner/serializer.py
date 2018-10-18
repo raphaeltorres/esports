@@ -229,7 +229,8 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
 			odds = instance.event.odds_event.all()
-
+			odds_ids = odds.values_list('id', flat=True)
+	
 			for row in odds:
 				bets = BetPlacement.objects.filter(odds_id=row.id)
 
@@ -239,34 +240,14 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					cn.settlement_date_created = None
 					cn.save()
 
-				for rw in bets.filter(status='settled').allow_filtering():
-					try:
-						forlog = """
-						==================================================
-						odds_id: {}
-						reference_no: {}
-						==================================================
-						""".format(row.id,rw.id)
-						datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-						logging.basicConfig(filename='{}/logs/bet_settlement_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-						logging.info(forlog)
-
-						transaction = Transaction.objects.get(reference_no=rw.id, transaction_type__in=['win','draw'])
-						balance = transaction.balance_transaction.balance
-
-						transaction.description = 'Unsettle'
-						transaction.transaction_type = 'unsettle'
-						transaction.amount = 0
-						transaction.balance_transaction.balance = 0
-						transaction.balance_transaction.save()
-						transaction.save()
-					except ObjectDoesNotExist:
-						pass
-					
+				for rw in bets.filter(status='settled').allow_filtering():		
 					rw.status = 'confirmed'
 					rw.result = None
 					rw.settlement_date_created = None
 					rw.save()
+			
+			trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
+			trans.delete()
 
 			instance.settlement_status = 'Opened'
 			instance.save()
