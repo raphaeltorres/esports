@@ -553,14 +553,14 @@ class Odds(ChangesMixin, models.Model):
 		print("max_bet: {}".format(max_bet))
 		# print("spread: {}".format(spread))
 		# print("max_bet_weightage: {}".format(max_bet_weightage))
-		# print("max_payout: {}".format(max_payout))
+		# print("max_payout: {}".format(max_payoutf))
 		# print("euro_odds: {}".format(euro_odds))
 		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
-		print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
-		print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
-		# print("trigger_times: {}".format(trigger_times))
+		# print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+		# print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
+		print("trigger_times: {}".format(trigger_times))
 		# print("jump_point: {}".format(jump_point))
-		# print("jump_trigger: {}".format(jump_trigger))
+		print("jump_trigger: {}".format(jump_trigger))
 		# print("market_option: {}".format(odds_id.market_option))
 		# print("bet_type_name: {}".format(odds_id.bet_type_name))
 		# print("=================================")
@@ -652,10 +652,12 @@ class Odds(ChangesMixin, models.Model):
 			second_bst = home[away.index(bet_selection_type)]
 
 		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		if new_odds1 < 0:
+			new_odds1 = -(new_odds1+(jump_point/100))
 
 		# print("ODDS: {}".format(odds))
-		# print("NEW ODDS: {}".format(new_odds1))
-		# print("JUMP POINT: {}".format(jump_point/100))
+		print("NEW ODDS: {}".format(new_odds1))
+		print("JUMP POINT: {}".format(jump_point/100))
 		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
 
 		h = new_odds1
