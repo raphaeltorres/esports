@@ -842,6 +842,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             ev.scoreline,
+                            SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
+                            SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
@@ -909,9 +911,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         result_header = {}
         for x in selection:
             if x in h:
-                result_header.update({x: scoreline[0]})
+                result_header.update({x: int(raw.get('scoreline_home'))})
             if x in a:
-                result_header.update({x: scoreline[1]})
+                result_header.update({x: int(raw.get('scoreline_away'))})
 
         participant_home_logo = formaturl(raw.get('participant_home_logo'))
         participant_away_logo = formaturl(raw.get('participant_away_logo'))
@@ -960,6 +962,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             ev.scoreline,
+                            SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
+                            SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
@@ -977,12 +981,13 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                score = raw.get('scoreline')
-                scoreline = score.split(':')
-                selection = [v.lower() for k,v in enumerate(json.loads(raw.get('json_odds'))['odds'])]
-
                 participant_home_logo = formaturl(raw.get('participant_home_logo'))
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
+                result_header = {
+                        'home' : int(raw.get('scoreline_home')),
+                        'away' : int(raw.get('scoreline_away'))
+                }
 
                 data = {
                     'event_id' : raw.get('id'),
@@ -1003,7 +1008,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : json.loads(raw.get('json_odds'))['status'],
-                    'result' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) }
+                    'result' :result_header
                 }
 
                 result_event.append(data)

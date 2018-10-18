@@ -164,6 +164,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
 		remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
+		
+		print("MARKET_MAX_BET: {}".format(market_max_bet))
+		print("MAX_BET: {}".format(event_max_bet))
+		print("MAX_BET_WEIGHTAGE: {}".format(max_bet_weightage))
+		print("member_market_limit: {}".format(member_market_limit))
+		print("category_multiplier: {}".format(category_multiplier))
 
 		# print("==========================================================")
 		# print("max_payout: {}".format(max_payout))
