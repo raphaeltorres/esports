@@ -834,6 +834,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             ev.name,
                             ev.event_date,
                             ev.event_closed_date,
+                            cr.settlement_status,
                             competition_logo,
                             game_logo,
                             gt.name AS game_type_name,
@@ -852,6 +853,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                     FROM event AS ev 
+                    LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
                     WHERE ev.id IN ({}) AND ev.status = 1""" .format(pk)
@@ -891,7 +893,6 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'handicap' : odds_raw['handicap'],
                 'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() != 'ou' else sorted(selection),
                 'map_option' : map_option,
-                'status' : odds_raw['odds_status'],
                 'result' : {
                     'winner' : odds_raw['bet_selection_won']
                 }
@@ -918,6 +919,12 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         participant_home_logo = formaturl(raw.get('participant_home_logo'))
         participant_away_logo = formaturl(raw.get('participant_away_logo'))
 
+        settlement_status = raw.get('settlement_status')
+        settlement = 'resulting'
+
+        if settlement_status == 'Processed':
+            settlement = 'settled'
+
         data = {
                 'event_id' : raw.get('id'),
                 'event_name' : raw.get('name'),
@@ -937,7 +944,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'participant_home_short_name' : raw.get('participant_home_short_name'),
                 'participant_away_short_name' : raw.get('participant_away_short_name'),
                 'result_header' : result_header,
-                # 'result_header' : { selection[i]: int(scoreline[i]) for i in range(0, len(selection)) },
+                'status' : settlement,
                 'odds' : odds_data
         }
 
@@ -954,6 +961,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             ev.name,
                             ev.event_date,
                             ev.event_closed_date,
+                            cr.settlement_status,
                             competition_logo,
                             game_logo,
                             gt.name AS game_type_name,
@@ -972,6 +980,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds, 'status' , status) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                     FROM event AS ev 
+                    LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
                     WHERE ev.id IN ({}) AND ev.status = 1""" .format(ids)
@@ -988,6 +997,12 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                         'home' : int(raw.get('scoreline_home')),
                         'away' : int(raw.get('scoreline_away'))
                 }
+
+                settlement_status = raw.get('settlement_status')
+                settlement = 'resulting'
+
+                if settlement_status == 'Processed':
+                    settlement = 'settled'
 
                 data = {
                     'event_id' : raw.get('id'),
@@ -1007,7 +1022,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
-                    'status' : json.loads(raw.get('json_odds'))['status'],
+                    'status' : settlement,
                     'result' :result_header
                 }
 
