@@ -652,10 +652,13 @@ class Odds(ChangesMixin, models.Model):
 			second_bst = home[away.index(bet_selection_type)]
 
 		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		if obj.odds[bet_selection_type] < 0:
+			new_odds1 = round(obj.odds[bet_selection_type] + (jump_point/100), 2)
 
-		# print("ODDS: {}".format(odds))
-		# print("NEW ODDS: {}".format(new_odds1))
-		# print("JUMP POINT: {}".format(jump_point/100))
+
+		print("ODDS: {}".format(odds))
+		print("NEW ODDS: {}".format(new_odds1))
+		print("JUMP POINT: {}".format(jump_point/100))
 		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
 
 		h = new_odds1
