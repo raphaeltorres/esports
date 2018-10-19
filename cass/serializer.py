@@ -262,7 +262,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 						else:
 							bet_market_status = odds.status
 							
-						errors.update({'status': ['盘口目前 {}.'.format(odds.status)] })
+						errors.update({'status': ['盘口目前 {}.'.format(bet_market_status)] })
 
 					if bet_selection_type not in odds.odds:
 						errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
