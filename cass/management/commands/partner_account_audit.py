@@ -41,7 +41,8 @@ class Command(BaseCommand):
             computed_amount = round((sum(earnings) + sum(deposit)) - (sum(withdraw) + sum(bets)),2)
             current_balance = round(row.wallet_balance,2)
 
-            if computed_amount != current_balance:
+            # if computed_amount != current_balance:
+            if current_balance < 0:
                 print('{}: [{}:{}]'.format(row.member_code, current_balance ,computed_amount))
                 json_file.append({
                     'member_code' : row.member_code,
