@@ -42,7 +42,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         member = request.query_params.get('member_code', False)
         reference_no = request.query_params.get('transfer_ref', False)
 
-        queryset = Transaction.objects.extra(select={'event_ph_date': "convert_tz(date_created,'+00:00','+08:00')"}).all().order_by('-date_created')
+        queryset = Transaction.objects.all().order_by('-date_created')
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
