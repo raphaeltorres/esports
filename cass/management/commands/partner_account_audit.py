@@ -25,6 +25,7 @@ class Command(BaseCommand):
             deposit = []
             withdraw = []
             bets = []
+            cancel = []
 
             for trn in transaction:
                 if trn.transaction_type == 'deposit':
@@ -33,12 +34,14 @@ class Command(BaseCommand):
                     withdraw.append(trn.amount)
                 elif trn.transaction_type == 'win' or trn.transaction_type == 'draw':
                     earnings.append(trn.amount)
+                elif trn.transaction_type == 'cancel':
+                    bets.append(trn.amount)
                 elif trn.transaction_type == 'bet':
                     bets.append(trn.amount)
 
-            computed_amount = round((sum(earnings) + sum(deposit)) - (sum(withdraw) + sum(bets)),2)
+            computed_amount = round((sum(earnings) + sum(deposit) + sum(cancel)) - (sum(withdraw) + sum(bets)),2)
             current_balance = round(row.wallet_balance,2)
-            
+
             if computed_amount != current_balance:
                 print('{}: [{}:{}]'.format(row.member_code, current_balance ,computed_amount))
                 json_file.append({
@@ -46,8 +49,9 @@ class Command(BaseCommand):
                     'computed_amount' : computed_amount,
                     'current_balance' : current_balance,
                     'total_deposit' : sum(deposit),
-                    'total_withdrawal' : sum(withdraw),
-                    'total_win_loss' : sum(member_win.values_list('bet_amount', flat=True))  + sum(member_loss.values_list('bet_amount', flat=True))
+                    'total_withdrawal' : round((sum(withdraw) + sum(bets)),2),
+                    'total_win_loss' : sum(member_win.values_list('bet_amount', flat=True))  + sum(member_loss.values_list('bet_amount', flat=True)),
+                    'total_cancelled' : sum(cancel)
                 })
 
         with open('partner_account_balance.json', 'w') as outfile:
