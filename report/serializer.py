@@ -25,7 +25,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     			event_ids.append(rw['event_id'])
 
     	ids = ','.join(map(str, event_ids))
-    	sql = """SELECT ev.id, ev.event_date FROM event AS ev WHERE ev.id IN ({})""" .format(ids)
+    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
     	event = connection.cursor()
     	event.execute(sql)
     	event_desc = event.description
@@ -34,6 +34,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		raw = dict(zip([col[0] for col in event_desc], ev))
     		event_data = {
     			'event_id' : raw.get('id'),
+    			'event_name' : raw.get('name'),
     			'event_date' : raw.get('event_date')
     		}
 
@@ -79,7 +80,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'partner' : row['partner_name'],
 				'member_code' : row['member_code'],
 				'ip_address' : row['ip_address'],
-				'event_name' : row['event_name'],
+				'event_name' : event_search['event_name'],
 				'competition_name' :row['competition_name'],
 				'game_type_name' : row['game_type_name'],
 				'stake-f' : stakef,

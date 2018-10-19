@@ -13,6 +13,7 @@ from math import floor
 import math, datetime
 from django.db import transaction
 from django.utils import timezone
+from django.db import connection
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -434,11 +435,35 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
     def to_representation(self, obj):
     	data = []
-
+    	event_ids = []
+    	events = []
     	counter = 1
+    	
+    	for rw in obj:
+    		if rw['event_id'] not in events:
+    			event_ids.append(rw['event_id'])
+
+    	ids = ','.join(map(str, event_ids))
+    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
+    	event = connection.cursor()
+    	event.execute(sql)
+    	event_desc = event.description
+
+    	for ev in event.fetchall():
+    		raw = dict(zip([col[0] for col in event_desc], ev))
+    		event_data = {
+    			'event_id' : raw.get('id'),
+    			'event_name' : raw.get('name'),
+    			'event_date' : raw.get('event_date')
+    		}
+
+    		events.append(event_data)
+
+    	print(events)
 
     	for row in obj:
     		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
+    		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
 
     		result = 'pending settlement'
     		if row['result']:
@@ -459,7 +484,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'partner' : row['partner_name'],
 				'member_code' : row['member_code'],
 				'ip_address' : row['ip_address'],
-				'event_name' : row['event_name'],
+				'event_name' : event_search['event_name'],
 				'competition_name' :row['competition_name'],
 				'game_type_name' : row['game_type_name'],
 				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
