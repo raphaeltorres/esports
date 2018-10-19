@@ -223,3 +223,15 @@ class TokenExpiry(ChangesMixin, models.Model):
      
      def __str__(self):
         return '{}-{}'.format(self.token_key, self.expiry_date)
+        
+class Notifications(ChangesMixin, models.Model):
+     id = models.AutoField(primary_key=True)
+     content = models.TextField()
+     notification_datetime = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date closed of the event")
+    
+     class Meta:
+        db_table = "notifications"
+        get_latest_by = 'id'
+     
+     def __str__(self):
+        return '{}-{}'.format(self.id, self.content)

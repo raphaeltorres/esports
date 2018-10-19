@@ -262,3 +262,9 @@ class PartnerTokenViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mi
     serializer_class = PartnerTokenSerializer
     queryset = PartnerToken.objects.all()
 
+class NotificationsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = Notifications
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = NotificationsSerializer
+    queryset = Notifications.objects.all().order_by('id')

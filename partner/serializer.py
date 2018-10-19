@@ -579,3 +579,10 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 		return instance
 
+class NotificationsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Notifications
+		fields = ('id','content','notification_datetime')
+
+

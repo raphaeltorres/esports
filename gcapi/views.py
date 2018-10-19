@@ -16,6 +16,7 @@ from partner.models import *
 from transaction.models import *
 from cass.models import *
 from .serializer import *
+from partner.serializer import *
 import datetime, requests,json
 from math import floor
 from django.db import connection
@@ -1029,6 +1030,14 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 result_event.append(data)
         
         return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
+
+
+class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Notifications
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = NotificationsSerializer
+    queryset = Notifications.objects.all().order_by('id')
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
