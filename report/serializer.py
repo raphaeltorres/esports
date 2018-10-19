@@ -25,20 +25,21 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     			event_ids.append(rw['event_id'])
 
     	ids = ','.join(map(str, event_ids))
-    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
-    	event = connection.cursor()
-    	event.execute(sql)
-    	event_desc = event.description
+    	if ids:
+    		sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
+    		event = connection.cursor()
+    		event.execute(sql)
+    		event_desc = event.description
 
-    	for ev in event.fetchall():
-    		raw = dict(zip([col[0] for col in event_desc], ev))
-    		event_data = {
-    			'event_id' : raw.get('id'),
-    			'event_name' : raw.get('name'),
-    			'event_date' : raw.get('event_date')
-    		}
+    		for ev in event.fetchall():
+    			raw = dict(zip([col[0] for col in event_desc], ev))
+    			event_data = {
+    				'event_id' : raw.get('id'),
+    				'event_name' : raw.get('name'),
+    				'event_date' : raw.get('event_date')
+    			}
 
-    		events.append(event_data)
+    			events.append(event_data)
 
     	for row in obj:
     		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
