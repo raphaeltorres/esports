@@ -292,7 +292,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                      (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
-                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
                      (SELECT json_object(
                                 'odds_id', competition_odds.id, 
                                 'odds' , odds,
