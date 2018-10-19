@@ -519,7 +519,8 @@ class Odds(ChangesMixin, models.Model):
 
 		if bet_amount > max_bet_amount:
 			print("trace1")
-			return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+			# return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+			return {'errors': '最高下注金额是 {}'.format(max_bet_amount)}
 			# jump_point = jump_maxbet
 
 		elif bet_amount >= jump_trigger:
