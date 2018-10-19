@@ -199,15 +199,18 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					print("\n\r")
 				else:
 					# return error [Member can only bet member_stake_limit] and member_stake_limit
-					raise serializers.ValidationError({'errors': 'Member can only bet {}.'.format(member_stake_limit)})
+					# raise serializers.ValidationError({'errors': 'Member can only bet {}.'.format(member_stake_limit)})
+					raise serializers.ValidationError({'errors': '只能下注 {}'.format(member_stake_limit)})
 			else:
 				# exceed remaining market amount
 				# return error [Member has reached limit for this market] and remaining_market_amount
-				raise serializers.ValidationError({'errors': 'Member has reached limit for this market of {}.'.format(remaining_market_amount)})
+				# raise serializers.ValidationError({'errors': 'Member has reached limit for this market of {}.'.format(remaining_market_amount)})
+				raise serializers.ValidationError({'errors': '已达到盘口限制 {}.'.format(remaining_market_amount)})
 		else:
 			# exceed event limit
 			# return error [Member has reach limit for this event] and remaining_event_amount
-			raise serializers.ValidationError({'errors': 'Member has reach limit for this event of {}.'.format(remaining_event_amount)})
+			# raise serializers.ValidationError({'errors': 'Member has reach limit for this event of {}.'.format(remaining_event_amount)})
+			raise serializers.ValidationError({'errors': '已达到比赛限制 {}.'.format(remaining_event_amount)})
 
 
 
@@ -228,10 +231,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 				wallet_balance = partner_account.wallet_balance
 
 				if wallet_balance >= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['Insufficient balance.']})
+					errors.update({'partner_account': ['钱包余额不足']})
 
 				if wallet_balance <= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['Insufficient balance.']})
+					errors.update({'partner_account': ['钱包余额不足']})
 
 				data['partner_account_data'] = partner_account
 			except ObjectDoesNotExist:
@@ -249,7 +252,17 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 					self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
 
 					if odds.status != 'open':
-						errors.update({'status': ['Bet market status is {}.'.format(odds.status)] })
+						# errors.update({'status': ['Bet market status is {}.'.format(odds.status)] })
+						if odds.status == 'pause':
+							bet_market_status = '暂停'
+						elif odds.status == 'closed':
+							bet_market_status = '关闭'
+						elif odds.status == 'resulting':
+							bet_market_status = '结算中'
+						else:
+							bet_market_status = odds.status
+							
+						errors.update({'status': ['盘口目前 {}.'.format(odds.status)] })
 
 					if bet_selection_type not in odds.odds:
 						errors.update({'bet_selection_type': ['Invalid bet selection type.'] })
@@ -278,7 +291,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			# 	if allowed_max_bet_based_on_max_payout < max_bet:
 
 			if bet_amount < min_bet_requied.setting_value:
-				errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
+				# errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
+				errors.update({'bet_amount': ['最低下注金额是 {}'.format(min_bet_requied.setting_value)] })
 		else:
 			errors.update({'bet_amount': ['This field is required.'] })
 
