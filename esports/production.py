@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'report',
     'role',
     'transaction',
+    'wallet',
     'gcapi',
     'cass',
     'spi'

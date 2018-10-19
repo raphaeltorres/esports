@@ -27,6 +27,7 @@ from market.views import market, market_api
 from role import views as role
 from partner import views as partner
 from report import views as report
+from wallet import views as wallet
 from transaction import views as transaction
 from gcapi import views as gcapi
 from cass import views as cass
@@ -74,7 +75,8 @@ router.register(r'partner-token', partner.PartnerTokenViewSet,'partner-token')
 router.register(r'member', partner.MemberAccountViewSet,'member')
 router.register(r'token', partner.GameTokenViewSet,'token')
 router.register(r'account-category', partner.AccountCategoryViewSet,'account-category')
-
+router.register(r'partner-account-balance', wallet.PartnerAccountBalanceViewSet,'partner-account-balance')
+router.register(r'negative-account-balance', wallet.NegativeAccountBalanceViewSet,'negative-account-balance')
 router.register(r'bets', cass.BetsViewSet,'bets')
 router.register(r'cancelled-bets', cass.CancelledBetsViewSet,'cancelled-bets')
 
