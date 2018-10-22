@@ -10,6 +10,7 @@ from .filters import *
 import datetime
 from esports.authentication import *
 from rest_framework import serializers
+from django.db import connection
 
 class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -69,8 +70,53 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if reference_no:
             queryset = queryset.filter(internal_ref_no=reference_no)
 
-        serializer = TransferSearchSerializer(queryset, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        ids = ','.join(map(str, queryset.values_list('transaction_id', flat=True)))
+        transaction = []
+
+        if ids:
+            con = connection.cursor()
+            sql = """SELECT 
+                        transaction_id,
+                        internal_ref_no,
+                        transaction_type,
+                        amount,
+                        tr.currency,
+                        tr.status,
+                        tr.date_created,
+                        tb.balance,
+                        name,
+                        member_code,
+                        (SELECT SUM(balance) from transaction_balance where date_created <= tb.date_created GROUP BY member_id) as running_balance
+                    FROM transaction tr
+                    LEFT JOIN transaction_balance tb ON tr.transaction_id = tb.transaction_id_id
+                    LEFT JOIN partner_account pa ON tr.member_id = pa.id
+                    LEFT JOIN partner ON partner.id = pa.partner_account_id
+                    WHERE transaction_id in ({})
+                    ORDER BY date_created DESC""".format(ids)
+            
+            con.execute(sql)
+            desc = con.description
+            balance = []
+            
+            for row in con.fetchall():
+                raw = dict(zip([col[0] for col in desc], row))
+                
+                transaction.append({
+                    'id' : raw.get('transaction_id'),
+                    'reference_no' : raw.get('internal_ref_no'),
+                    'partner_reference_no' : raw.get('internal_ref_no'),
+                    'operator' : raw.get('name'),
+                    'member_code' : raw.get('member_code'),
+                    'currency' : raw.get('currency'),
+                    'transaction_type' : 'IN' if raw.get('transaction_type') == 'deposit' else 'OUT',
+                    'transaction_date' : raw.get('date_created'),
+                    'amount' : raw.get('amount'),
+                    'status' : raw.get('status'),
+                    'balance' : raw.get('running_balance')
+                })
+
+        # serializer = TransferSearchSerializer(queryset, many=True)
+        return Response(transaction, status=status.HTTP_200_OK)
 
 class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
