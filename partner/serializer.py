@@ -519,6 +519,14 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 
+		transaction = obj.transaction_partner_account.filter(transaction_type__in=['deposit', 'withdraw']).last()
+		last_action = None
+		last_action_datetime = None
+
+		if transaction:
+			last_action = transaction.transaction_type
+			last_action_datetime = transaction.date_created
+
 		try:
 			account_category = obj.category.category_name
 			account_color = obj.category.color_code
@@ -536,7 +544,9 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'status' : obj.status,
 			'account_color' : account_color,
 			'token' : obj.token,
-			'wallet_balance' : obj.wallet_balance
+			'wallet_balance' : obj.wallet_balance,
+			'last_action' : last_action,
+			'last_action_datetime' : last_action_datetime
 		}
 
 
