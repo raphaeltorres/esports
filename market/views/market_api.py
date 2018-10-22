@@ -213,7 +213,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    handicap = [x for x in handcap if not x.is_integer()]
+                    handicap = [x for x in handcap]
                 except:
                     pass
 
