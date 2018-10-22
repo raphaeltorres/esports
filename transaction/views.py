@@ -100,7 +100,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             
         #     for row in con.fetchall():
         #         raw = dict(zip([col[0] for col in desc], row))
-                
+
         #         transaction.append({
         #             'id' : raw.get('transaction_id'),
         #             'reference_no' : raw.get('internal_ref_no'),
@@ -116,7 +116,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         #         })
 
         serializer = TransferSearchSerializer(queryset, many=True)
-        return Response(transaction, status=status.HTTP_200_OK)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
