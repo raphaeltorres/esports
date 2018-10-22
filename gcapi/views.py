@@ -1037,7 +1037,7 @@ class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
     model = Notifications
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = NotificationsSerializer
-    queryset = Notifications.objects.all().order_by('id')
+    queryset = Notifications.objects.all().order_by('-notification_datetime')
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
