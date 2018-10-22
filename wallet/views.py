@@ -111,3 +111,27 @@ class NegativeAccountBalanceViewSet(viewsets.GenericViewSet):
                     'total_win_loss' : sum(member_win.values_list('bet_amount', flat=True))  + sum(member_loss.values_list('bet_amount', flat=True))
                 })
     	return Response(json_file, status=status.HTTP_200_OK)
+
+class WrongPayoutViewSet(viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    queryset = PartnerAccount.objects.all()
+    serializer_class = UserSerializer
+
+    def list(self, request):
+        json_file = []
+        
+        transaction = Transaction.objects.filter(date_created__range=['2018-10-19 00:00:00', '2018-10-22 23:59:59'], transaction_type='win')
+
+        for row in transaction:
+            bets = BetPlacement.objects.get(id=row.reference_no)
+            winnings = round(bets.winnings, 2)
+
+            if winnings != row.amount:
+                json_file.append({
+                    'reference_no' : row.reference_no,
+                    'transaction_amount' : row.amount,
+                    'correct_amount' : winnings,
+                    'date' : row.date_created
+                })
+
+        return Response(json_file, status=status.HTTP_200_OK)
