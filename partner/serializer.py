@@ -181,7 +181,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							
 							if bt.result == 'win':
 								description = 'Winnings'
-								amount = floor(bt.winnings*100)/100
+								amount = round(bt.winnings,2)
 							elif bt.result == 'draw':
 								description = 'Draw'
 								amount = bt.bet_amount
