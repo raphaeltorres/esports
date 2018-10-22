@@ -267,4 +267,4 @@ class NotificationsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     model = Notifications
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = NotificationsSerializer
-    queryset = Notifications.objects.all().order_by('notification_datetime')
+    queryset = Notifications.objects.all().order_by('-notification_datetime')
