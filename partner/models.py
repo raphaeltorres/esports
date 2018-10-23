@@ -32,6 +32,17 @@ RESULT_OPTION = (
     ('loss','loss')
 )
 
+CHANNEL_OPTION = (
+    ('mobile','mobile'),
+    ('wap','wap'),
+    ('web','web')
+)
+
+LOG_TYPE = (
+    ('IN','IN'),
+    ('OUT','OUT')
+)
+
 class Currency(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     currency_name = models.CharField(max_length=255, unique=True, help_text="Name of the currency.")
@@ -84,6 +95,9 @@ class PartnerAccount(ChangesMixin, models.Model):
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     token = models.CharField(max_length=255, null=True, blank=True)
     freeze = models.BooleanField(default=False)
+    mobile_count = models.IntegerField(default=0, help_text="Mobile Count")
+    wap_count = models.IntegerField(default=0, help_text="Wap Count")
+    web_count = models.IntegerField(default=0, help_text="Web Count")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
@@ -104,6 +118,18 @@ def partner_account_category(sender, instance, created, *args, **kwargs):
         if not instance.category:
             instance.category = AccountCategory.objects.get(pk=1)
             instance.save()
+
+class PartnerMemberLog(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    member_code = models.CharField(max_length=255, help_text="Partners user member code.")
+    partner_id = models.IntegerField(help_text="Partner id")
+    channel = models.CharField(default="web", max_length=20, db_index=True, choices=CHANNEL_OPTION, help_text="Channel")
+    log_type = models.CharField(max_length=20, db_index=True, choices=LOG_TYPE, help_text="Log type.")
+    log_datetime = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_member_log"
 
 class PartnerToken(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
