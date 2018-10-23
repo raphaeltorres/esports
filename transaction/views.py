@@ -19,7 +19,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     model = Transaction
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = TransferSearchSerializer
-    queryset = Transaction.objects.filters(transaction_type__in=['deposit, withdraw']).order_by('-date_created')
+    queryset = Transaction.objects.filter(transaction_type__in=['deposit, withdraw']).order_by('-date_created')
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
