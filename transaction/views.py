@@ -43,7 +43,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         member = request.query_params.get('member_code', False)
         reference_no = request.query_params.get('transfer_ref', False)
 
-        queryset = self.queryset()
+        queryset = Transaction.objects.filter(transaction_type__in=['deposit, withdraw']).order_by('-date_created')
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
