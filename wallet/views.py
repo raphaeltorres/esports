@@ -126,7 +126,11 @@ class WrongPayoutViewSet(viewsets.GenericViewSet):
             bets = BetPlacement.objects.get(id=row.reference_no)
             winnings = round(bets.winnings, 2)
 
-            if winnings != row.amount:
+            if winnings != row.balance_transaction.balance:
+                row.amount = winnings
+                row.balance_transaction.balance = winnings
+                row.save()
+                
                 json_file.append({
                     'reference_no' : row.reference_no,
                     'transaction_amount' : row.amount,

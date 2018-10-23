@@ -115,7 +115,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     'balance' : raw.get('running_balance')
                 })
 
-        serializer = TransferSearchSerializer(queryset, many=True)
+        # serializer = TransferSearchSerializer(queryset, many=True)
         return Response(transaction, status=status.HTTP_200_OK)
 
 class TransferStatusViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
