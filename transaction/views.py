@@ -43,19 +43,14 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         member = request.query_params.get('member_code', False)
         reference_no = request.query_params.get('transfer_ref', False)
 
-        queryset = Transaction.objects.filter(transaction_type__in=['deposit, withdraw']).order_by('-date_created')
+        queryset = Transaction.objects.filter(transaction_type__in=['deposit','withdraw'])
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
-            
+            print(queryset)
             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(date_created__range=[start_date, end_date])
-
-            # start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            # end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            # transaction = [row.transaction_id for row in queryset if start_date.strftime('%Y%m%d%H%M%S') <= row.date_created.strftime('%Y%m%d%H%M%S') <= end_date.strftime('%Y%m%d%H%M%S')]
-            # queryset = queryset.filter(transaction_id__in=transaction)
 
         if transaction_type:
             if transaction_type.lower() == 'in':
@@ -112,7 +107,7 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     'operator' : raw.get('name'),
                     'member_code' : raw.get('member_code'),
                     'currency' : raw.get('currency'),
-                    'transaction_type' : raw.get('transaction_type').lower(),
+                    'transaction_type' : raw.get('transaction_type'),
                     'transaction_date' : raw.get('date_created'),
                     'amount' : raw.get('amount'),
                     'status' : raw.get('status'),
