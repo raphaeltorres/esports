@@ -129,8 +129,9 @@ class WrongPayoutViewSet(viewsets.GenericViewSet):
             if winnings != row.balance_transaction.balance:
                 row.amount = winnings
                 row.balance_transaction.balance = winnings
+                row.balance_transaction.save()
                 row.save()
-                
+
                 json_file.append({
                     'reference_no' : row.reference_no,
                     'transaction_amount' : row.amount,
