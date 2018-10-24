@@ -66,6 +66,9 @@ class Partner(ChangesMixin, models.Model):
     exchange_rate = models.FloatField(default=1.0, null=True, blank=True, help_text="Partner Exchange Rate")
     auth_token = models.UUIDField(default=uuid.uuid4, db_index=True, editable=True, help_text="Partners Auth Token")
     callback = models.CharField(max_length=255, null=True, blank=True, help_text="Call back url of the partner.")
+    mobile_count = models.IntegerField(default=0, help_text="Mobile Count")
+    wap_count = models.IntegerField(default=0, help_text="Wap Count")
+    web_count = models.IntegerField(default=0, help_text="Web Count")
 
     class Meta:
     	db_table = "partner"
@@ -95,9 +98,6 @@ class PartnerAccount(ChangesMixin, models.Model):
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     token = models.CharField(max_length=255, null=True, blank=True)
     freeze = models.BooleanField(default=False)
-    mobile_count = models.IntegerField(default=0, help_text="Mobile Count")
-    wap_count = models.IntegerField(default=0, help_text="Wap Count")
-    web_count = models.IntegerField(default=0, help_text="Web Count")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
@@ -121,7 +121,7 @@ def partner_account_category(sender, instance, created, *args, **kwargs):
 
 class PartnerMemberLog(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    token = models.CharField(max_length=255, help_text="Partners token.")
     member_code = models.CharField(max_length=255, help_text="Partners user member code.")
     partner_id = models.IntegerField(help_text="Partner id")
     channel = models.CharField(default="web", max_length=20, db_index=True, choices=CHANNEL_OPTION, help_text="Channel")
