@@ -25,6 +25,7 @@ from collections import OrderedDict
 import datetime
 import logging
 from esports.utils import *
+from django.db import transaction
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -1147,6 +1148,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
         request_params = request.query_params
         token = request_params.get('token', False)
         partner_member_token = request_params.get('partner_member_token', False)
+        channel = request_params.get('channel', 'web')
 
         if token and partner_member_token:
             try:
@@ -1182,6 +1184,19 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                     if not created:
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
+
+                    partner_member_log = {
+                        'token' : str(token),
+                        'member_code' : obj.member_code,
+                        'partner_id' : partner.id,
+                        'log_type' : 'IN',
+                        'channel' : channel
+                    }
+
+                    serializer = PartnerMemberLogSerializer(data=partner_member_log)
+                    
+                    if serializer.is_valid():
+                        serializer.save()
 
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
@@ -1219,7 +1234,6 @@ class GameLaunchViewSet(viewsets.GenericViewSet):
             response = {'errors' : 'Token parameters is required.'}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-
 class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     model = Odds
     # serializer_class = BetAmountSerializer
@@ -1249,3 +1263,30 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             res = {'allowed_bet_amount' : floor(odds.allowed_bet_amount(pk, selection, multiplier))}
 
         return Response(res, status=status.HTTP_200_OK)
+
+class OnlineExitViewSet(viewsets.GenericViewSet):
+    model = PartnerMemberLog
+    authentication_classes = (PartnerAuthentication, )
+    queryset = PartnerMemberLog.objects.all()
+    serializer_class = PartnerMemberLogSerializer
+
+    def list(self, request):
+        return Response([], status=status.HTTP_200_OK)
+    
+    @transaction.atomic
+    def create(self, request):
+        response = {}
+
+        request.data.update({
+            'token' : request.user.token,
+            'member_code' : request.user.member_code,
+            'partner_id' : request.user.partner_account.id,
+            'log_type' : 'OUT'
+        })
+
+        serializer = PartnerMemberLogSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)

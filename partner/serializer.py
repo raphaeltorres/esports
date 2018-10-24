@@ -11,10 +11,10 @@ from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
 from math import floor
 from cass.models import BetPlacement, BetsTotalNumber
-
 import logging, datetime
 from django.conf import settings
 from django.utils import timezone
+from django.db import transaction
 
 class MemberAccountSerializer(serializers.ModelSerializer):
 
@@ -596,4 +596,40 @@ class NotificationsSerializer(serializers.ModelSerializer):
 		model = Notifications
 		fields = ('id','content','notification_datetime')
 
+class MemberOnlineSerializer(serializers.ModelSerializer):
 
+	class Meta:
+		model = Partner
+		fields = ('id',)
+
+	def to_representation(self, obj):
+		return {
+			'partner_account' : obj.name,
+			'mobile_count' : obj.mobile_count,
+			'wap_count' : obj.wap_count,
+			'web_count' : obj.web_count
+		}
+
+class PartnerMemberLogSerializer(serializers.ModelSerializer):
+	channel = serializers.ChoiceField(required=False, choices=CHANNEL_OPTION, default='web')
+
+	class Meta:
+		model = PartnerMemberLog
+		fields = ('id','token','member_code','partner_id','channel','log_type','log_datetime')
+
+	def create(self, validated_data):
+		with transaction.atomic():
+			partner_member_log = PartnerMemberLog.objects.create(**validated_data)
+			partner = Partner.objects.select_for_update().filter(pk=partner_member_log.partner_id)
+			
+			log_type =  partner_member_log.log_type.lower()
+			channel = '{}_count'.format(partner_member_log.channel)
+			channel_count = getattr(partner.first(), channel)
+
+			if log_type == 'in':
+				partner.update(**{ channel : channel_count + 1})
+			elif log_type == 'out':
+				if channel_count != 0:
+					partner.update(**{ channel : channel_count - 1})
+
+		return partner_member_log
