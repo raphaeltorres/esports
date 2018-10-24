@@ -140,6 +140,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
             sql = """SELECT *,
                         ev.id,
+                        ev.max_bet,
                         ev.live_stream as ev_live,
                         ev.in_play,
                         ev.name as event_name,
@@ -304,6 +305,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         'participant_away' : raw['participant_away'],
                         'live_stream' : raw['ev_live'],
                         'num_markets' : raw['num_markets'],
+                        'event_max_bet' : raw['max_bet'],
                         'odds' : event_odds
                 }
 
