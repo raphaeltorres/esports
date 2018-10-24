@@ -831,6 +831,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         
         event = connection.cursor()
         odds_con = connection.cursor()
+        map_con = connection.cursor()
 
         sql = """SELECT ev.id,
                             ev.name,
@@ -863,9 +864,14 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         event.execute(sql)
         event_desc = event.description
 
-        odds_sql = """SELECT *,co.id as odds_id, co.handicap as handicap, 
-                        co.bet_type_id as bet_type_id, bt.name as bet_type_name,
-                        bt.short_name as bet_short_name, co.status as odds_status
+        odds_sql = """SELECT *,
+                        co.id as odds_id, 
+                        co.handicap as handicap, 
+                        co.bet_type_id as bet_type_id, 
+                        bt.name as bet_type_name,
+                        bt.short_name as bet_short_name, 
+                        co.status as odds_status,
+                        (SELECT result FROM competition_resultprocessing WHERE event_id = co.event_id) as results
                       FROM competition_odds as co
                       LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id  
                       WHERE event_id = {} and bet_selection_won is not null""".format(pk)
@@ -877,15 +883,32 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
         for odds in odds_con.fetchall():
             odds_raw = dict(zip([col[0] for col in odds_desc], odds))
-            
             map_option = None
 
             selection = [v for k,v in enumerate(json.loads(odds_raw.get('odds')))]
+
+            map_result_header = {}
 
             if odds_raw['market_option'] == 'map' or odds_raw['market_option'] == 'round':
                 map_market_name = str(odds_raw['game_market_name'])
                 map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
                 map_option = "".join(map_number)
+
+                if odds_raw['bet_type_name'].lower() == 'winner':
+                    map_results = json.loads(odds_raw['results'])
+                    odds_search = next((item for item in map_results if item["odds_id"] == odds_raw['odds_id']), False)
+                    map_sql = """SELECT SUBSTRING_INDEX(JSON_UNQUOTE(JSON_EXTRACT('{0}', '$.value')), ':', 1) as scoreline_home,
+                                        SUBSTRING_INDEX(JSON_UNQUOTE(JSON_EXTRACT('{0}', '$.value')), ':', -1) as scoreline_away
+                              """.format(json.dumps(odds_search))
+                    map_con.execute(map_sql)
+                    map_desc = map_con.description
+
+                    for mres in map_con.fetchall():
+                        map_raw = dict(zip([col[0] for col in map_desc], mres))
+                        map_result_header = {
+                            'home' : int(map_raw.get('scoreline_home')),
+                            'away' : int(map_raw.get('scoreline_away'))
+                        }
 
             odds_data.append({
                 'odds_id' : odds_raw['odds_id'],
@@ -895,6 +918,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'handicap' : odds_raw['handicap'],
                 'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() != 'ou' else sorted(selection),
                 'map_option' : map_option,
+                'result_header' :  map_result_header,
                 'result' : {
                     'winner' : odds_raw['bet_selection_won']
                 }
