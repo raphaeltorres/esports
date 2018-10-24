@@ -5,6 +5,7 @@ from game.models import GameSettings
 from partner.models import PartnerAccount
 from bet.models import BetSelectionTypeDetail
 from cass.models import BetPlacement, BetsTotalNumber
+from competition.models import Odds
 from django.core.exceptions import ObjectDoesNotExist
 from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
@@ -41,9 +42,10 @@ class BetsSerializer(serializers.BaseSerializer):
 		status = validated_data.get('status', False)
 
 		if instance.status == 'confirmed':
+			odds = Odds.objects.get(pk=instance.odds_id)
 			instance.status = validated_data.get('status', instance.status)
 			instance.settlement_date_created = timezone.now()
-			instance.return_balance
+			instance.return_balance(odds)
 
 			total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
 			tbn = total_bet_number.first()

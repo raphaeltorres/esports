@@ -4,7 +4,6 @@ from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from transaction.models import *
 from partner.models import PartnerAccount
-from competition.models import Odds
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django_currentuser.db.models import CurrentUserField
 import json
@@ -180,8 +179,7 @@ class BetPlacement(Model):
 
 		return potential_winning
 
-	@property
-	def return_balance(self):
+	def return_balance(self, odds):
 		partner_account = PartnerAccount.objects.get(pk=self.partner_account)
 
 		transaction = Transaction.objects.create(**{
@@ -192,7 +190,7 @@ class BetPlacement(Model):
             'currency' : 'RMB',
             'amount' : self.bet_amount,
             'reference_no' : self.id,
-            'odd' : Odds.objects.get(pk=self.odds_id)
+            'odd' : odds
         })
 
 		balance = Balance.objects.create(**{
