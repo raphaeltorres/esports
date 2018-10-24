@@ -910,7 +910,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                             'away' : int(map_raw.get('scoreline_away'))
                         }
 
-            odds_data.append({
+            data = {
                 'odds_id' : odds_raw['odds_id'],
                 'game_market_name' : odds_raw['game_market_name'],
                 'market_option' : odds_raw['market_option'],
@@ -918,11 +918,15 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'handicap' : odds_raw['handicap'],
                 'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() != 'ou' else sorted(selection),
                 'map_option' : map_option,
-                'result_header' :  map_result_header,
                 'result' : {
                     'winner' : odds_raw['bet_selection_won']
+                    }
                 }
-            })
+
+            if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
+                data.update({'result_header' :  map_result_header})
+
+            odds_data.append(data)
 
         row = event.fetchone()
         raw = dict(zip([col[0] for col in event_desc], row))
