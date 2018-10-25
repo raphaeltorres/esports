@@ -1220,7 +1220,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                             'token' : str(token),
                             'member_code' : obj.member_code,
                             'partner_id' : partner.id,
-                            'log_type' : 'OUT',
+                            'log_type' : 'IN',
                             'channel' : channel if channel in valid_channels else 'web'
                         }
 
