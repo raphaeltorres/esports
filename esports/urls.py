@@ -32,6 +32,8 @@ from transaction import views as transaction
 from gcapi import views as gcapi
 from cass import views as cass
 from spi import views as spi
+from esports.views import APIRoot
+from esports.router import OrderedDefaultRouter
 
 class OptionalSlashRouter(routers.DefaultRouter):
 
@@ -40,7 +42,7 @@ class OptionalSlashRouter(routers.DefaultRouter):
         self.trailing_slash = '/?'
 
 # router = routers.DefaultRouter()
-router = OptionalSlashRouter()
+router = OrderedDefaultRouter()
 router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'game-ads', game_api.GameAdsViewSet,'game-ads')
@@ -123,10 +125,12 @@ router.register(r'spi/bet-transaction', spi.SPIBetTransactionViewSet,'bet-transa
 
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
 
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    # url(r'^api/$', APIRoot.as_view()),
     url(r'^api/', include(router.urls)),
 
     url(r'^$', game.dashboard, name='dashboard'),
