@@ -36,6 +36,7 @@ def partner_member_log(log_data):
                 cursor.execute("UPDATE partner SET {0} = {0} - 1 WHERE id = {1}".format(channel_count, log_data['partner_id']))
 
         cursor.close()
+        partner.close()
 
 def socket_notification(ids):
     odds =  apps.get_model('competition', 'Odds').objects.filter(id__in=ids)
