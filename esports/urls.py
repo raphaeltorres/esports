@@ -32,7 +32,7 @@ from transaction import views as transaction
 from gcapi import views as gcapi
 from cass import views as cass
 from spi import views as spi
-from esports.views import APIRoot
+# from esports.views import APIRoot
 from esports.router import OrderedDefaultRouter
 
 class OptionalSlashRouter(routers.DefaultRouter):
