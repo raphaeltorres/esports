@@ -107,14 +107,14 @@ class EventResultTask(Task):
 			event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
 				
-				pause = [odds.id for odds in in_play_true.odds_event.exclude(market_option='match', status='resulting')]
-				match_market = [rw.id for rw in  in_play_true.odds_event.filter(market_option='match')]
+				pause = [odds.id for odds in in_play_true.odds_event.filter(status='open')]
+				# match_market = [rw.id for rw in  in_play_true.odds_event.filter(market_option='match')]
 
 				in_play_true.odds_event.filter(id__in=pause).update(status='pause', in_play_trigger=True)
-				in_play_true.odds_event.filter(id__in=match_market).update(status='resulting', in_play_trigger=True)
+				# in_play_true.odds_event.filter(id__in=match_market).update(status='resulting', in_play_trigger=True)
 				in_play_true.in_play_trigger=True
 				in_play_true.save()
-				self.socket_notification([*match_market, *pause])
+				self.socket_notification(pause)
 				
 class CompetitionTask(Task):
 
