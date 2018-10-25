@@ -62,7 +62,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     def create(self, request):
         obj = []
         response = {}
-        url = 'https://socket.r4espt.com:7001/joinPush'
+        url = 'https://socket.r4espt.com:7001/pushEvent'
         headers = {'content-type': 'application/json'}
 
         bulk = isinstance(request.data, list)

@@ -41,7 +41,7 @@ def partner_member_log(log_data):
 def socket_notification(ids):
     odds =  apps.get_model('competition', 'Odds').objects.filter(id__in=ids)
 
-    url = 'https://socket.r4espt.com:7001/joinPush'
+    url = 'https://socket.r4espt.com:7001/pushEvent'
     game_client =  {'room' : 'gameclient', 'event': 'gameclient-socket', 'data' : [] }
     trading = {'room' : 'odds', 'event': 'update','data' : [] }
 
