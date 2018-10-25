@@ -269,9 +269,9 @@ class NotificationsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     serializer_class = NotificationsSerializer
     queryset = Notifications.objects.all().order_by('-notification_datetime')
 
-class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+# class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
-    model = Partner
-    permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = MemberOnlineSerializer
-    queryset = Partner.objects.filter(status=True)
+#     model = Partner
+#     permission_classes = [IsAuthenticated, IsAdminUser,]
+#     serializer_class = MemberOnlineSerializer
+#     queryset = Partner.objects.filter(status=True)
