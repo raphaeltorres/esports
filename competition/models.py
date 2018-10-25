@@ -468,8 +468,8 @@ class Odds(ChangesMixin, models.Model):
 		gameclient['data'] = [gameclient_data]
 		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
-
-		return odds.json()
+		
+		return fe_data
 
 	def apply_market_rules(self, obj):
 		odds_id = obj.odds_id
