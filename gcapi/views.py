@@ -30,7 +30,7 @@ from django.db import transaction
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = FeautedEventSerializer
 
     def get_queryset(self):
@@ -133,7 +133,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
         status=True,
@@ -245,7 +245,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
         status=True,
@@ -512,7 +512,7 @@ class LiveCheckerViewSet(viewsets.GenericViewSet):
 class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = LiveEventSerializer    
     queryset = Event.objects.filter(
         status=True,
@@ -623,7 +623,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = EventSerializer
     queryset = Event.objects.filter(status=True).order_by('event_date')
 
@@ -796,7 +796,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = ResultEventSerializer
 
     def get_queryset(self):
@@ -1064,14 +1064,14 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Notifications
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = NotificationsSerializer
     queryset = Notifications.objects.all().order_by('-notification_datetime')
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = GameSerializer
     queryset = GameType.objects.all().order_by('id')
 
@@ -1084,7 +1084,7 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = GameAdsSerializer
     queryset = GameAds.objects.all().order_by('id')
@@ -1092,7 +1092,7 @@ class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = PartnerAccount
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
     serializer_class = MemberSerializer
     queryset = PartnerAccount.objects.all().order_by('id')
 
