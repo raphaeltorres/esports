@@ -41,7 +41,7 @@ class CassAuditChanges(Model):
 	id = columns.UUID(primary_key=True, default=uuid.uuid4)
 	audit_id = columns.UUID(required=True, primary_key=True, index=True, clustering_order="ASC")
 	field_name = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
-	old_value = columns.Text(required=True)
+	old_value = columns.Text(required=False)
 	new_value = columns.Text(required=False)
 	date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 
