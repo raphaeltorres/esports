@@ -12,6 +12,8 @@ from collections import OrderedDict, namedtuple
 # from django.core.urlresolvers import NoReverseMatch
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+from rest_framework import status
 
 
 class OrderedDefaultRouter(routers.DefaultRouter):
@@ -30,20 +32,7 @@ class OrderedDefaultRouter(routers.DefaultRouter):
         for prefix, viewset, basename in self.registry:
             api_root_dict[prefix] = list_name.format(basename=basename)
 
-        # view_renderers = list(self.root_renderers)
         schema_media_types = []
-
-        # if api_urls and self.schema_title:
-        #     view_renderers += list(self.schema_renderers)
-        #     schema_generator = SchemaGenerator(
-        #         title=self.schema_title,
-        #         url=self.schema_url,
-        #         patterns=api_urls
-        #     )
-        #     schema_media_types = [
-        #         renderer.media_type
-        #         for renderer in self.schema_renderers
-        #     ]
 
         class APIRoot(views.APIView):
             _ignore_model_permissions = True
@@ -80,7 +69,9 @@ class OrderedDefaultRouter(routers.DefaultRouter):
                         except:
                             # Don't bail out if eg. no list routes exist, only detail routes.
                             continue
-
+                if not ret:
+                    ret["errors"] = "You do not have permission to perform this action."
+                    return Response(ret, status=status.HTTP_403_FORBIDDEN)
                 return Response(ret)
 
         return APIRoot.as_view()

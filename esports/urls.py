@@ -133,7 +133,7 @@ urlpatterns = [
     # url(r'^api/$', APIRoot.as_view()),
     url(r'^api/', include(router.urls)),
 
-    url(r'^$', game.dashboard, name='dashboard'),
+    # url(r'^$', game.dashboard, name='dashboard'),
     url(r'^gameclient/$', gameclient.games, name='game-view'),
     url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
     url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),

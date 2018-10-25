@@ -33,7 +33,7 @@ SECRET_KEY = '$^o1%%-3^e9_bjr+%uwv#l1njrkf*2nn*hawn9n5s8t=1sysfy'
 HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = ['api.r4espt.com','stress.r4espt.com', 'stress2.r4espt.com', '13.251.112.122']
 
@@ -106,6 +106,7 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.BasicAuthentication',
        'esports.authentication.EsportsAuthentication'
     ),
+    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
     'TEST_REQUEST_RENDERER_CLASSES': (
         'rest_framework.renderers.MultiPartRenderer',
