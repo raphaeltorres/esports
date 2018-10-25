@@ -1213,18 +1213,18 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
 
-                    # partner_member_log = {
-                    #     'token' : str(token),
-                    #     'member_code' : obj.member_code,
-                    #     'partner_id' : partner.id,
-                    #     'log_type' : 'IN',
-                    #     'channel' : channel
-                    # }
+                    if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
+                        valid_channels = ['web', 'mobile', 'wap']
 
-                    # serializer = PartnerMemberLogSerializer(data=partner_member_log)
-                    
-                    # if serializer.is_valid():
-                    #     serializer.save()
+                        member_log_data = {
+                            'token' : str(token),
+                            'member_code' : obj.member_code,
+                            'partner_id' : partner.id,
+                            'log_type' : 'OUT',
+                            'channel' : channel if channel in valid_channels else 'web'
+                        }
+
+                        partner_member_log(member_log_data)
 
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
@@ -1292,29 +1292,26 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
         return Response(res, status=status.HTTP_200_OK)
 
-# class OnlineExitViewSet(viewsets.GenericViewSet):
-#     model = PartnerMemberLog
-#     authentication_classes = (PartnerAuthentication, )
-#     queryset = PartnerMemberLog.objects.all()
-#     serializer_class = PartnerMemberLogSerializer
+class OnlineExitViewSet(viewsets.GenericViewSet):
+    model = PartnerMemberLog
+    authentication_classes = (PartnerAuthentication, )
+    queryset = PartnerMemberLog.objects.all()
+    serializer_class = PartnerMemberLogSerializer
 
-#     def list(self, request):
-#         return Response([], status=status.HTTP_200_OK)
+    def list(self, request):
+        return Response([], status=status.HTTP_200_OK)
     
-#     @transaction.atomic
-#     def create(self, request):
-#         response = {}
+    @transaction.atomic
+    def create(self, request):
+        response = {}
 
-#         request.data.update({
-#             'token' : request.user.token,
-#             'member_code' : request.user.member_code,
-#             'partner_id' : request.user.partner_account.id,
-#             'log_type' : 'OUT'
-#         })
+        request.data.update({
+            'token' : request.user.token,
+            'member_code' : request.user.member_code,
+            'partner_id' : request.user.partner_account.id,
+            'log_type' : 'OUT'
+        })
 
-#         serializer = PartnerMemberLogSerializer(data=request.data)
-#         if serializer.is_valid():
-#             serializer.save()
-#             return Response(serializer.data, status=status.HTTP_201_CREATED)
-#         response['errors'] = serializer.errors
-#         return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        partner_member_log(request.data)
+
+        return Response(request.data, status=status.HTTP_201_CREATED)
