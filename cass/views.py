@@ -13,10 +13,14 @@ from rest_framework.views import APIView
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.models import User
 from .serializer import *
-from role.serializer import UserSerializer
+from role.serializer import UserSerializer, AuditLogsSerializer
 from esports.authentication import *
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from datetime import timedelta
+from cass.models import *
+from django.conf import settings
+from cassandra.query import SimpleStatement
+from cassandra.cluster import Cluster
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
@@ -202,3 +206,48 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         serializer = CancelBetsSerializer(data)
         datetime_from_uuid1(uuid_from_time(time.time()+28800)).strftime('%Y%m%d%H%M%S')
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class MarketOddsLogsViewSet(viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    queryset = CassAuditLogs.objects.all()
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        odds_id = request.query_params.get('odds_id')
+        
+        cass_host = settings.DATABASES['cassandra']['HOST']
+        cluster = Cluster([cass_host])
+        session = cluster.connect('esports')
+
+        odds = 'odds '
+        
+        if odds_id:
+           odds = 'odds {}'.format(odds_id)
+
+        query = "SELECT * FROM audit_logs WHERE activity LIKE '%{}'".format(odds)
+        statement = SimpleStatement(query)
+        data = [{
+            'id' : row.id,
+            'activity' : row.activity,
+            'activity_type' : row.activity_type,
+            'activity_data' : row.activity_data,
+            'user' : row.user,
+            'date_created' : row.date_created
+        } for row in session.execute(statement)]
+        
+        serializer = AuditLogsSerializer(data)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
