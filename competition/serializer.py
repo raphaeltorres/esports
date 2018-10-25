@@ -776,7 +776,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 			proposition = event_odds.filter(bet_result_type="P")
 			for pr in proposition:
 				instance, rp_result, odds_result_search = self.result_odds_search(instance, rp_result, data_result, pr.id)
-
 				odds_result_search = next((item for item in data_result if item["odds_id"] == pr.id), False)
 				
 				if odds_result_search:
@@ -825,11 +824,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 						selection = [sel.bet_selection_type_details.name.lower() for sel in row.bet_type.bet_selection_type.filter(selected=True)]
 						allow_handicap = row.bet_type.allow_handicap
 						handicap_value = float(row.handicap) if row.handicap is not 'NA' and row.handicap is not None else False
-
-						# if result_type.lower() == 'proposition':
-						# 	winner = value
-						# 	row.bet_selection_won = winner
-						# 	row.save()
 
 						if row.market_option in ['match', 'round', 'map']:
 							if result_type.lower() == 'proposition':
