@@ -102,6 +102,37 @@ class GroupSerializer(serializers.ModelSerializer):
         instance.save()
         return instance
 
+class AuthUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        exclude = ('first_name','last_name','email','is_superuser','user_permissions','last_login','date_joined')
+
+    def to_representation(self,obj):
+        group_id = ""
+        group_name = ""
+
+        for row in obj.groups.values():
+            group_id = row.get('id')
+            group_name = row.get('name')
+
+        try:
+            token = obj.auth_token.key
+        except ObjectDoesNotExist:
+            token = None
+
+        return {
+            'id' : obj.id,
+            'username' : obj.username,
+            'group_id' : group_id,
+            'group_name' : group_name,
+            # 'groups' : [{"id": row['id'], "name": row['name']} for row in obj.groups.values()],
+            'user_permissions' : [row for row in obj.user_permissions.values()],
+            'is_active' : obj.is_active,
+            'token' : token,
+            'name' : obj.first_name
+        }
+
+
 class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
     name = serializers.CharField(required=True)
@@ -136,7 +167,7 @@ class UserSerializer(serializers.ModelSerializer):
             # 'groups' : [{"id": row['id'], "name": row['name']} for row in obj.groups.values()],
             'user_permissions' : [row for row in obj.user_permissions.values()],
             'is_active' : obj.is_active,
-            'token' : token,
+            # 'token' : token,
             'name' : obj.first_name
         }
 

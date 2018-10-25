@@ -51,7 +51,7 @@ class AuthUserViewSet(viewsets.ViewSet):
                     token = Token.objects.create(user=user)
                     TokenExpiry.objects.create(token_key=token, expiry_date=expiry_date)
 
-                serializer = UserSerializer(user)
+                serializer = AuthUserSerializer(user)
                 return Response(serializer.data,status=status.HTTP_200_OK)
             else:
                 response['error'] = 'Invalid credentials'
