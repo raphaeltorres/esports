@@ -136,7 +136,7 @@ class UserSerializer(serializers.ModelSerializer):
             # 'groups' : [{"id": row['id'], "name": row['name']} for row in obj.groups.values()],
             'user_permissions' : [row for row in obj.user_permissions.values()],
             'is_active' : obj.is_active,
-            'token' : token,
+            # 'token' : token,
             'name' : obj.first_name
         }
 
