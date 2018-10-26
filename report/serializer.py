@@ -120,8 +120,6 @@ class WagerReportSerializer(serializers.ModelSerializer):
 		confirmed_amount = []
 		cancelled_amount = []
 		company_win_loss = []
-		total_bet_amount = []
-		total_earnings = []
 
 		request = self.context.get('request')
 		from_date = request.query_params.get('from_date')
@@ -163,9 +161,9 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
 			for bets in account_bets:
-				total_bet_amount.append(float(bets.bet_amount))
 
 				if bets.status == 'confirmed' or bets.status == 'settled':
+					total_bet_amount.append(float(bets.bet_amount))
 					confirm.append(float(bets.bet_amount))
 					confirmed_amount.append(float(bets.bet_amount))
 				elif bets.status == 'cancelled':
@@ -238,9 +236,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			cancel_amount = sum(cancel)
 			user_win_loss = sum(user_win) + sum(user_loss)
 			company_win_loss.append(sum(user_win)-sum(total_bet_amount))
-			total_bet_amount = total_bet_amount
-			total_earnings = user_win
-			
+
 			account = {
 				'id' : row.id,
 				'user' :  row.member_code,
@@ -262,7 +258,5 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			'cancel_amount' : sum(cancelled_amount),
 			'confirm_wager' : len(confirmed_amount),
 			'cancel_wager' : len(cancelled_amount),
-			'company_win_loss' : sum(company_win_loss),
-			'total_bet_amount' : sum(total_bet_amount),
-			'total_earnings' :sum(total_earnings) 
+			'company_win_loss' : sum(company_win_loss)
 		}
