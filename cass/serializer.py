@@ -16,6 +16,7 @@ import math, datetime
 from django.db import transaction
 from django.utils import timezone
 from django.db import connection
+import ipaddress
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -231,7 +232,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		errors = {}
 
-		if not ip_address:
+		if ip_address:
+			try:
+				ip = ipaddress.ip_address(ip_address)
+			except ValueError:
+				errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
+		else:
 			errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
 
 		if partner_account_id:
