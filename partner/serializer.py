@@ -102,6 +102,10 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 
 		if instance.settlement_status == 'Opened':
+			bulk_transaction = []
+			bulk_balance = []
+			balance = []
+
 			result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
 
 			if True in result_empty:
@@ -190,29 +194,33 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							transaction_exist = Transaction.objects.filter(reference_no=bt.id, transaction_type__in=['win','draw'])
 
 							if transaction_exist.count() == 0:
-
-								transaction = Transaction.objects.create(**{
-									'operator_id' : partner_account.partner_account.id,
-									'member' : partner_account,
-									'transaction_type' : bt.result,
-									'description' : description,
-									'currency' : 'RMB',
-									'amount' : amount,
-									'reference_no' : bt.id,
-									'odd' : odd
-								})
+								trans = Transaction(
+									operator_id=partner_account.partner_account.id,
+									member=partner_account,
+									transaction_type=bt.result,
+									description=description,
+									currency='RMB',
+									amount=amount,
+									reference_no=bt.id,
+									odd=odd)
 								
-								balance = Balance.objects.create(**{
-									"transaction_id": transaction,
-									"member": partner_account,
-									"operator_id": partner_account.partner_account.id,
-									"currency": 'RMB',
-									"balance": amount
-								})
-
+								bulk_transaction.append(trans)
+								
 						bt.status = 'settled'
 						bt.settlement_date_created = now
 						bt.save()
+
+			with transaction.atomic():
+				transact_win = Transaction.objects.bulk_create(bulk_transaction)
+				for tw in transact_win:
+					partner_account = PartnerAccount.objects.get(pk=tw.member_id)
+					bulk_balance.append(Balance(
+						transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
+						member=partner_account,
+						operator_id=partner_account.partner_account.id,
+						currency='RMB',
+						balance=tw.amount))
+				Balance.objects.bulk_create(bulk_balance)
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 			

@@ -1213,18 +1213,18 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
 
-                    if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
-                        valid_channels = ['web', 'mobile', 'wap']
+                    # if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
+                    #     valid_channels = ['web', 'mobile', 'wap']
 
-                        member_log_data = {
-                            'token' : str(token),
-                            'member_code' : obj.member_code,
-                            'partner_id' : partner.id,
-                            'log_type' : 'IN',
-                            'channel' : channel if channel in valid_channels else 'web'
-                        }
+                    #     member_log_data = {
+                    #         'token' : str(token),
+                    #         'member_code' : obj.member_code,
+                    #         'partner_id' : partner.id,
+                    #         'log_type' : 'IN',
+                    #         'channel' : channel if channel in valid_channels else 'web'
+                    #     }
 
-                        partner_member_log(member_log_data)
+                    #     partner_member_log(member_log_data)
 
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
