@@ -76,8 +76,7 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                         e.id as event_id,
                         e.name as event_name,
                         c.name as competition_name,
-                        co.game_market_name as game_market_name,
-                        LOWER(bstd.name)  as bet_selection
+                        co.game_market_name as game_market_name
                     FROM transaction t
                     LEFT JOIN transaction_balance tb
                     ON tb.transaction_id_id = t.transaction_id
@@ -90,17 +89,10 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     LEFT JOIN competition c
                     ON c.id = e.competition_id
 
-                    LEFT JOIN bet_type bt
-                    ON bt.id = co.bet_type_id
-
-                    LEFT JOIN bet_selection_type bst
-                    ON bst.bet_type_id = bt.id
-
-                    LEFT JOIN bet_selection_type_details bstd
-                    ON bstd.id = bst.bet_selection_type_details_id
-
                     WHERE transaction_id in ({}) and transaction_type != 'unsettle'
                     ORDER BY date_created ASC""".format(ids)
+
+            print(sql)
 
             cursor.execute(sql)
             desc = cursor.description
@@ -122,8 +114,8 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     'event_name' : raw.get('event_name'),
                     'event_id' : raw.get('event_id'),
                     'competition_name' : raw.get('competition_name'),
-                    'game_market_name' : raw.get('game_market_name'),
-                    'bet_selection' : raw.get('bet_selection')
+                    'game_market_name' : raw.get('game_market_name')
+                    # 'bet_selection' : raw.get('bet_selection')
                 })
 
         return Response(cash_log, status=status.HTTP_200_OK)
