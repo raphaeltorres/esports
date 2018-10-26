@@ -140,6 +140,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			user_win = []
 			user_loss = []
 			bets_details = []
+			total_bet_amount = []
 
 			account_bets = BetPlacement.filter(partner_account=row.id)
 
@@ -160,6 +161,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
 			for bets in account_bets:
+				total_bet_amount.append(float(bets.bet_amount))
 
 				if bets.status == 'confirmed' or bets.status == 'settled':
 					confirm.append(float(bets.bet_amount))
@@ -233,7 +235,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			confirm_amount = sum(confirm)
 			cancel_amount = sum(cancel)
 			user_win_loss = sum(user_win) + sum(user_loss)
-			company_win_loss.append(user_win_loss)
+			company_win_loss.append(sum(user_win)-sum(total_bet_amount))
 
 			account = {
 				'id' : row.id,
