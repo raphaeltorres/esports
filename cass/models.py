@@ -160,6 +160,7 @@ class BetPlacement(Model):
 	member_status = columns.Text(required=False)
 	handicap = columns.Float(required=False)
 	status = columns.Text(required=True, index=True)
+	cancel_date = columns.DateTime() 
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
 	created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))

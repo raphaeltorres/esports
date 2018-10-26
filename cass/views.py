@@ -49,7 +49,7 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
             bet = BetPlacement.objects.filter(id=pk)
             if bet:
                 queryset = BetPlacement.objects.get(id=pk)
-                serializer = BetsSerializer(queryset, data=request.data)
+                serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
                 if serializer.is_valid():
                     serializer.save()
                     return Response(queryset, status=status.HTTP_200_OK)

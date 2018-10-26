@@ -10,6 +10,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from esports.geoip import EsportsGeoIP
 from partner.serializer import BetOddsSerializer
 from datetime import datetime,tzinfo,timedelta
+from cass.models import CassAuditLogs, CassAuditChanges
 from math import floor
 import math, datetime
 from django.db import transaction
@@ -45,11 +46,15 @@ class BetsSerializer(serializers.BaseSerializer):
 			odds = Odds.objects.get(pk=instance.odds_id)
 			instance.status = validated_data.get('status', instance.status)
 			instance.settlement_date_created = timezone.now()
+			instance.cancel_date = timezone.now()
 			instance.return_balance(odds)
 
 			total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
 			tbn = total_bet_number.first()
 			tbn.deduct_totals(instance.bet_amount)
+
+			request = self.context['request']
+			audit = CassAuditLogs.esport_audit_logs(str(instance.id), 'Cancel', 'Bets', ' Cancel Bets', validated_data, request.user.username)
 
 		if errors:
 			raise serializers.ValidationError({'errors' : errors})
@@ -521,7 +526,8 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'euro_odds' : round(row['other_odds'],2),
 				'status' : row['status'],
 				'event_id' : row['event_id'],
-				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z')
+				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
+				'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None
 			})
 
     		counter = counter + 1
