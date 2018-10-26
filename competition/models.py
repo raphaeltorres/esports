@@ -417,43 +417,43 @@ class Odds(ChangesMixin, models.Model):
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
 		
-		cass_host = settings.DATABASES['cassandra']['HOST']
-		cluster = Cluster([cass_host])
-		session = cluster.connect('esports')
+		# cass_host = settings.DATABASES['cassandra']['HOST']
+		# cluster = Cluster([cass_host])
+		# session = cluster.connect('esports')
 
-		query = "SELECT * FROM bets_total_number where odds_id={}".format(self.id)
-		statement = SimpleStatement(query, fetch_size=10)
+		# query = "SELECT * FROM bets_total_number where odds_id={}".format(self.id)
+		# statement = SimpleStatement(query, fetch_size=10)
 
-		bets_total_number = []
+		# bets_total_number = []
 
-		for row in session.execute(statement):
-			bets_total_number.append({
-				'bet_selection_type' : row.bet_selection_type,
-				'total_bets' : row.total_bets,
-				'numbers_bets' : row.numbers_bets
-			})
+		# for row in session.execute(statement):
+		# 	bets_total_number.append({
+		# 		'bet_selection_type' : row.bet_selection_type,
+		# 		'total_bets' : row.total_bets,
+		# 		'numbers_bets' : row.numbers_bets
+		# 	})
 
 		for rw in self.odds:
-			# if rw in h:
-			# 	total_bets = self.total_bets_home
-			# if rw in a:
-			# 	total_bets = self.total_bets_away
-			# if rw in d: 
-			# 	total_bets = self.total_bets_draw
+			if rw in h:
+				total_bets = self.total_bets_home
+			if rw in a:
+				total_bets = self.total_bets_away
+			if rw in d: 
+				total_bets = self.total_bets_draw
 
-			total_bets = 0
-			number_bets = 0
+			# total_bets = 0
+			# number_bets = 0
 
-			total_bets_number = next((item for item in bets_total_number if item["bet_selection_type"] == rw), False)
+			# total_bets_number = next((item for item in bets_total_number if item["bet_selection_type"] == rw), False)
 			
-			if total_bets_number:
-				number_bets = total_bets_number['numbers_bets']
-				total_bets = total_bets_number['total_bets']
+			# if total_bets_number:
+			# 	number_bets = total_bets_number['numbers_bets']
+			# 	total_bets = total_bets_number['total_bets']
 
 			fe_data.update({
 				rw : self.odds[rw],
-				'number_bets_{}'.format(rw): number_bets,
-				'total_bets_{}'.format(rw): self.millify(total_bets)
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): self.millify(sum(total_bets))
 			})
 
 		frontend = {

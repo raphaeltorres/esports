@@ -70,12 +70,17 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                         t.amount,
                         t.transaction_type,
                         t.description,
-                        e.id event_id,
-                        e.name,
-                        c.name competition_name,
-                        co.game_market_name,
-                        LOWER(bstd.name) bet_selection
+                        tb.date_created as transaction_balance_date,
+                        tb.balance as tb_balance,
+                        tb.currency as tb_currency,
+                        e.id as event_id,
+                        e.name as event_name,
+                        c.name as competition_name,
+                        co.game_market_name as game_market_name,
+                        LOWER(bstd.name)  as bet_selection
                     FROM transaction t
+                    LEFT JOIN transaction_balance tb
+                    ON tb.transaction_id_id = t.transaction_id
                     LEFT JOIN competition_odds co
                     ON co.id = t.odd_id
 
@@ -94,7 +99,7 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     LEFT JOIN bet_selection_type_details bstd
                     ON bstd.id = bst.bet_selection_type_details_id
 
-                    WHERE transaction_id in ({}) 
+                    WHERE transaction_id in ({}) and transaction_type != 'unsettle'
                     ORDER BY date_created ASC""".format(ids)
 
             cursor.execute(sql)
@@ -107,8 +112,8 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     # 'internal_ref_no' : raw.get('internal_ref_no'),
                     'transaction_type' : raw.get('transaction_type'),
                     'description' : raw.get('description'),
-                    'currency' : raw.get('currency'),
-                    'amount' : raw.get('amount'),
+                    'currency' : raw.get('tb_currency'),
+                    'amount' : raw.get('tb_balance'),
                     # 'status' : raw.get('status'),
                     'reference_no' : raw.get('reference_no'),
                     'transaction_date' : raw.get('date_created'),
