@@ -62,23 +62,63 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
             sql = """SELECT * FROM transaction WHERE transaction_id in ({}) 
                      ORDER BY date_created ASC""".format(ids)
+
+            sql = """SELECT 
+                        t.date_created,
+                        t.reference_no,
+                        t.currency,
+                        t.amount,
+                        t.transaction_type,
+                        t.description,
+                        e.id event_id,
+                        e.name,
+                        c.name competition_name,
+                        co.game_market_name,
+                        LOWER(bstd.name) bet_selection
+                    FROM transaction t
+                    LEFT JOIN competition_odds co
+                    ON co.id = t.odd_id
+
+                    LEFT JOIN event e
+                    ON e.id = co.event_id
+
+                    LEFT JOIN competition c
+                    ON c.id = e.competition_id
+
+                    LEFT JOIN bet_type bt
+                    ON bt.id = co.bet_type_id
+
+                    LEFT JOIN bet_selection_type bst
+                    ON bst.bet_type_id = bt.id
+
+                    LEFT JOIN bet_selection_type_details bstd
+                    ON bstd.id = bst.bet_selection_type_details_id
+
+                    WHERE transaction_id in ({}) 
+                    ORDER BY date_created ASC""".format(ids)
+
             cursor.execute(sql)
             desc = cursor.description
 
             for row in cursor.fetchall():
                 raw = dict(zip([col[0] for col in desc], row))
                 cash_log.append({
-                    'transaction_id' : raw.get('transaction_id'),
-                    'internal_ref_no' : raw.get('internal_ref_no'),
+                    # 'transaction_id' : raw.get('transaction_id'),
+                    # 'internal_ref_no' : raw.get('internal_ref_no'),
                     'transaction_type' : raw.get('transaction_type'),
                     'description' : raw.get('description'),
                     'currency' : raw.get('currency'),
                     'amount' : raw.get('amount'),
-                    'status' : raw.get('status'),
+                    # 'status' : raw.get('status'),
                     'reference_no' : raw.get('reference_no'),
                     'transaction_date' : raw.get('date_created'),
-                    'odds_id' : raw.get('odd_id'),
-                    'operator_id' : raw.get('operator_id')
+                    # 'odds_id' : raw.get('odd_id'),
+                    # 'operator_id' : raw.get('operator_id')
+                    'event_name' : raw.get('event_name'),
+                    'event_id' : raw.get('event_id'),
+                    'competition_name' : raw.get('competition_name'),
+                    'game_market_name' : raw.get('game_market_name'),
+                    'bet_selection' : raw.get('bet_selection')
                 })
 
         return Response(cash_log, status=status.HTTP_200_OK)
