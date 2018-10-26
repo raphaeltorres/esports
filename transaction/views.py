@@ -108,7 +108,7 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     'amount' : raw.get('tb_balance'),
                     # 'status' : raw.get('status'),
                     'reference_no' : raw.get('reference_no'),
-                    'transaction_date' : raw.get('date_created'),
+                    'transaction_date' : raw.get('date_created').isoformat() + 'Z',
                     # 'odds_id' : raw.get('odd_id'),
                     # 'operator_id' : raw.get('operator_id')
                     'event_name' : raw.get('event_name'),
