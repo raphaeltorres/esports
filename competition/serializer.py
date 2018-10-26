@@ -575,6 +575,10 @@ class OddsSerializer(serializers.ModelSerializer):
 					else:
 						a = 1-(b-round(2-(odds_draw),2))
 
+					if a < 0:
+						if a <= -1.00:
+							a = a * a
+
 					print("total_spread: {}".format(total_spread))
 					print("second_bst: {}".format(second_bst))
 					print("spread: {}".format(b))
@@ -598,6 +602,10 @@ class OddsSerializer(serializers.ModelSerializer):
 						else:
 							h = odds.get(row)
 							a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+
+							if a < 0:
+								if a <= -1.00:
+									a = a * a
 							instance.odds[second_bst] = a
 							instance.odds[row] = h
 
