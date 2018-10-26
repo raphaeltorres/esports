@@ -231,6 +231,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 		errors = {}
 
+		if not ip_address:
+			errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
+
 		if partner_account_id:
 
 			try:

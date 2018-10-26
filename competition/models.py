@@ -541,6 +541,9 @@ class Odds(ChangesMixin, models.Model):
 		if not auto_pause_percent_trigger:
 			return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
 
+		if bet_amount > max_bet:
+			return {'errors': 'Max bet amount is {}'.format(max_bet)}
+
 		# Check bet amount how many times it triggers
 		trigger_times = int(bet_amount / jump_trigger)
 
