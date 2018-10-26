@@ -90,7 +90,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		return {
 			'transaction_type' : obj.transaction_type,
-			'operator_id' : obj.operator_id.id,
+			'operator_id' : obj.operator_id,
 			'amount' : obj.amount,
 			'currency' : obj.currency,
 			'reference_no' : obj.reference_no,
@@ -119,7 +119,8 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 	@transaction.atomic
 	def create(self, data):
-		data.update({'member' : PartnerAccount.objects.get(member_code=data.get('member'), partner_account=data.get("operator_id"))})
+		account =  PartnerAccount.objects.get(member_code=data.get('member'), partner_account=data.get("operator_id"))
+		data.update({'member' : account, 'operator_id' : account.partner_account.pk})
 		sid = transaction.savepoint()
 
 		trans = Transaction.objects.create(**data)
@@ -134,7 +135,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		balance_param = {
 			"transaction_id": trans,
 			"member": member,
-			"operator_id": operator_id.id,
+			"operator_id": operator_id,
 			"currency": currency,
 			"balance": amount if transaction_type == 'deposit' else amount * -1
 		}

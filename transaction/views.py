@@ -12,6 +12,76 @@ from esports.authentication import *
 from rest_framework import serializers
 from django.db import connection
 
+class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all of member cash log
+    """
+    model = Transaction
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = TransferSearchSerializer
+    queryset = Transaction.objects.all()
+
+    def datevalidation(self, start_date, end_date):
+        if not start_date and not end_date:
+            raise ParseError('Date range is missing.')
+
+        if not start_date:
+            raise ParseError('Date from is missing.')
+
+        if not end_date:
+            raise ParseError('Date to is missing.')
+
+        if end_date < start_date:
+            raise ParseError('Invalid date range.')
+
+    def list(self, request):
+        member_code = request.query_params.get('member_code', False)
+        partner_id = request.query_params.get('partner_id', False)
+        start_date = request.query_params.get('from_date', False)
+        end_date = request.query_params.get('to_date', False)
+        cash_log = []
+
+        queryset = self.get_queryset()
+
+        if partner_id:
+            queryset = queryset.filter(member__partner_account__id=partner_id)
+       
+        if member_code:
+            queryset = queryset.filter(member__member_code=member_code)
+
+        if  start_date and end_date:
+            self.datevalidation(start_date, end_date)
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            queryset = queryset.filter(date_created__range=[start_date, end_date])
+        
+        ids = ','.join(map(str, queryset.values_list('transaction_id', flat=True)))
+
+        if ids:
+            cursor = connection.cursor()
+
+            sql = """SELECT * FROM transaction WHERE transaction_id in ({}) 
+                     ORDER BY date_created ASC""".format(ids)
+            cursor.execute(sql)
+            desc = cursor.description
+
+            for row in cursor.fetchall():
+                raw = dict(zip([col[0] for col in desc], row))
+                cash_log.append({
+                    'transaction_id' : raw.get('transaction_id'),
+                    'internal_ref_no' : raw.get('internal_ref_no'),
+                    'transaction_type' : raw.get('transaction_type'),
+                    'description' : raw.get('description'),
+                    'currency' : raw.get('currency'),
+                    'amount' : raw.get('amount'),
+                    'status' : raw.get('status'),
+                    'reference_no' : raw.get('reference_no'),
+                    'transaction_date' : raw.get('date_created'),
+                    'odds_id' : raw.get('odd_id')
+                })
+
+        return Response(cash_log, status=status.HTTP_200_OK)
+
 class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
     List all of transactions
@@ -47,7 +117,6 @@ class TransferSearchViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
-            print(queryset)
             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(date_created__range=[start_date, end_date])
