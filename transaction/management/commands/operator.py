@@ -7,7 +7,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.operator_update()
-        
+
     def operator_update(self):
         self.stdout.write('=======Transaction Operator Update=======')
         transaction = Transaction.objects.all()
@@ -15,6 +15,7 @@ class Command(BaseCommand):
             operator_id = row.operator_id
             if not operator_id.isdigit():
                 partner = Partner.objects.filter(name__contains=operator_id).first()
-                row.operator_id = partner.id
-                row.save()
+                if partner:
+                    row.operator_id = partner.id
+                    row.save()
         self.stdout.write('=======Transaction Operator Success=======')
