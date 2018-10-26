@@ -77,7 +77,8 @@ class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                     'status' : raw.get('status'),
                     'reference_no' : raw.get('reference_no'),
                     'transaction_date' : raw.get('date_created'),
-                    'odds_id' : raw.get('odd_id')
+                    'odds_id' : raw.get('odd_id'),
+                    'operator_id' : raw.get('operator_id')
                 })
 
         return Response(cash_log, status=status.HTTP_200_OK)

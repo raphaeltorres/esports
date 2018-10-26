@@ -519,7 +519,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'handicap_value': row['handicap'],
 				'odds' :  round(row['odds'],2),
 				'euro_odds' : round(row['other_odds'],2),
-				'status' : row['status']
+				'status' : row['status'],
+				'event_id' : row['event_id'],
+				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z')
 			})
 
     		counter = counter + 1
