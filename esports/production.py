@@ -25,6 +25,8 @@ API_URL = SECRETS['api_url']
 API_TOKEN = SECRETS['api_token']
 BASE_URL = 'https://api.r4espt.com'
 
+DEFAULT_USER_PASSWORD = SECRETS['default_user_password']
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
 

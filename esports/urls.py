@@ -69,6 +69,7 @@ router.register(r'odds', competition_api.OddsViewSet,'odds')
 router.register(r'resulting', competition_api.EventResultingViewSet,'event-result') 
 
 router.register(r'user', role.UserViewSet,'user')
+router.register(r'user-pw', role.UserPasswordViewSet,'user-pw')
 router.register(r'role', role.GroupViewSet,'role')
 router.register(r'partner', partner.PartnerViewSet,'partner')
 router.register(r'partner-account', partner.PartnerAccountViewSet,'account')

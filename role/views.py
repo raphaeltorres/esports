@@ -59,7 +59,7 @@ class AuthUserViewSet(viewsets.ViewSet):
         response['error'] = serializer.errors 
         return Response(response,status=status.HTTP_400_BAD_REQUEST)
 
-class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, create and update user.
     """
@@ -69,7 +69,17 @@ class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     serializer_class = UserSerializer
     queryset = User.objects.all()
 
-class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class UserPasswordViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, create and update user.
+    """
+    model = User
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = UserPasswordSerializer
+    queryset = User.objects.all()
+
+class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
 	model = Group
 	permission_classes = [IsAuthenticated, IsAdminUser,]

@@ -8,6 +8,8 @@ from cass.models import *
 from datetime import timedelta
 import json
 
+from django.conf import settings
+
 class AuditLogsSerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
 
@@ -133,6 +135,37 @@ class AuthUserSerializer(serializers.ModelSerializer):
         }
 
 
+class UserPasswordSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(required=True)
+   
+    class Meta:
+        model = User
+        fields = ('id','password')
+    
+    def to_representation(self,obj):
+        return {}
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password',False)
+
+        if password:
+            instance.set_password(password)
+
+        audit = AuditLogs.esport_audit_logs(instance.username, 'Update', 'User', 'User', validated_data)
+
+        if instance.changes():
+            changes = instance.changes()
+            for row in changes:
+                field_name = row
+                old_value = changes[row][0]
+                new_value = changes[row][1]
+                AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
+        instance.save()
+
+        return instance
+
+
 class UserSerializer(serializers.ModelSerializer):
     # email = serializers.EmailField(required=True)
     name = serializers.CharField(required=True)
@@ -180,7 +213,7 @@ class UserSerializer(serializers.ModelSerializer):
 
         user = User.objects.create(**validated_data)
         user.groups.add(groups)
-        user.set_password(validated_data['password'])
+        user.set_password(settings.DEFAULT_USER_PASSWORD)
         user.save()
 
         validated_data['groups'] = groups.id
@@ -190,19 +223,16 @@ class UserSerializer(serializers.ModelSerializer):
         return user
 
     def update(self, instance, validated_data):
-        password = validated_data.pop('password',False)
         group = validated_data.pop('groups', False)
 
         instance.username = validated_data.get('username', instance.username)
         instance.first_name = validated_data.get('name', instance.first_name)
         instance.is_active = validated_data.get('is_active', instance.is_active)
-        instance.groups.clear()
-        instance.groups.add(group)
+        if group:
+            instance.groups.clear()
+            instance.groups.add(group)
+            validated_data['groups'] = group.id
 
-        if password:
-            instance.set_password(password)
-
-        validated_data['groups'] = group.id
         audit = AuditLogs.esport_audit_logs(instance.username, 'Update', 'User', 'User', validated_data)
 
         if instance.changes():
