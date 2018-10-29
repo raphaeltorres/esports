@@ -711,7 +711,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
             
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                score = raw.get('scoreline')
+                score = raw.get('scoreline') if raw.get('scoreline') else '0:0'
                 scoreline = score.split(':')
                 event_odds = [rw.get('event_odds') for rw in odds_data if rw.get('event_id') == raw.get('id')]
 
