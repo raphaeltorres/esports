@@ -237,7 +237,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     'handicap_value' : odd_js['handicap'],
                     'interval' : odd_js['interval'],
                     'base_spread' : odd_js['base_spread'],
-                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection)
+                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() in 'ou' else sorted(selection)
                 }
 
                 for selection_type_name in selection:

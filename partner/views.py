@@ -238,6 +238,10 @@ class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.Upd
     serializer_class = BetSettlementSerializer
     queryset = ResultProcessing.objects.all()
 
+    # def update(self, request, pk):
+    #     print(pk)
+    #     return Response(serializer.data,status=status.HTTP_200_OK)
+
 class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = PartnerAccountSetting
