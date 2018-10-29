@@ -95,7 +95,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     bet_selection.append(v)
                     odds_data.update({v : "%.2f" % round(odds[v],2)})
 
-                odds_data.update({'selection' : reversed(sorted(bet_selection)) if bet_short_name in 'ou' else sorted(bet_selection)})
+                odds_data.update({'selection' : reversed(sorted(bet_selection)) if bet_short_name != 'ou' else sorted(bet_selection)})
                 winner_odds.append(odds_data)
 
 
@@ -434,7 +434,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                         for i,j in enumerate(odds['odds']):
                             selection.append(j)
 
-                        selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() in 'ou' else sorted(odds['odds'].items())
+                        selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
 
                         market_option = odds['market_option']
                         market_name = odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name']
@@ -451,7 +451,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'lock_bets' : odds['lock_bets'],
                                 'handicap' : odds['handicap'],
                                 'status' : odds['status'],
-                                'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() in 'ou' else sorted(selection),
+                                'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
                                 'selection_option' : OrderedDict(selection_sort),
                                 'map_option' : map_option,
                                 'max_bet_amount' : max_bet_amount,
@@ -763,7 +763,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                         for i,j in enumerate(odds['odds']):
                             selection.append(j)
 
-                        selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() in 'ou' else sorted(odds['odds'].items())
+                        selection_sort = reversed(sorted(odds['odds'].items())) if odds['bet_short_name'].lower() != 'ou' else sorted(odds['odds'].items())
 
                         market_option = odds['market_option']
                         market_name = odds['bet_type_name'] if odds['bet_type'] else odds['market_type_name']
@@ -779,7 +779,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                             'lock_bets' : odds['lock_bets'],
                             'handicap' : odds['handicap'],
                             'status' : odds['status'],
-                            'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() in 'ou' else sorted(selection),
+                            'selection' : reversed(sorted(selection)) if odds['bet_short_name'].lower() != 'ou' else sorted(selection),
                             'selection_option' : OrderedDict(selection_sort),
                             'map_option' : map_option,
                             'max_bet_amount' : max_bet_amount,
@@ -916,7 +916,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'market_option' : odds_raw['market_option'],
                 'market_name' : odds_raw['bet_type_name'] if odds_raw['bet_type_id'] else odds_raw['market_type_name'],
                 'handicap' : odds_raw['handicap'],
-                'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() in 'ou' else sorted(selection),
+                'selection' : reversed(sorted(selection)) if odds_raw['bet_short_name'].lower() != 'ou' else sorted(selection),
                 'map_option' : map_option,
                 'result' : {
                     'winner' : odds_raw['bet_selection_won']
@@ -1213,18 +1213,18 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
 
-                    if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
-                        valid_channels = ['web', 'mobile', 'wap']
+                    # if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
+                    #     valid_channels = ['web', 'mobile', 'wap']
 
-                        member_log_data = {
-                            'token' : str(token),
-                            'member_code' : obj.member_code,
-                            'partner_id' : partner.id,
-                            'log_type' : 'IN',
-                            'channel' : channel if channel in valid_channels else 'web'
-                        }
+                    #     member_log_data = {
+                    #         'token' : str(token),
+                    #         'member_code' : obj.member_code,
+                    #         'partner_id' : partner.id,
+                    #         'log_type' : 'IN',
+                    #         'channel' : channel if channel in valid_channels else 'web'
+                    #     }
 
-                        partner_member_log(member_log_data)
+                    #     partner_member_log(member_log_data)
 
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
