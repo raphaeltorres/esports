@@ -115,6 +115,10 @@ class EventResultTask(Task):
 				in_play_true.in_play_trigger=True
 				in_play_true.save()
 				self.socket_notification(pause)
+
+class EventTask(Task):
+	def run(self, *args, **kwargs):
+		print('asdadsasa')
 				
 class CompetitionTask(Task):
 
