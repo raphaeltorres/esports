@@ -10,3 +10,6 @@ __pycache__
 local.py
 logo/
 *media/
+*celerybeat*
+logs/
+*.log

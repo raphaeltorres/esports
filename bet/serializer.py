@@ -62,6 +62,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 				'category',
 				'result_type',
 				'settle_rule',
+				'base_spread',
+				'max_bet_weightage',
 				'status',
 				'allow_handicap',
 				'allow_swap',
@@ -131,6 +133,8 @@ class BetTypeSerializer(serializers.ModelSerializer):
 		instance.allow_handicap = validated_data.get('allow_handicap', instance.allow_handicap)
 		instance.allow_swap = validated_data.get('allow_swap', instance.allow_swap)
 		instance.auto_pause = validated_data.get('auto_pause', instance.auto_pause)
+		instance.base_spread = validated_data.get('base_spread', instance.base_spread)
+		instance.max_bet_weightage = validated_data.get('max_bet_weightage', instance.max_bet_weightage)
 
 		if bet_outcome:
 			

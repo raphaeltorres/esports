@@ -19,6 +19,47 @@ from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
+from esports.authentication import *
+from rest_framework.permissions import AllowAny
+import re
+
+class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners, create and update partner.
+    """
+    model = Partner
+    authentication_classes = (GameTokenAuthentication, )
+    serializer_class = PartnerSerializer
+    queryset = Partner.objects.all()
+
+    def list(self, request):
+        response = {
+            'operator_id' : request.user.id,
+            'callback' : str(request.user.callback)
+        }
+        return Response(response, status=status.HTTP_200_OK)
+
+class TokenValidateViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners, create and update partner.
+    """
+    model = Partner
+    authentication_classes = (NoAuthentication, )
+    serializer_class = PartnerSerializer
+    queryset = Partner.objects.all()
+
+    def retrieve(self, request, pk):
+        UUID_PATTERN = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+        
+        if UUID_PATTERN.match(pk):
+            try:
+                partner = Partner.objects.get(auth_token=pk)
+                return Response({'token' : pk}, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'Token is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        response = {'errors' : 'Token is invalid.'}
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -37,7 +78,41 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     permission_classes = [IsAuthenticated, IsAdminUser,]
     filter_class = PartnerAccountFilter
     serializer_class = PartnerAccountSerializer
+    queryset = PartnerAccount.objects.filter(status=True)
+
+class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    model = PartnerAccount
+    authentication_classes = (NoAuthentication, )
+    filter_class = PartnerAccountFilter
+    serializer_class = MemberAccountSerializer
     queryset = PartnerAccount.objects.all()
+
+    def list(self, request):
+        request_params = request.query_params
+        operator_id = request_params.get('operator_id', False)
+        loginName = request_params.get('loginName', False)
+
+        if operator_id and loginName:
+
+            try: 
+                partner = Partner.objects.get(id=operator_id)
+                partner_account = PartnerAccount.objects.filter(partner_account__id=operator_id,member_code=loginName).first()
+                
+                if partner_account:
+                    partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
+                    serializer = MemberAccountSerializer(partner_account, many=False)
+                else:
+                    partner_account = PartnerAccount.objects.create(**{'partner_account' : partner, 'member_code' : loginName})
+                    partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
+                    serializer = MemberAccountSerializer(partner_account, many=False)
+
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            except ObjectDoesNotExist:
+                response = {'errors' : 'operator_id is invalid.'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            response = {'errors' : 'operator_id and loginName parameters are required.'}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
 class AccountCategoryViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -163,6 +238,10 @@ class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.Upd
     serializer_class = BetSettlementSerializer
     queryset = ResultProcessing.objects.all()
 
+    # def update(self, request, pk):
+    #     print(pk)
+    #     return Response(serializer.data,status=status.HTTP_200_OK)
+
 class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = PartnerAccountSetting
@@ -179,3 +258,24 @@ class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModel
             return Response(serializer.data,status=status.HTTP_200_OK)
         except ObjectDoesNotExist:
             raise Http404
+
+class PartnerTokenViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = PartnerToken
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = PartnerTokenSerializer
+    queryset = PartnerToken.objects.all()
+
+class NotificationsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+
+    model = Notifications
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = NotificationsSerializer
+    queryset = Notifications.objects.all().order_by('-notification_datetime')
+
+class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = Partner
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MemberOnlineSerializer
+    queryset = Partner.objects.filter(status=True)

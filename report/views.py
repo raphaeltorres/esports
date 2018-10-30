@@ -14,6 +14,10 @@ from django.http import Http404
 from partner.models import Partner, Bets
 from .serializer import WagerReportSerializer, WagerEnquirySerializer
 from .filters import WagerReportFilter, WagerEnquiryFilter
+from cass.models import BetPlacement
+import datetime
+from cassandra.util import datetime_from_uuid1, uuid_from_time
+from datetime import timedelta
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
@@ -31,13 +35,11 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	filter_class = WagerReportFilter
 
 class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-	
-	model = Bets
 	permission_classes = [IsAuthenticated, IsAdminUser,]
-	serializer_class = WagerEnquirySerializer
-	queryset = Bets.objects.all()
+	queryset = BetPlacement.objects.all()
 
 	def list(self, request):
+		response = {}
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		partner_id = request.query_params.get('partner_id')
@@ -45,28 +47,50 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		bet_id = request.query_params.get('bet_id')
 		game_type_id = request.query_params.get('game_type_id')
 		wager_no = request.query_params.get('wager_no')
+		event_id = request.query_params.get('event_id', False)
+		enquiry_status = request.query_params.get('status')
 
-		queryset = Bets.objects.all()
-
-		if from_date and to_date:
-			from_date = "{} 00:00:00".format(from_date)
-			to_date = "{} 23:59:59".format(to_date)
-			queryset = queryset.filter(date_created__gte=from_date, date_created__lte=to_date)
-
-		if partner_id:
-			queryset = queryset.filter(partner_account__partner_account__id=partner_id)
-
-		if member_code:
-			queryset = queryset.filter(partner_account__member_code=member_code)
-
-		if bet_id:
-			queryset = queryset.filter(bet_id=bet_id)
-
-		if game_type_id:
-			queryset = queryset.filter(odds_id__event__competition__game_type__id=game_type_id)
+		queryset = BetPlacement.objects.all()
 
 		if wager_no:
-			queryset = queryset.filter(bet_id=wager_no)
+			queryset = queryset.filter(id=wager_no)
 
-		serializer = WagerEnquirySerializer(queryset, many=True)
+		if bet_id:
+			queryset = queryset.filter(id=bet_id)
+
+		if from_date and to_date:
+			start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			# queryset = queryset.filter(created_at__gte=uuid_from_time(start_date), created_at__lte=uuid_from_time(end_date)).allow_filtering()
+
+			if 'wager-report-transaction' in request.build_absolute_uri():
+				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+			else:
+				queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+
+		if partner_id:
+			queryset = queryset.filter(partner_id=partner_id).allow_filtering()
+
+		if game_type_id:
+			queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
+
+		if member_code:
+			queryset = queryset.filter(member_code=member_code).allow_filtering()
+
+		if event_id:
+			try:
+				int(event_id)
+			except ValueError:
+				raise ParseError('Event id is invalid.')
+
+			queryset = queryset.filter(event_id=event_id).allow_filtering()
+
+		if enquiry_status:
+			if enquiry_status == 'unsettled':
+				queryset = queryset.filter(status='confirmed').allow_filtering()
+			if enquiry_status == 'settled':
+				queryset = queryset.filter(status='settled').allow_filtering()
+
+		data = [dict(row) for row in queryset]
+		serializer = WagerEnquirySerializer(data)
 		return Response(serializer.data, status=status.HTTP_200_OK)

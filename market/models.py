@@ -1,6 +1,8 @@
 from django.db import models
 from django_mysql.models import JSONField
 from django_model_changes import ChangesMixin
+from competition.models import Odds
+from django.dispatch import receiver
 # Create your models here.
 
 HANDICAP_OPTIONS = (
@@ -89,7 +91,7 @@ class MarketType(ChangesMixin, models.Model):
 	name = models.CharField(max_length=255, help_text="Name of the bet.")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the game")
 	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="market_game_type", help_text="Game type of the market.")
-	bet_type = models.ForeignKey('bet.BetType', on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")
+	bet_type = models.ForeignKey('bet.BetType', db_index=True, on_delete=models.CASCADE, related_name="market_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=5, db_index=True, help_text="Range handicap from.")
 	handicap_to = models.CharField(max_length=5, db_index=True, help_text="Range handicap to")
 	interval = models.CharField(max_length=10, db_index=True, choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
@@ -129,5 +131,18 @@ class MarketType(ChangesMixin, models.Model):
 			mtsp_settings.update({k:v for (k,v) in i.items() if i['market_type'] == markettype_shortname})
 			
 		return mtsp_settings
+
+# @receiver(models.signals.post_save, sender=MarketType)
+# def market_odds_update(sender, instance, created, *args, **kwargs):
+# 	if not created:
+# 		odds = Odds.objects.filter(bet_type=instance.bet_type)
+
+# 		odds.update(
+# 			market_type_name=instance.name,
+# 			market_type_short_name=instance.short_name,
+# 			handicap_from=instance.handicap_from,
+# 			handicap_to=instance.handicap_to,
+# 			interval=instance.interval
+# 		)
 
 

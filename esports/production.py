@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/2.0/ref/settings/
 
 import os
 import json
+from cassandra import ConsistencyLevel
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,7 +23,9 @@ SECRETS = json.load(jf)
 
 API_URL = SECRETS['api_url']
 API_TOKEN = SECRETS['api_token']
-BASE_URL = 'http://13.251.112.122'
+BASE_URL = 'https://api.r4espt.com'
+
+DEFAULT_USER_PASSWORD = SECRETS['default_user_password']
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/2.0/howto/deployment/checklist/
@@ -32,9 +35,9 @@ SECRET_KEY = '$^o1%%-3^e9_bjr+%uwv#l1njrkf*2nn*hawn9n5s8t=1sysfy'
 HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = [SECRETS['allowed_host']]
+ALLOWED_HOSTS = ['api.r4espt.com','espine.r4espt.com','stress.r4espt.com', 'stress2.r4espt.com', '13.251.112.122']
 
 
 # Application definition
@@ -42,6 +45,8 @@ ALLOWED_HOSTS = [SECRETS['allowed_host']]
 INSTALLED_APPS = [
     'bootstrap3',
     'bootstrap_admin',
+    'django_cassandra_engine',
+    'django_celery_beat',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -61,7 +66,10 @@ INSTALLED_APPS = [
     'report',
     'role',
     'transaction',
-    'gcapi'
+    'wallet',
+    'gcapi',
+    'cass',
+    'spi'
 ]
 
 MIDDLEWARE = [
@@ -100,6 +108,7 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.BasicAuthentication',
        'esports.authentication.EsportsAuthentication'
     ),
+    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
     'TEST_REQUEST_RENDERER_CLASSES': (
         'rest_framework.renderers.MultiPartRenderer',
@@ -127,8 +136,29 @@ WSGI_APPLICATION = 'esports.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
+        'CONN_MAX_AGE' : 0,
         'OPTIONS': {
             'read_default_file': '/etc/config/esports.cnf',
+        }
+    },
+    'cassandra': {
+        'ENGINE': 'django_cassandra_engine',
+        'NAME': 'esports',
+        'TEST_NAME': 'esports',
+        'HOST': SECRETS['cassandra']['host'],
+        'OPTIONS': {
+            'replication': {
+                'strategy_class': 'SimpleStrategy',
+                'replication_factor': 1
+                },
+            'connection': {
+                    'consistency': ConsistencyLevel.LOCAL_ONE,
+                    'retry_connect': True
+                },
+            'session': {
+                'default_timeout': 3000,
+                'default_fetch_size': 50000
+            }
         }
     }
 }
@@ -174,6 +204,9 @@ STATIC_ROOT = os.path.join(PROJECT_ROOT, 'static/')
 
 MEDIA_ROOT = os.path.join(BASE_DIR,'media')
 MEDIA_URL = '/media/'
+# S3_URL = 'https://s3-ap-southeast-1.amazonaws.com/esports-game-client-assets/media/'
+S3_URL = 'https://d3579mw1muzqiv.cloudfront.net/media/'
+CLOUD_FRONT_URL = 'https://d3579mw1muzqiv.cloudfront.net'
 
 BOOTSTRAP_ADMIN_SIDEBAR_MENU = False
 
@@ -184,3 +217,8 @@ BOOTSTRAP3 = {
     'required_css_class': 'bootstrap3-required',
     'javascript_in_head': True,
 }
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True

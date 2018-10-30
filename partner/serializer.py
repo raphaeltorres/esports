@@ -10,6 +10,31 @@ from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
 from datetime import datetime,tzinfo,timedelta
 from math import floor
+from cass.models import BetPlacement, BetsTotalNumber
+import logging, datetime
+from django.conf import settings
+from django.utils import timezone
+from django.db import transaction
+
+class MemberAccountSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerAccount
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token')
+
+	def create(self, validated_data):
+		partner_account = PartnerAccount.objects.create(**validated_data)
+
+		return partner_account
+
+	def to_representation(self, obj):
+		return { 'token' : obj.token }
+
+class PartnerTokenSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = PartnerToken
+		fields = ('id', 'partner_account', 'token', 'date_created')
 
 class PartnerAccountSettingSerializer(serializers.ModelSerializer):
 	max_stake = serializers.FloatField(required=False, default=0)
@@ -40,7 +65,7 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = AccountCategory
-		fields = ('id','category_name','color_code')
+		fields = ('id','category_name','color_code', 'multiplier')
 
 	def create(self, validated_data):
 		category = AccountCategory.objects.create(**validated_data)
@@ -52,7 +77,8 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 		instance.category_name = validated_data.get('category_name', instance.category_name)
 		instance.color_code = validated_data.get('color_code', instance.color_code)
-		
+		instance.multiplier = validated_data.get('multiplier', instance.multiplier)
+
 		audit = AuditLogs.esport_audit_logs(instance.category_name, 'Update', 'AccountCategory', 'AccountCategory', validated_data)
 
 		if instance.changes():
@@ -76,34 +102,59 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 
 		if instance.settlement_status == 'Opened':
+			bulk_transaction = []
+			bulk_balance = []
+			balance = []
+
 			result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
 
 			if True in result_empty:
-				raise serializers.ValidationError({'error_message': 'Cannot process settlement. Some values does not have a result.'})
+				raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
+
+			now = datetime.datetime.now()
 
 			for row in instance.result:
 				result = row.get('value')
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
-				bet_odds = Bets.objects.filter(odds_id=row.get('odds_id'), status='confirmed')
+				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'))
+
+				cancelled_bet = bet_odds.filter(status='cancelled').allow_filtering()
+				
+				for cn in cancelled_bet:
+					cn.settlement_date_created = now
+					cn.save()
 
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
 				allow_handicap = odd.bet_type.allow_handicap
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
 				
-				for bt in bet_odds:
-					try:
-						settlement = BetSettlement.objects.get(bet=bt.bet_id)
-					except ObjectDoesNotExist:
-						settlement = BetSettlement()
+				for bt in bet_odds.filter(status='confirmed').allow_filtering():
+					if odd.bet_selection_won:
+						if allow_handicap and handicap_value and row.get('result_type').lower() == 'scoreline':
+							home, away = result.split(':', 1)
+							home = float(home)
+							away = float(away)
+							winner = ''
 
-					if odd.market_option == 'map':
-						if odd.bet_type.name.lower() == 'winner':
-							if row.get('result_type') == 'Scoreline':
-								home, away = result.split(':', 1)
-								home = float(home)
-								away = float(away)
-								winner = ''
+							if 'over' in selection:
+								if (home+away) > bt.handicap:
+									winner = selection[0]
+								elif (home+away) < bt.handicap:
+									winner = selection[1]
+
+							if 'home' in selection:
+								if bt.bet_selection_type == 'home':
+									if bt.handicap > 0:
+										home = float(home) + bt.handicap
+									elif bt.handicap < 0:
+										home = float(home) - abs(bt.handicap)
+									
+								if bt.bet_selection_type == 'away':
+									if bt.handicap > 0:
+										away = float(away) + bt.handicap
+									elif bt.handicap < 0:
+										away = float(away) - abs(bt.handicap)
 
 								if home > away:
 									winner = selection[0]
@@ -111,75 +162,65 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									winner = selection[1]
 								else:
 									winner = "draw"
-
-								if bt.bet_selection_type == winner:
-									settlement.result = 'win'
-								else:
-									settlement.result = 'loss'
-						else:
-							if bt.bet_selection_type == odd.bet_selection_won:
-								settlement.result = 'win'
-							else:
-								settlement.result = 'loss'
-
-					elif odd.market_option == 'match':	
-						if row.get('result_type') == 'Scoreline':
-							home, away = result.split(':', 1)
-							home = float(home)
-							away = float(away)
-							winner = ''
-
-							if allow_handicap and handicap_value:
-								if 'over' in selection:
-									print("over under flow")
-									if (home+away) > handicap_value:
-										winner = selection[0]
-									elif (home+away) < handicap_value:
-										winner = selection[1]
-
-								elif 'home' in selection:
-									print("Asian Handicap Flow")
-									if handicap_value < 0:
-										home = home + (handicap_value)
-									elif handicap_value > 0:
-										away = away + (handicap_value)
-
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
-							else:
-								if 'home' in selection:
-									if home > away:
-										winner = selection[0]
-									elif home < away:
-										winner = selection[1]
-									else:
-										winner = "draw"
-										
-								if ('even' or 'odd') in selection:
-									if (home+away) % 2 == 0:
-										winner = selection[1]
-									else:
-										winner = 'odd'
-
+								
 							if bt.bet_selection_type == winner:
-								settlement.result = 'win'
+								bt.result = 'win'
 							else:
-								settlement.result = 'loss'
-
-						elif row.get('result_type') == 'Proposition':
-							if bt.bet_selection_type == result:
-								settlement.result = 'win'
+								bt.result = 'loss'
+						elif odd.bet_type_name.lower() != '1x2':
+							if bt.bet_selection_type == odd.bet_selection_won and odd.bet_selection_won != 'draw':
+								bt.result = 'win'
+							elif odd.bet_selection_won == 'draw':
+								bt.result = 'draw'
 							else:
-								settlement.result = 'loss'
+								bt.result = 'loss'
+						elif odd.bet_type_name.lower() == '1x2':
+							if bt.bet_selection_type == odd.bet_selection_won:
+								bt.result = 'win'
+							else:
+								bt.result = 'loss'
 
-					settlement.bet = bt
-					settlement.save()
-					bt.status = 'settled'
-					bt.save()
+						if bt.result == 'win' or bt.result == 'draw':
+							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
+							
+							if bt.result == 'win':
+								description = 'Winnings'
+								# amount = floor(bt.winnings*100)/100
+								amount = round(bt.winnings,2)
+							elif bt.result == 'draw':
+								description = 'Draw'
+								amount = bt.bet_amount
+							
+							transaction_exist = Transaction.objects.filter(reference_no=bt.id, transaction_type__in=['win','draw'])
+
+							if transaction_exist.count() == 0:
+								trans = Transaction(
+									operator_id=partner_account.partner_account.id,
+									member=partner_account,
+									transaction_type=bt.result,
+									description=description,
+									currency='RMB',
+									amount=amount,
+									reference_no=bt.id,
+									odd=odd)
+								
+								bulk_transaction.append(trans)
+								
+						bt.status = 'settled'
+						bt.settlement_date_created = now
+						bt.save()
+
+			with transaction.atomic():
+				transact_win = Transaction.objects.bulk_create(bulk_transaction)
+				for tw in transact_win:
+					partner_account = PartnerAccount.objects.get(pk=tw.member_id)
+					bulk_balance.append(Balance(
+						transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
+						member=partner_account,
+						operator_id=partner_account.partner_account.id,
+						currency='RMB',
+						balance=tw.amount))
+				Balance.objects.bulk_create(bulk_balance)
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 			
@@ -197,9 +238,25 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
 			odds = instance.event.odds_event.all()
-
+			odds_ids = odds.values_list('id', flat=True)
+	
 			for row in odds:
-				row.odd_bets.filter(status='settled').update(status='confirmed')
+				bets = BetPlacement.objects.filter(odds_id=row.id)
+
+				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
+
+				for cn in cancelled_bet:
+					cn.settlement_date_created = None
+					cn.save()
+
+				for rw in bets.filter(status='settled').allow_filtering():		
+					rw.status = 'confirmed'
+					rw.result = None
+					rw.settlement_date_created = None
+					rw.save()
+			
+			trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
+			trans.delete()
 
 			instance.settlement_status = 'Opened'
 			instance.save()
@@ -233,7 +290,7 @@ class CancelledBetsSerializer(serializers.ModelSerializer):
 			'stake-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'earnings-f' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
 			'earnings-l' : '{} {}'.format(obj.bet_amount, obj.partner_account.partner_account.currency),
-			'datetime' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S")
+			'datetime' : obj.date_created
 		}
 
 
@@ -257,17 +314,13 @@ class BetOddsSerializer(serializers.ModelSerializer):
 		d = ['draw']
 		
 		for rw in obj.odds:
-			if rw in h:
-				total_bets = obj.total_bets_home
-			if rw in a:
-				total_bets = obj.total_bets_away
-			if rw in d: 
-				total_bets = obj.total_bets_draw
+			bets = BetPlacement.filter(odds_id=obj.id, status="confirmed").allow_filtering()
+			total_bets = list(bets.filter(bet_selection_type=rw).values_list('bet_amount', flat=True).allow_filtering())
 
 			odds_data.update({
 				rw : obj.odds[rw],
 				'number_bets_{}'.format(rw): len(total_bets),
-				'total_bets_{}'.format(rw): sum(total_bets)
+				'total_bets_{}'.format(rw): obj.millify(sum(total_bets))
 			})
 
 		return odds_data
@@ -409,7 +462,7 @@ class BetSerializer(serializers.ModelSerializer):
 		return {
 			'bet_id' : obj.bet_id.hashid,
 			'odds_id' : obj.odds_id.id,
-			'bet_datetime' : (timedelta(hours=8) + obj.date_created).strftime("%m/%d/%Y %H:%M:%S"),
+			'bet_datetime' : obj.date_created,
 			'member_code' : obj.partner_account.member_code,
 			'game_type_name' : obj.odds_id.event.competition.game_type.name,
 			'event_name' : obj.odds_id.event.name,
@@ -434,7 +487,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Partner
-		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status')
+		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status', 'callback', 'auth_token', 'exchange_rate')
 
 	def create(self, validated_data):
 		partner = Partner.objects.create(**validated_data)
@@ -447,6 +500,8 @@ class PartnerSerializer(serializers.ModelSerializer):
 		instance.currency = validated_data.get('currency', instance.currency)
 		instance.royalty_settings = validated_data.get('royalty_settings', instance.royalty_settings)
 		instance.status = validated_data.get('status', instance.status)
+		instance.callback = validated_data.get('callback', instance.callback)
+		instance.exchange_rate = validated_data.get('exchange_rate', instance.exchange_rate)
 		
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Partner', 'Partner', validated_data)
 
@@ -468,9 +523,17 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','category','remarks','member_code','status','account_bets')
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token')
 
 	def to_representation(self, obj):
+
+		transaction = obj.transaction_partner_account.filter(transaction_type__in=['deposit', 'withdraw']).last()
+		last_action = None
+		last_action_datetime = None
+
+		if transaction:
+			last_action = transaction.transaction_type
+			last_action_datetime = transaction.date_created
 
 		try:
 			account_category = obj.category.category_name
@@ -485,9 +548,13 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'category' : obj.category.category_name if obj.category else None,
 			'remarks' : obj.remarks,
 			'member_code' : obj.member_code,
-			'date_created' : (timedelta(hours=8) + obj.date_created).strftime('%m/%d/%Y %H:%M:%S'),
+			'date_created' : obj.date_created,
 			'status' : obj.status,
 			'account_color' : account_color,
+			'token' : obj.token,
+			'wallet_balance' : obj.wallet_balance,
+			'last_action' : last_action,
+			'last_action_datetime' : last_action_datetime
 		}
 
 
@@ -504,6 +571,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		validated_data['partner_account'] = partner_account.id
 		audit = AuditLogs.esport_audit_logs(partner_account.member_code, 'Create', 'PartnerAccount', 'PartnerAccount', validated_data)
 
+		PartnerToken.objects.create(**{'partner_account' : partner_account})
+
 		return partner_account
 
 	def update(self, instance, validated_data):
@@ -514,7 +583,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 		
 		validated_data['partner_account'] = instance.partner_account.id
-		validated_data['category'] = instance.category.id
+		validated_data['category'] = instance.category.id if instance.category else None
 
 		audit = AuditLogs.esport_audit_logs(instance.partner_account.name, 'Update', 'PartnerAccount', 'PartnerAccount', validated_data)
 		if instance.changes():
@@ -529,3 +598,46 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 		return instance
 
+class NotificationsSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Notifications
+		fields = ('id','content','notification_datetime')
+
+class MemberOnlineSerializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = Partner
+		fields = ('id',)
+
+	def to_representation(self, obj):
+		return {
+			'partner_account' : obj.name,
+			'mobile_count' : obj.mobile_count,
+			'wap_count' : obj.wap_count,
+			'web_count' : obj.web_count
+		}
+
+class PartnerMemberLogSerializer(serializers.ModelSerializer):
+	channel = serializers.ChoiceField(required=False, choices=CHANNEL_OPTION, default='web')
+
+	class Meta:
+		model = PartnerMemberLog
+		fields = ('id','token','member_code','partner_id','channel','log_type','log_datetime')
+
+	def create(self, validated_data):
+		with transaction.atomic():
+			partner_member_log = PartnerMemberLog.objects.create(**validated_data)
+			partner = Partner.objects.select_for_update().filter(pk=partner_member_log.partner_id)
+			
+			log_type =  partner_member_log.log_type.lower()
+			channel = '{}_count'.format(partner_member_log.channel)
+			channel_count = getattr(partner.first(), channel)
+
+			if log_type == 'in':
+				partner.update(**{ channel : channel_count + 1})
+			elif log_type == 'out':
+				if channel_count != 0:
+					partner.update(**{ channel : channel_count - 1})
+
+		return partner_member_log

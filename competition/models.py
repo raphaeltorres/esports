@@ -1,4 +1,4 @@
-import math, json, requests, datetime, pytz
+import math, json, requests, pytz
 from django.db import models
 from django_mysql.models import JSONField
 from django.core.exceptions import ValidationError
@@ -7,7 +7,14 @@ from django_model_changes import ChangesMixin
 from role.models import *
 from django.dispatch import receiver
 from django.utils import timezone
-from datetime import datetime,tzinfo,timedelta
+from datetime import datetime, tzinfo, timedelta
+from django.db import connection
+from bet.models import BetType
+from .tasks import *
+import logging
+from django.conf import settings
+from cassandra.query import SimpleStatement
+from cassandra.cluster import Cluster
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -53,6 +60,16 @@ INTERVAL_OPTION = (
     ('1.00', 1.00)
 )
 
+CATEGORY_OPTIONS = (
+    ('WS', 'With Spread'),
+    ('WO', 'Without Spread')
+)
+
+RESULT_TYPE_OPTIONS = (
+    ('S', 'ScoreLine'),
+    ('P', 'Proprosition')
+)
+
 ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 }, 
 			   'away' : {'type': 'number', 'required' : False, 'max': 100 }, 
 			   'draw' : {'type': 'number', 'required' : False, 'max': 100 },
@@ -63,15 +80,13 @@ ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'yes' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'no' : {'type': 'number', 'required' : False, 'max': 100 }}
 
-# /api/market-straight/?competition_id=1&game_type_id=1&event_date_from=2018-07-26&event_date_to=2018-07-26
-
 class Competition(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the competition")
-	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="competition_game_type", help_text="Competition Game type")
-	game_profile = models.ForeignKey('game.GameProfile', on_delete=models.CASCADE, related_name="competition_game_profile", help_text="Competition Game profile")
-	market_profile = models.ForeignKey('market.MarketProfileSetting', on_delete=models.CASCADE, related_name="competition_market_profile", help_text="Competition Game profile")
+	game_type = models.ForeignKey('game.GameType', db_index=True, on_delete=models.CASCADE, related_name="competition_game_type", help_text="Competition Game type")
+	game_profile = models.ForeignKey('game.GameProfile', db_index=True, on_delete=models.CASCADE, related_name="competition_game_profile", help_text="Competition Game profile")
+	market_profile = models.ForeignKey('market.MarketProfileSetting', null=True, blank=True, on_delete=models.CASCADE, related_name="competition_market_profile", help_text="Competition Game profile")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	combo_bet = models.BooleanField(default=False, help_text="Active / Inactive status.")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
@@ -92,11 +107,11 @@ class Competition(ChangesMixin, models.Model):
 
 class Participant(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	game_type = models.ForeignKey('game.GameType', on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
+	game_type = models.ForeignKey('game.GameType', db_index=True, on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
 	name = models.CharField(max_length=255, help_text="Name of participant. ex: Ground Zero")
 	short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the participant")
 	participant_type = models.CharField(max_length=10, db_index=True, choices=TEAM_PLAYER_OPTIONS, help_text="Team or Player")
-	participant_logo = models.ImageField(upload_to="images/logo/" ,null=True, blank=True, help_text="Logo of the participants.")
+	participant_logo = models.URLField(max_length=200, null=True, blank=True, help_text="Logo of the participants.")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
@@ -121,106 +136,12 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-class EventQuerySet(models.query.QuerySet):
-	def filter(self, **kwargs):
-		event = super().filter(**kwargs)
-		GMT = Zone(8,False,'GMT')
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
-		for row in event:
-			if not row.in_play_trigger:
-				event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-
-				if (event_date < now):
-					in_play_status = 'pause' if row.in_play else 'closed'
-					row.odds_event.all().update(status=in_play_status)
-					row.in_play_trigger = True
-					row.save()
-					
-					# for od in row.odds_event.all():
-					# 	od.status = in_play_status
-					# 	od.save()
-			elif row.in_play_trigger:
-				event_closed_date = row.event_closed_date.strftime("%Y%m%d%H%M%S")
-				if (event_closed_date < now):
-					row.odds_event.all().update(status='resulting')
-					
-					# for res in row.odds_event.filter(status__in=['closed']):
-					# 	res.status = 'resulting'
-						# res.save()
-						# res.odds_socket
-
-		return super().filter(**kwargs)
-	
-	def get(self, **kwargs):
-		GMT = Zone(8,False,'GMT')
-		event = super().get(**kwargs)
-		event_date = event.event_date.strftime("%Y%m%d%H%M%S")
-		event_closed_date = event.event_closed_date.strftime("%Y%m%d%H%M%S")
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
-		if not event.in_play_trigger:
-			if (event_date < now):
-				in_play_status = 'pause' if event.in_play else 'closed'
-				event.odds_event.all().update(status=in_play_status)
-				event.in_play_trigger = True
-				event.save()
-
-				# for rw in event.odds_event.all():
-				# 	rw.status=in_play_status
-				# 	rw.save()
-				# 	rw.odds_socket
-
-		elif event.in_play_trigger:
-			if (event_closed_date < now):
-				event.odds_event.filter(status__in=['closed']).update(status='resulting')
-				# for res in event.odds_event.filter(status__in=['closed']):
-				# 	res.status = 'resulting'
-				# 	res.save()
-				# 	res.odds_socket
-
-		return super().get(**kwargs)
-
-	def all(self, **kwargs):
-		event = super().all(**kwargs)
-		GMT = Zone(8,False,'GMT')
-		now = datetime.now(GMT).strftime("%Y%m%d%H%M%S")
-
-		for row in event.filter(in_play_trigger=False):
-			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
-			
-			if not row.in_play_trigger:
-				if (event_date < now):
-					in_play_status = 'pause' if row.in_play else 'closed'
-					row.odds_event.all().update(status=in_play_status)
-					row.in_play_trigger = True
-					row.save()
-
-					# for od in row.odds_event.all():
-					# 	od.status = in_play_status
-					# 	od.save()
-
-		for res in event.filter(in_play_trigger=True, odds_event__status__in=['closed']).distinct():
-			event_closed_date = res.event_closed_date.strftime("%Y%m%d%H%M%S")
-			res.odds_event.all().update(status='resulting')
-			# print(res.odds_event.values_list('id', flat=True))
-			# odds = res.odds_event.filter(status='closed')
-			# for od in odds:
-			# 	od.status = 'resulting'
-			# 	od.save()
-			# 	od.odds_socket
-
-		return super().all(**kwargs)
-
-class EventManager(models.Manager.from_queryset(EventQuerySet)):
-    pass
-
 class Event(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
-	competition = models.ForeignKey(Competition, on_delete=models.CASCADE, help_text="Event competition")
-	home_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_home", help_text="Participant who will be playing as home.")
-	away_participant = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="event_participant_away", help_text="Participant who will be playing as away.")
+	competition = models.ForeignKey(Competition, db_index=True, on_delete=models.CASCADE, help_text="Event competition")
+	home_participant = models.ForeignKey(Participant, db_index=True, on_delete=models.CASCADE, related_name="event_participant_home", help_text="Participant who will be playing as home.")
+	away_participant = models.ForeignKey(Participant, db_index=True, on_delete=models.CASCADE, related_name="event_participant_away", help_text="Participant who will be playing as away.")
 	description = models.CharField(max_length=50, null=True, blank=True, help_text="Description for the event")
 	in_play = models.BooleanField(default=True)
 	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
@@ -232,9 +153,10 @@ class Event(ChangesMixin, models.Model):
 	scoreline = models.CharField(max_length=10, null=True, blank=True, help_text="Event Scoreline", default="0:0")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
 	status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+	max_bet = models.FloatField(default=10000, null=True, blank=True, help_text="Event max bet.")
+	max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
-	objects = EventManager()
 
 	class Meta:
 		db_table = "event"
@@ -244,20 +166,120 @@ class Event(ChangesMixin, models.Model):
 	def __str__(self):
 		return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
 
+	def frange(self, x, y, jump):
+		while x < y:
+			yield x
+			x += jump
+
+	def millify(self,n):
+		n = float(n)
+		millnames = ['','K',' M','B','T']
+		millidx = max(0,min(len(millnames)-1,int(math.floor(0 if n == 0 else math.log10(abs(n))/3))))
+		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
+
+	def event_odds(self, market_option=[]):
+		h = ['home', 'odd', 'over', 'yes']
+		a = ['away', 'even', 'under', 'no']
+		d = ['draw']
+
+		cursor = connection.cursor()
+		cursor.execute("SELECT * FROM competition_odds where event_id={} and market_option IN ('{}')".format(self.id, "','".join(market_option)))
+		desc = cursor.description
+		odds_data = []
+		
+		for row in cursor.fetchall():
+			raw = dict(zip([col[0] for col in desc], row))
+			
+			bet = BetType.objects.get(pk=raw.get('bet_type_id'))
+			bet_selection_type = bet.bet_selection_type.filter(selected=True)
+
+			handicap = False
+			interval = raw.get('interval')
+			handicap_from = raw.get('handicap_from')
+			handicap_to = raw.get('handicap_to')
+
+			if interval !='NA' and (handicap_from != 0 and handicap_to != 0):
+
+				try:
+					hf = float(handicap_from)
+					ht = float(handicap_to)
+					interval = float(interval)
+
+					handcap = list(self.frange(hf, ht, interval))
+					if handcap[-1] < ht:
+						handcap.append(ht)
+
+					handicap = [x for x in handcap if not x.is_integer()]
+				except:
+					pass
+
+			market_data = {
+				'odds_id' : raw.get('id'),
+				'market_option' : raw.get('market_option'),
+				'game_market_name' : raw.get('game_market_name') if raw.get('game_market_name') else raw.get('market_type_name'),
+				'market_name' : raw.get('market_type_name'),
+				'status' : raw.get('status'),
+				'lock_bets':raw.get('lock_bets'),
+				'market_type_name' : raw.get('market_type_name'),
+				'market_type_short_name' : raw.get('market_type_short_name'),
+				'handicap_from' : raw.get('handicap_from'),
+				'handicap_to' : raw.get('handicap_to'),
+				'handicap_value' : raw.get('handicap'),
+				'interval' : raw.get('interval'),
+				'base_spread' : raw.get('base_spread'),
+				'handicap' : False if not handicap else handicap,
+				'order_number' : self.order_number
+			}
+
+			odds_selection = []
+
+			for st in bet_selection_type:
+				selection_type_name = st.bet_selection_type_details.name.lower()
+				odds_selection.append(selection_type_name)
+
+				if selection_type_name in h:
+					total_bets = json.loads(raw.get('total_bets_home'))
+
+				if selection_type_name in a:
+					total_bets = json.loads(raw.get('total_bets_away'))
+
+				if selection_type_name in d:
+					total_bets = json.loads(raw.get('total_bets_draw'))
+
+				try:
+					odds = json.loads(raw.get('odds'))
+					if selection_type_name in odds:
+						market_data.update({
+							selection_type_name : "%.2f" % round(odds[selection_type_name], 2),
+							'total_bets_{}'.format(selection_type_name): self.millify(sum(total_bets)),
+							'number_bets_{}'.format(selection_type_name): len(total_bets)
+						})
+				except:
+					market_data.update({
+						'total_bets_draw' : self.millify(sum(total_bets)),
+						'total_bets_draw' : len(total_bets)
+					})
+
+				if selection_type_name == 'home':
+					market_data.update({
+						'total_bets_draw': 0,
+						'number_bets_draw': 0
+				})
+			market_data.update({'selection' : reversed(sorted(odds_selection)) if bet.short_name.lower() != 'ou' else sorted(odds_selection)})
+			odds_data.append(market_data)
+
+		return odds_data
+
 class Odds(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
-	game_market_profile = models.ForeignKey('game.GameProfileMarket', null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
-	# market_type = models.ForeignKey('market.MarketType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_market_type", help_text="Odds Market Type")
-	
-	# These fields are added to handle the custom market type for Isaac.
+	event = models.ForeignKey(Event, db_index=True, on_delete=models.CASCADE, related_name="odds_event", help_text="Event of the odds")
+	game_market_profile = models.ForeignKey('game.GameProfileMarket', db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="game_market_profile_odds", help_text="Market of the odds")
 	market_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market type name.")
 	market_type_short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the market type")
-	bet_type = models.ForeignKey('bet.BetType', null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
+	bet_type = models.ForeignKey('bet.BetType', db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="odds_bet_type", help_text="Bet type of the market")
 	handicap_from = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap from.")
 	handicap_to = models.CharField(max_length=5, default=0, db_index=True, help_text="Range handicap to")
 	interval = models.CharField(max_length=10, db_index=True, default='NA', choices=INTERVAL_OPTION, help_text="Settlement rule for the bet.")
-
 	game_market_name = models.CharField(max_length=50, null=True, blank=True, help_text="Description of the game profile or profile code.")
 	market_option = models.CharField(max_length=10, db_index=True, null=True, blank=True, choices=MARKET_OPTIONS, help_text="Type of market for game profile")
 	order_number = models.IntegerField(default=0, null=True, blank=True, help_text="Order number")
@@ -271,10 +293,83 @@ class Odds(ChangesMixin, models.Model):
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
+	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
+	
+	#Optimization
+	bet_type_name = models.CharField(max_length=255, db_index=True, null=True, blank=True, help_text="Bet type name for the game")
+	bet_category = models.CharField(max_length=2, db_index=True, null=True, blank=True, choices=CATEGORY_OPTIONS, help_text="W=with spread, WO= without spread")
+	bet_result_type = models.CharField(default='S',max_length=1, db_index=True, choices=RESULT_TYPE_OPTIONS, help_text="Bet result type.")
+	bet_type_selection = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True) 
+	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
+	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
+
+	game_type_id = models.IntegerField(null=True, blank=True)
+	game_type_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	market_profile_name = models.CharField(max_length=255, null=True, blank=True, help_text="Market Profile Name")
+	market_profile_id = models.IntegerField(null=True, blank=True, help_text="Market Profile Id")
+	participant_home_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	participant_away_name = models.CharField(max_length=255, null=True, blank=True, help_text="Name of participant. ex: Ground Zero")
+	competition_stream_url = models.CharField(max_length=255, null=True, blank=True, help_text="Competition stream url")
 
 	def __str__(self):
 		return 'ODDS:{} {} vs {}'.format(self.id, self.event.home_participant.name, self.event.away_participant.name)
 
+	def millify(self,n):
+		n = float(n)
+		millnames = ['','K',' M','B','T']
+		millidx = max(0,min(len(millnames)-1,int(math.floor(0 if n == 0 else math.log10(abs(n))/3))))
+		return '{:.02f}{}'.format(n/10**(3*millidx),millnames[millidx])
+
+	def euro_odds(self, odds):
+		euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
+		return euro_odds
+
+	def allowed_bet_amount(self, odds_id, selection, multiplier):
+		max_bet = self.event.max_bet
+		max_payout = self.event.max_payout
+		odds = self.odds.get(selection)
+
+		# Calculate based on max payout, what is the max allowed bet amount
+		euro_odds = self.euro_odds(odds)
+		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+		allowed_bet_amount = allowed_bet_amount if allowed_bet_amount < max_bet else max_bet
+
+		return round(allowed_bet_amount * multiplier,2)
+
+	@property
+	def max_bet_amount(self):
+		max_bet = self.event.max_bet
+
+		if self.market_option == 'match':
+			# Gets max bet weightage from bet type
+			max_bet_weightage = self.bet_type.max_bet_weightage
+		else:
+			# If market option is map or round, get max bet weightage from general settings
+			general_settings = {}
+			gs = GameSettings.objects.all()
+
+			for x in gs:
+				general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+
+			bet_type_name = self.bet_type_name
+			if not bet_type_name:
+				bet_type_name = self.bet_type.short_name
+
+			gen_max_bet_weightage = 'map_round_{}'.format(bet_type_name).lower()
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage) if general_settings.get(gen_max_bet_weightage) else 0
+
+		max_bet_amount = max_bet * max_bet_weightage
+		return max_bet_amount
+
+	@property
+	def odds_update(self):
+		self.bet_type_name = self.bet_type.short_name
+		self.bet_category = self.bet_type.category
+		self.bet_result_type = self.bet_type.result_type
+		self.bet_type_selection = [row.bet_selection_type_details.name.lower() for row in self.bet_type.bet_selection_type.filter(selected=True)]
+		# self.base_spread = self.bet_type.base_spread
+		# self.max_bet_weightage = self.bet_type.max_bet_weightage
+		return self.save()
 
 	@property
 	def odds_handicap(self):
@@ -296,17 +391,19 @@ class Odds(ChangesMixin, models.Model):
 
 	@property
 	def odds_socket(self):
-		url = 'http://13.251.99.15:7001/joinPush'
-		odds_data = {
+		url = 'https://socket.r4espt.com:7001/pushEvent'
+		gameclient = {
 			'room' : 'gameclient', 
-			'event': 'gameclient-socket', 
-			'data' : {
+			'event': 'gameclient-socket'
+		}
+
+		gameclient_data = {
 				'handicap' : self.handicap,
 				'market_option' : self.market_option,
 				'odds_id' : self.id,
-				'status' : self.status
-			} 
-		}
+				'status' : self.status,
+				'max_bet_amount' : self.max_bet_amount
+		} 
 
 		fe_data = {
 			'handicap' : self.bet_type.allow_handicap,
@@ -320,66 +417,87 @@ class Odds(ChangesMixin, models.Model):
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
 		
+		cass_host = settings.DATABASES['cassandra']['HOST']
+		cluster = Cluster([cass_host])
+		session = cluster.connect('esports')
+
 		for rw in self.odds:
-			if rw in h:
-				total_bets = self.total_bets_home
-			if rw in a:
-				total_bets = self.total_bets_away
-			if rw in d: 
-				total_bets = self.total_bets_draw
+			query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets 
+					   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled' 
+					   ALLOW FILTERING""".format(self.id, rw)
+			statement = SimpleStatement(query, fetch_size=10)
+
+			total_bets_number = {
+				'total_bets' : 0,
+				'number_bets' : 0
+			}
+
+			for row in session.execute(statement):
+				if row.total_bets_number:
+					total_bets_number.update({
+						'total_bets' : row.total_bets_number,
+						'number_bets' : row.number_bets
+					})
 
 			fe_data.update({
 				rw : self.odds[rw],
-				'number_bets_{}'.format(rw): len(total_bets),
-				'total_bets_{}'.format(rw): sum(total_bets)
+				'number_bets_{}'.format(rw): total_bets_number['number_bets'],
+				'total_bets_{}'.format(rw): self.millify(total_bets_number['total_bets'])
 			})
+
+
+		# bets_total_number = []
+
+		# for row in session.execute(statement):
+		# 	bets_total_number.append({
+		# 		'bet_selection_type' : row.bet_selection_type,
+		# 		'total_bets' : row.total_bets,
+		# 		'numbers_bets' : row.numbers_bets
+		# 	})
+
+			# total_bets = 0
+			# number_bets = 0
+
+			# total_bets_number = next((item for item in bets_total_number if item["bet_selection_type"] == rw), False)
+			
+			# if total_bets_number:
+			# 	number_bets = total_bets_number['numbers_bets']
+			# 	total_bets = total_bets_number['total_bets']
+
+		# for rw in self.odds:
+		# 	if rw in h:
+		# 		total_bets = self.total_bets_home
+		# 	if rw in a:
+		# 		total_bets = self.total_bets_away
+		# 	if rw in d: 
+		# 		total_bets = self.total_bets_draw
+
+		# 	fe_data.update({
+		# 		rw : self.odds[rw],
+		# 		'number_bets_{}'.format(rw): len(total_bets),
+		# 		'total_bets_{}'.format(rw): self.millify(sum(total_bets))
+		# 	})
 
 		frontend = {
 			'room' : 'odds', 
 			'event': 'update', 
-			'data' : fe_data
+			'data' : [fe_data]
 		}
 
 		for i,j in enumerate(self.odds):
-			if self.bet_type.category == 'WS':
-				handicap_odds = self.odds[j]
-
-				if handicap_odds < 0:
-					odds_data['data'].update({j : round(1+(1/abs(self.odds[j])),2)})
-				else:
-					odds_data['data'].update({j : 1+self.odds[j]})
-			else:
-				odds_data['data'].update({j : self.odds[j] })
+			gameclient_data.update({j : self.odds[j] })
 		
-		odds = requests.post(url, json=odds_data)
+		gameclient['data'] = [gameclient_data]
+		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
-	
-		return odds.json()
+		
+		return fe_data
 
-	def convert_to_float_2f(self, value):
-		return float(math.floor(value* 10 ** 2) / 10 ** 2)
-
-	def convert_to_float_3f(self, value):
-		return float(math.floor(value* 10 ** 3) / 10 ** 3)
-
-	def trigger_auto_pause(self, auto_pause_percent_trigger, max_bet_amount, bet_amount):
-		res = (auto_pause_percent_trigger / 100) * max_bet_amount
-		if bet_amount >= res:
-			return True
-		return False
-
-	def is_min_bet_amount(self, min_bet_amount, min_bet_multiplier, bet_amount):
-		res = min_bet_amount * min_bet_multiplier
-		if bet_amount < res:
-			return True
-		return False
-
-
-	def apply_market_rules(self, odds_data):
-		odds_id = odds_data.odds_id
-		odds = self.convert_to_float_3f(odds_data.odds)
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		bet_selection_type = odds_data.bet_selection_type
+	def apply_market_rules(self, obj):
+		odds_id = obj.odds_id
+		odds = self.convert_to_float_3f(obj.odds)
+		bet_amount = self.convert_to_float_2f(obj.bet_amount)
+		bet_selection_type = obj.bet_selection_type
 
 		general_settings = {}
 		gs = GameSettings.objects.all()
@@ -395,340 +513,318 @@ class Odds(ChangesMixin, models.Model):
 		if not bet_selection_type:
 			return {'errors': 'The bet_selection_type field is required.'}
 
-		try:
-			odds_id = Odds.objects.get(pk=odds_id.id)
-		except ObjectDoesNotExist:
-			return {"errors": "Odds id is invalid."}
-
 		if not bet_selection_type in [k for k in odds_id.odds]:
 			return {"errors": "Invalid bet_selection_type."}
 
-		market_profile = odds_id.event.competition.market_profile
-		spread = odds_id.bet_type.bet_category
-		mtsp_g = odds_id.event.competition.market_profile.mtsp
-	
-		market_profile_setting = market_profile.get_market_profile_setting(spread, odds_id.bet_type.short_name, mtsp_g)
-
-		if not bool(market_profile_setting):
-			return {"errors": "Market Setting Profile not found. Please check your Market Profile settings."}
-
-		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-
-		# Check minimum bet amount
-		min_bet_amount = general_settings.get('min_bet_amount')
-		is_min_bet = self.is_min_bet_amount(min_bet_amount, min_bet_multiplier, bet_amount)
-		if is_min_bet:
-			return {"errors": "Bet amount is less than the Minimum bet amount allowed."}
-
-		if market_profile_setting:
-
-			home = ['home', 'over', 'odd', 'yes']
-			away = ['away', 'under', 'even', 'no']
-			draw = ['draw']
-
-			if bet_selection_type in home:
-				participant_type = 'home'
-				odds_id.total_bets_home.append(bet_amount)
-
-			elif bet_selection_type in away:
-				participant_type = 'away'
-				odds_id.total_bets_away.append(bet_amount)
-
-			elif bet_selection_type in draw:
-				participant_type = 'draw'
-				odds_id.total_bets_draw.append(bet_amount)
-
-			# if odds_id.market_type.get_spread_type == 'with_spread':
-			if odds_id.bet_type.category == 'WS':
-				market_rules = self.with_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
-
-			if odds_id.bet_type.category == 'WO':
-				market_rules = self.without_spread_calculations(odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type)
-
-			return market_rules
+		# If market option is map or round, get max bet weightage from general settings
+		if odds_id.market_option == 'round' or odds_id.market_option == 'map':
+			gen_max_bet_weightage = 'map_round_{}'.format(odds_id.bet_type_name).lower()
+			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
+			
+			print("gen_max_bet_weightage map_round: {}".format(gen_max_bet_weightage))
+			print("max_bet_weightage map_round: {}".format(max_bet_weightage))
 		else:
-			return {'errors': 'No Market Profile Settings Found for {}. '.format(odds_id.event.competition.market_profile.name)}
+			# Gets max bet weightage from bet type
+			max_bet_weightage = odds_id.bet_type.max_bet_weightage
+			print("max_bet_weightage match: {}".format(max_bet_weightage))
 
-	def with_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		participant_type = participant_type
+		if not max_bet_weightage:
+			max_bet_weightage = odds_id.bet_type.max_bet_weightage
+			# print("market_option: {}".format(odds_id.market_option))
+			# return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
+			
+		# Get base spread from odds. if empty, get from bet type
+		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
-		base_spread = market_profile_setting.get('mtsp')['base_spread']
-		max_payout = market_profile_setting.get('mtsp')['max_payout']
-		max_bet_amount = market_profile_setting.get('mtsp')['max_bet_amount']
-		auto_odds_trigger_lock = market_profile_setting.get('mtsp')['auto_odds_trigger_lock']
+		max_bet_jump = general_settings.get('max_bet_jump', None)
+		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
+		max_bet_amount = odds_id.event.max_bet
+		max_payout = odds_id.event.max_payout
+		max_bet = max_bet_amount * max_bet_weightage # Max bet per bet type
+		spread = base_spread
+		jump_trigger = round(max_bet / 10)
+		jump_maxbet = round(spread * max_bet_jump)
 
-		general_settings = {}
-		gs = GameSettings.objects.all()
-		for x in gs:
-			general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
+		# Calculate based on max payout, what is the max allowed bet amount
+		euro_odds = self.euro_odds(odds)
+		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
+		
 
-		# Returns boolean
-		trigger_auto_pause = self.trigger_auto_pause(general_settings.get('auto_pause_percent_trigger'), max_bet_amount, bet_amount)
-		if trigger_auto_pause:
-			odds_id.status = 'pause'
+		# If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
+		if allowed_bet_amount < max_bet_amount:
+			max_bet_amount = allowed_bet_amount
 
-		if participant_type == 'home':
-			single_bet_trigger_point = market_profile_setting.get('mtsp')['single_bet_trigger_point_home']
-			single_bet_trigger_amount = market_profile_setting.get('mtsp')['single_bet_trigger_amount_home']
-			accumulative_trigger_amount_point = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_home']
-			accumulative_trigger_amount = market_profile_setting.get('mtsp')['accumulative_trigger_amount_home']
+		if not max_bet_amount:
+			return {'errors': 'Max bet amount not found. Please check the settings'}
 
-		elif participant_type == 'away':
-			single_bet_trigger_point = market_profile_setting.get('mtsp')['single_bet_trigger_point_away']
-			single_bet_trigger_amount = market_profile_setting.get('mtsp')['single_bet_trigger_amount_away']
-			accumulative_trigger_amount_point = market_profile_setting.get('mtsp')['accumulative_trigger_amount_point_away']
-			accumulative_trigger_amount = market_profile_setting.get('mtsp')['accumulative_trigger_amount_away']
+		if not max_bet_amount:
+			return {'errors': 'Max payout not found. Please check the settings'}
 
-		# 1. if max_bet_amount is grater than max_payout, set max_bet_amount = max_payout
-		# E.g maximum bet amount set as $500, maximum payout set as $300, odds now is 0.9. 
-		# The maximum bet amount allowed to be placed is only set as $300 as it has hit the maximum payout 
-		# (0.9 x $500 = $400 therefore whichever is lower and $300 will be the maximum bet amount)
-		if max_bet_amount > max_payout:
-			max_bet_amount = max_payout
+		if not auto_pause_percent_trigger:
+			return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
+
+		if bet_amount > max_bet:
+			return {'errors': 'Max bet amount is {}'.format(max_bet)}
+
+		# Check bet amount how many times it triggers
+		trigger_times = int(bet_amount / jump_trigger)
 
 		if bet_amount > max_bet_amount:
-			return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
+			print("trace1")
+			# return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+			return {'errors': '最高下注金额是 {}'.format(max_bet_amount)}
+			# jump_point = jump_maxbet
+
+		elif bet_amount >= jump_trigger:
+			print("trace2")
+			jump_point = trigger_times
 		else:
-			payout = bet_amount * odds
-			if payout > max_payout:
-				return {'errors': 'Bet amount is more than the maximum allowed payout.'}
+			print("trace3")
+			jump_point = round(bet_amount / jump_trigger)
 
-			else:
-				# if single bet is triggered, adjust odds
-				if bet_amount >= single_bet_trigger_amount:
-					single_bet_is_triggered = True
+		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
 
-					# check bet amount how many times it triggers single bet mechanism
-					trigger_times = int(bet_amount / single_bet_trigger_amount)
+		if bet_amount >= auto_pause_amount_trigger:
+			odds_id.status = 'pause'
 
-					point = round(single_bet_trigger_point / 100 * trigger_times,2)
-					new_odds = round(odds_id.odds[bet_selection_type] - point,2)
+		if bet_amount >= auto_pause_amount_trigger and bet_amount > max_bet:
+			odds_id.status = 'pause'
+			jump_point = 1
+			if bet_amount >= jump_trigger:
+				jump_point = trigger_times
+			if bet_amount >= max_bet:
+				jump_point = jump_maxbet
+			print("trace4")
 
-					if odds_id.odds[bet_selection_type] < 0:
-						if new_odds <= -1.00:
-						# if new_odds < odds_id.odds[bet_selection_type]:
-							new_odds = new_odds * new_odds
+		if bet_amount >= auto_pause_amount_trigger and bet_amount == max_bet:
+			print("trace5")
+			odds_id.status = 'pause'
+			jump_point = jump_maxbet
 
+		# print("=================================")
+		# print("max_bet_amount: {}".format(max_bet_amount))
+		print("max_bet: {}".format(max_bet))
+		# print("spread: {}".format(spread))
+		# print("max_bet_weightage: {}".format(max_bet_weightage))
+		# print("max_payout: {}".format(max_payoutf))
+		# print("euro_odds: {}".format(euro_odds))
+		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
+		# print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
+		# print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
+		print("trigger_times: {}".format(trigger_times))
+		# print("jump_point: {}".format(jump_point))
+		print("jump_trigger: {}".format(jump_trigger))
+		# print("market_option: {}".format(odds_id.market_option))
+		# print("bet_type_name: {}".format(odds_id.bet_type_name))
+		# print("=================================")
 
-					home = ['home', 'over', 'odd', 'yes']
-					away = ['away', 'under', 'even', 'no']
-					b = float(base_spread) / 100
+		for_log = """
+		=================================
+		REQUEST:
+		odds_id: {}
+		bet_amount: {}
+		odds: {}
 
-					# check auto odds trigger lock if grater than the new odds, then use this as the new odds
-					aotl = odds - (auto_odds_trigger_lock/100)
-					if aotl > new_odds:
-						new_odds = aotl
+		RESPONSE:
+		max_bet_amount: {}
+		max_bet: {}
+		max_bet_weightage: {}
+		max_payout: {}
+		euro_odds: {}
+		allowed_bet_amount: {}
+		auto_pause_amount_trigger: {}
+		auto_pause_percent_trigger: {}
+		trigger_times: {}
+		jump_point: {}
+		jump_trigger: {}
+		market_option: {}
+		bet_type_name: {}
+		=================================
+		""".format(
+				odds_id,
+				bet_amount,
+				odds,
+				max_bet_amount,
+				max_bet,
+				max_bet_weightage,
+				max_payout,
+				euro_odds,
+				allowed_bet_amount,
+				auto_pause_amount_trigger,
+				auto_pause_percent_trigger,
+				trigger_times,
+				jump_point,
+				jump_trigger,
+				odds_id.market_option,
+				odds_id.bet_type_name
+			)
 
+		datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+		# print(datenow)
 
-					if bet_selection_type in home:
-						second_bst = away[home.index(bet_selection_type)]
-						h = new_odds
-						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+		logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+		logging.info(for_log)
 
-					if bet_selection_type in away:
-						second_bst = home[away.index(bet_selection_type)]
-						h = new_odds
-						second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					# print(">>>>>>>>>>>===================================")
-					# print("point: {}".format(point))
-					# print("second_bst: {}".format(second_bst))
-					print("base_spread: {}".format(b))
-					# print("new_odds: {}".format(new_odds))
-					# print("second_odds: {}".format(second_odds))
-					# print("===================================")
-
-
-					# b = float(base_spread) / 100
-					# h = float(odds['home'])
-					# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-					# Update opposite odds 
-					self.update_odds(odds_id, second_odds, second_bst)
-					odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
-
-					# check if accumulative is triggered
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
-					acc_trigger = False
-
-				else:
-					single_bet_is_triggered = False
-					# if bet_amount < single_bet_amount_trigger, check accumulative amount
-					odds_id, acc_trigger = self.check_accumulative(odds_id, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, participant_type)
-
-				if acc_trigger:
-					try:
-						# print("trace1")
-						# print(accumulative_trigger_amount_point)
-						odds_id = self.check_triggers(bet_amount, accumulative_trigger_amount, accumulative_trigger_amount_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id)
-					except Exception as e:
-						return {'errors': e}
-
-
-				odds_id.save()
-
-
-
-	def without_spread_calculations(self, odds_id, market_profile_setting, odds_data, participant_type, bet_selection_type):
-		odds = self.convert_to_float_3f(odds_id.odds.get(bet_selection_type))
-		bet_amount = self.convert_to_float_2f(odds_data.bet_amount)
-		participant_type = participant_type
-
-		# Market Profile Settings
-		max_payout = market_profile_setting.get('mtsp')['max_payout']
-		min_bet_multiplier = market_profile_setting.get('mtsp')['min_bet_multiplier']
-		selection_trigger_payout_tier1 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier1']
-		selection_trigger_payout_tier2 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier2']
-		selection_trigger_payout_tier3 = market_profile_setting.get('mtsp')['selection_trigger_payout_tier3']
-		selection_auto_odds_change_percent_tier1 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier1']
-		selection_auto_odds_change_percent_tier2 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier2']
-		selection_auto_odds_change_percent_tier3 = market_profile_setting.get('mtsp')['selection_auto_odds_change_percent_tier3']
-
-		# Raise error if bet_amount is more than the max_payout set
-		# if bet_amount > max_payout:
-		# 	return {'errors': 'Bet amount is more than the maximum allowed bet amount.'}
-
-		payout = bet_amount * odds
-
-		if payout > max_payout:
-			return {'errors': 'Bet amount is more than the maximum payout.'}
-
-		# If payout is triggered, get the percentage drop depending on tier
-		if bet_amount >= selection_trigger_payout_tier1:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier1
-		elif bet_amount >= selection_trigger_payout_tier2:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier2
-		elif bet_amount >= selection_trigger_payout_tier3:
-			odds_drop_percentage = selection_auto_odds_change_percent_tier3
+		# new_odds = odds - (jump_point/100)
+		if 'draw' in odds_id.odds:
+			odds_id = self.update_odds_draw(odds_id, odds, bet_selection_type, jump_point, spread)
 		else:
-			odds_drop_percentage = 0
-
-		new_odds = odds - ((odds_drop_percentage * odds) / 100)
-
-		# limit decimal places without rounding
-		new_odds = int(new_odds*10**3)/10**3
-		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
-		odds_id.save()
-
-
-	def update_odds(self, obj, new_odds, home_or_away):
-		obj.odds[home_or_away] = new_odds
-		# obj.save()
-		return obj
-
-	def check_triggers(self, bet_amount, trigger_amount, trigger_point, bet_selection_type, base_spread, auto_odds_trigger_lock, odds, odds_id):
-
-		# check bet amount how many times it triggers single bet mechanism
-		# trigger_times = int(bet_amount / trigger_amount)
-
-		# point = round(trigger_point / 100 * trigger_times,2)
-		point = round(trigger_point / 100,2)
-		new_odds = round(odds_id.odds[bet_selection_type] - point,2)
-
-		if odds_id.odds[bet_selection_type] < 0:
-			if new_odds <= -1.00:
-			# if new_odds < odds_id.odds[bet_selection_type]:
-				new_odds = new_odds * new_odds
-
+			odds_id = self.update_odds(odds_id, odds, bet_selection_type, jump_point, spread)
 
 		home = ['home', 'over', 'odd', 'yes']
 		away = ['away', 'under', 'even', 'no']
-		b = float(base_spread) / 100
+		draw = ['draw']
 
 		if bet_selection_type in home:
-			second_bst = away[home.index(bet_selection_type)]
-			h = new_odds
-			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+			participant_type = 'home'
+			odds_id.total_bets_home.append(bet_amount)
 
-		if bet_selection_type in away:
-			second_bst = home[away.index(bet_selection_type)]
-			h = new_odds
-			second_odds = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+		elif bet_selection_type in away:
+			participant_type = 'away'
+			odds_id.total_bets_away.append(bet_amount)
 
+		elif bet_selection_type in draw:
+			participant_type = 'draw'
+			odds_id.total_bets_draw.append(bet_amount)
 
-		# print("===================================")
-		# print("point: {}".format(point))
-		# # print("trigger_times: {}".format(trigger_times))
-		# print("trigger_amount: {}".format(trigger_amount))
-		# print("second_bst: {}".format(second_bst))
-		# print("base_spread: {}".format(b))
-		# print("new_odds: {}".format(new_odds))
-		# print("second_odds: {}".format(second_odds))
-		# print("===================================")
-
-
-		# b = float(base_spread) / 100
-		# h = float(odds['home'])
-		# a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-
-		# check auto odds trigger lock if grater than the new odds, then use this as the new odds
-		aotl = odds - (auto_odds_trigger_lock/100)
-		print("ERM===============")
-		print("aotl: {}".format(aotl))
-		print("odds: {}".format(odds))
-		print("new_odds: {}".format(new_odds))
-		if aotl > new_odds:
-			new_odds = aotl
-
-		# print(odds_id, second_odds, second_bst)
-
-		# Update opposite odds 
-		odds_id = self.update_odds(odds_id, second_odds, second_bst)
-		odds_id = self.update_odds(odds_id, new_odds, bet_selection_type)
+		# after all the calculations, save the odds_id
+		odds_id.save()
 		return odds_id
 
 
-	def check_accumulative(self, obj, bet_amount, accumulative_trigger_amount, single_bet_is_triggered, home_or_away):
-		# print("accumulative_home_amount: {} {}".format(obj.accumulative_home_amount, type(obj.accumulative_home_amount)))
-		# print("bet_amount: {} {}".format(bet_amount, type(bet_amount)))
-		# print("accumulative_trigger_amount: {} {}".format(accumulative_trigger_amount, type(accumulative_trigger_amount)))
-		acc_trigger = False
+	def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
 
-		if home_or_away == 'home':
-			accumulative_amount = self.convert_to_float_2f(obj.accumulative_home_amount)
+		home = ['home', 'over', 'odd', 'yes']
+		away = ['away', 'under', 'even', 'no']
 
-		if home_or_away == 'away':
-			accumulative_amount = self.convert_to_float_2f(obj.accumulative_away_amount)
 
-		if bet_amount >= accumulative_trigger_amount or single_bet_is_triggered:
-			accumulative_amount = 0
-			acc_trigger = True
+		if bet_selection_type in home:
+			second_bst = away[home.index(bet_selection_type)]
+			
+		if bet_selection_type in away:
+			second_bst = home[away.index(bet_selection_type)]
 
-		else:
-			# reset accumulative if the bet goes up that it will equal to the accumulative_trigger_amount
-			if (accumulative_amount + bet_amount) >= accumulative_trigger_amount:
-				accumulative_amount = 0
-				acc_trigger = True
+		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		if new_odds1 < 0:
+			jp = (jump_point/100) - round((obj.odds[bet_selection_type]) - (-1),2)
+
+			if round((obj.odds[bet_selection_type]) - (-1),2) < (jump_point/100):
+				new_odds1 = 1 - jp
 			else:
-				accumulative_amount = float(accumulative_amount) + float(bet_amount)
+				new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+			print("ERRRRRR: {}".format(round((obj.odds[bet_selection_type]) - (-1),2)))
+			print("JUMPPOINT: {}".format(jp))
+			# new_odds1 = -(new_odds1+(jump_point/100))
 
-		if home_or_away == 'home':
-			obj.accumulative_home_amount = accumulative_amount
+		# print("ODDS: {}".format(odds))
+		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
 
-		if home_or_away == 'away':
-			obj.accumulative_away_amount = accumulative_amount
+		h = new_odds1
+		b = float(spread) / 100
+		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
-		return obj, acc_trigger
+		if new_odds2 < 0:
+			if new_odds2 <= -1.00:
+				new_odds2 = new_odds2 * new_odds2
+
+		print("ODDS1: {}".format(new_odds1))
+		print("ODDS2: {}".format(new_odds2))
+		print("JUMP POINT: {}".format(jump_point/100))
+
+		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
+		# print("(b-(1-h)): {}".format((b-(1-h))))
+		# if new_odds1 < 0:
+		# 	new_odds1 = 0
+		# 	new_odds2 = 0
+
+		obj.odds[bet_selection_type] = new_odds1
+		obj.odds[second_bst] = new_odds2
+		return obj
+
+
+	def update_odds_draw(self, obj, odds, bet_selection_type, jump_point, spread):
+		'''
+		Rules:
+			- when bet at home, home will drop, away will goes up
+			- when bet at away, away will drop, home will goes up
+			- when bet at draw, the odds with the least between home and away will goes up, draw will goes down, the other selection stay
+		'''
+
+		home = ['home', 'over', 'odd', 'yes']
+		away = ['away', 'under', 'even', 'no']
+
+
+		if bet_selection_type in home:
+			second_bst = away[home.index(bet_selection_type)]
+			
+		if bet_selection_type in away:
+			second_bst = home[away.index(bet_selection_type)]
+
+		if bet_selection_type == 'draw':
+			min_key = min(obj.odds, key=obj.odds.get)
+			second_bst = min_key
+
+		new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+		new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
+
+		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
+		# if new_odds1 < 0:
+		# 	new_odds1 = 0
+		# 	new_odds2 = 0
+
+		obj.odds[bet_selection_type] = new_odds1
+		obj.odds[second_bst] = new_odds2
+		return obj
+
+
+	def convert_to_float_2f(self, value):
+		return float(math.floor(value* 10 ** 2) / 10 ** 2)
+		
+
+	def convert_to_float_3f(self, value):
+		return float(math.floor(value* 10 ** 3) / 10 ** 3)
+
+@receiver(models.signals.post_save, sender=BetType)
+def bet_odds_update(sender, instance, created, *args, **kwargs):
+	if not created:
+		odds = Odds.objects.filter(bet_type=instance)
+		bet_selection_type =  instance.bet_selection_type.filter(selected=True)
+	
+		odds.update(
+			bet_type_name=instance.short_name,
+			bet_category=instance.category,
+			bet_result_type=instance.result_type,
+			bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
+			# base_spread=instance.base_spread,
+			max_bet_weightage=instance.max_bet_weightage)
 
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
 	if not created:
-
-		if 'status' in instance.changes():
+		if 'status' in instance.changes() or 'handicap' in instance.changes():
 			odds_socket = instance.odds_socket
 			print(odds_socket)
-		
+
 class ResultProcessing(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
 	# odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
-	event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+	event = models.ForeignKey(Event, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
 	result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
 	result_status = models.CharField(default='NR', max_length=10, db_index=True, choices=RESULT_STATUS_OPTION, help_text="Result Status: Resulted/Not Resulted")
 	settlement_status = models.CharField(default='Opened', max_length=10, db_index=True, choices=SETTLEMENT_STATUS_OPTION, help_text="Settlement Status: Opened/Processed")
 
 	def __str__(self):
 		return '{} vs {}'.format(self.event.home_participant.name, self.event.away_participant.name)
+
+@receiver(models.signals.post_save, sender=ResultProcessing)
+def update_scoreline(sender, instance, created, *args, **kwargs):
+	if not created:
+		odds_event = instance.event.odds_event.filter(market_option='match', bet_type__short_name='WIN').first()
+
+		if odds_event:
+			odds_search = next((item for item in instance.result if item["odds_id"] == odds_event.id), False)
+			if odds_search:
+				instance.event.scoreline = odds_search['value']
+				instance.event.save()
 
 	

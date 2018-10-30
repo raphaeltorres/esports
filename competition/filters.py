@@ -21,10 +21,11 @@ class EventFilter(django_filters.FilterSet):
 		fields = ['id', 'competition_id']
 
 class CompetitionFilter(django_filters.FilterSet):
+	status = django_filters.BooleanFilter()
 
 	class Meta:
 		model = Competition
-		fields = ['id','game_type_id','game_profile_id','market_profile_id', 'name']
+		fields = ['id','game_type_id','game_profile_id','market_profile_id', 'name','status']
 
 class ParticipantFilter(django_filters.FilterSet):
 

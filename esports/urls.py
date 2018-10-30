@@ -27,8 +27,13 @@ from market.views import market, market_api
 from role import views as role
 from partner import views as partner
 from report import views as report
+from wallet import views as wallet
 from transaction import views as transaction
 from gcapi import views as gcapi
+from cass import views as cass
+from spi import views as spi
+# from esports.views import APIRoot
+from esports.router import OrderedDefaultRouter
 
 class OptionalSlashRouter(routers.DefaultRouter):
 
@@ -37,7 +42,7 @@ class OptionalSlashRouter(routers.DefaultRouter):
         self.trailing_slash = '/?'
 
 # router = routers.DefaultRouter()
-router = OptionalSlashRouter()
+router = OrderedDefaultRouter()
 router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'game-ads', game_api.GameAdsViewSet,'game-ads')
@@ -46,6 +51,7 @@ router.register(r'authentication', role.AuthUserViewSet,'authentication')
 router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 # router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 router.register(r'competition', competition_api.CompetitionViewSet,'competition')
+router.register(r'competition-unsettled', competition_api.CompetitionUnsettledViewSet,'competition-unsettled')
 router.register(r'participant', competition_api.ParticipantViewSet,'participant')
 router.register(r'event', competition_api.EventViewSet,'event')
 router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
@@ -54,70 +60,85 @@ router.register(r'bet-outcome', bet_api.BetOutcomeViewSet,'bet-outcome')
 router.register(r'markettype', market_api.MarketTypeViewSet,'markettype')
 router.register(r'market-profile', market_api.MarketProfileSettingViewSet,'market-profile')
 router.register(r'market-straight', market_api.MarketStraightViewSet,'market-straight')
+router.register(r'market-straight-v2', market_api.MarketStraightV2ViewSet,'market-straight-v2')
 router.register(r'market-live', market_api.MarketLiveViewSet,'market-live')
 router.register(r'market-keep', market_api.MarketKeepViewSet,'market-keep')
 router.register(r'market-odds', market_api.MarketOddsViewSet,'market-odds')
+router.register(r'event-odds', market_api.EventOddsViewSet,'event-odds')
 router.register(r'odds', competition_api.OddsViewSet,'odds')
-router.register(r'place-bet', competition_api.PlaceBetViewSet,'place-bet')
+router.register(r'resulting', competition_api.EventResultingViewSet,'event-result') 
+
 router.register(r'user', role.UserViewSet,'user')
+router.register(r'user-pw', role.UserPasswordViewSet,'user-pw')
 router.register(r'role', role.GroupViewSet,'role')
 router.register(r'partner', partner.PartnerViewSet,'partner')
 router.register(r'partner-account', partner.PartnerAccountViewSet,'account')
 router.register(r'partner-account-setting', partner.PartnerAccountSettingViewSet,'partner-account-setting')
+router.register(r'partner-token', partner.PartnerTokenViewSet,'partner-token')
+router.register(r'member', partner.MemberAccountViewSet,'member')
+router.register(r'token', partner.GameTokenViewSet,'token')
+router.register(r'notifications', partner.NotificationsViewSet,'notifications')
+router.register(r'member-online', partner.MemberOnlineViewSet,'member-online')
 router.register(r'account-category', partner.AccountCategoryViewSet,'account-category')
-router.register(r'bets', partner.BetsViewSet,'bets')
-router.register(r'cancelled-bets', partner.CancelledBetsViewSet,'cancelled-bets')
+router.register(r'partner-account-balance', wallet.PartnerAccountBalanceViewSet,'partner-account-balance')
+router.register(r'negative-account-balance', wallet.NegativeAccountBalanceViewSet,'negative-account-balance')
+router.register(r'wrong-payout', wallet.WrongPayoutViewSet,'wrong-payout')
+router.register(r'bets', cass.BetsViewSet,'bets')
+router.register(r'cancelled-bets', cass.CancelledBetsViewSet,'cancelled-bets')
+
 router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
+router.register(r'wager-report-transaction', report.WagerEnquiryViewSet,'wager-report-transaction')
 router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
+router.register(r'market-odd-logs', cass.MarketOddsLogsViewSet,'market-odd-logs')
 router.register(r'transaction', transaction.TransactionViewSet,'transaction')
 router.register(r'balance', transaction.BalanceViewSet,'balance')
 router.register(r'transfer-search', transaction.TransferSearchViewSet,'transfer-search')
 router.register(r'transfer-status', transaction.TransferStatusViewSet,'transfer-status')
+router.register(r'cash-log', transaction.CashLogViewSet,'cash-log')
 
 router.register(r'game-client/features', gcapi.FeaturedEventViewSet,'gc-features')
 router.register(r'game-client/upcoming-event', gcapi.UpcomingEventViewSet,'gc-upcoming-event')
+router.register(r'game-client/upcoming-matches', gcapi.UpcomingMatchesViewSet,'gc-upcoming-matches')
 router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
+router.register(r'game-client/live-stream-checker', gcapi.LiveCheckerViewSet,'gc-live-stream-checker')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
 router.register(r'game-client/result', gcapi.ResultEventViewSet,'gc-result')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
 router.register(r'game-client/ads', gcapi.GameAdsViewSet,'gc-ads')
 router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-member-current')
 router.register(r'game-client/transaction', gcapi.GCTransactionViewSet,'gc-transaction')
-router.register(r'game-client/wallet', transaction.BalanceViewSet,'gc-wallet')
-router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
+router.register(r'game-client/wallet', transaction.GCBalanceViewSet,'gc-wallet')
+# router.register(r'game-client/bet-placement', partner.BetsViewSet,'bet-bet-placement')
+router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-placement')
+router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
+router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch')
+router.register(r'game-client/v2/game-launch', gcapi.GameLaunchV2ViewSet,'game-launch2')
+router.register(r'game-client/bet-amount', gcapi.BetAmountViewSet,'gc-bet-amount')
+router.register(r'game-client/notifications', gcapi.GCNotificationsViewSet,'gc-notifications')
+router.register(r'game-client/online-exit', gcapi.OnlineExitViewSet,'gc-online-exit')
+
+router.register(r'spi/transfer-status', spi.SPITransferStatusViewSet,'spi-transfer-status')
+router.register(r'spi/partner-account-freeze', spi.FreezePartnerAccountViewSet,'partner-account-freeze')
+router.register(r'spi/partner-account-logout', spi.LogoutPartnerAccountViewSet,'partner-account-logout')
+router.register(r'spi/bet-transaction', spi.SPIBetTransactionViewSet,'bet-transaction')
+
+router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    # url(r'^api/$', APIRoot.as_view()),
     url(r'^api/', include(router.urls)),
 
-    url(r'^$', game.dashboard, name='dashboard'),
+    # url(r'^$', game.dashboard, name='dashboard'),
     url(r'^gameclient/$', gameclient.games, name='game-view'),
     url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
     url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
     url(r'^gameclient/place-bet$', gameclient.place_bet, name='place-bet'),
 
-    # url(r'^$', game.dashboard, name='dashboard'),
-    # url(r'^game-profile/$', game.index, name='game-profile'),
-    # url(r'^game-profile/view/(?P<id>[0-9]+)/$', game.view, name='game-profile-view'),
-    # url(r'^game-profile/create/$', game.create, name='game-profile-create'),
-    # url(r'^participant/$', participant.index, name='participant'),
-    # url(r'^participant/view/(?P<id>[0-9]+)/$', participant.view, name='participant-view'),
-    # url(r'^participant/create/$', participant.create, name='participant-create'),
-    # url(r'^bettype/$', bet.index, name='bettype'),
-    # url(r'^bettype/view/(?P<id>[0-9]+)/$', bet.view, name='bettype-view'),
-    # url(r'^bettype/create/$', bet.create, name='bettype-create'),
-    # url(r'^market-type/$', market.index, name='market-type'),
-    # url(r'^market-type/create/$', market.create, name='market-type-create'),
-    # url(r'^market-type/view/(?P<id>[0-9]+)/$', market.view, name='market-type-view'),
-    # url(r'^competition/$', competition.index, name='competition'),
-    # url(r'^competition/view/(?P<id>[0-9]+)/$', competition.view, name='competition-view'),
-    # url(r'^competition/create/$', competition.create, name='competition-create'),
-    # url(r'^event/$', event.index, name='event'),
-    # url(r'^event/view/(?P<id>[0-9]+)/$', event.view, name='event-view'),
-    # url(r'^event/create/$', event.create, name='event-create'),
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)

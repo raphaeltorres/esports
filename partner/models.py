@@ -1,3 +1,4 @@
+import uuid
 from django.contrib.auth.models import User
 from hashid_field import HashidField, HashidAutoField
 from django.db import models
@@ -31,6 +32,17 @@ RESULT_OPTION = (
     ('loss','loss')
 )
 
+CHANNEL_OPTION = (
+    ('mobile','mobile'),
+    ('wap','wap'),
+    ('web','web')
+)
+
+LOG_TYPE = (
+    ('IN','IN'),
+    ('OUT','OUT')
+)
+
 class Currency(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     currency_name = models.CharField(max_length=255, unique=True, help_text="Name of the currency.")
@@ -51,6 +63,12 @@ class Partner(ChangesMixin, models.Model):
     currency = models.CharField(max_length=5, db_index=True, choices=CURRENCY_OPTIONS, help_text="Currency of the partner.")
     royalty_settings = models.CharField(max_length=20, db_index=True, choices=ROYALTY_SETTINGS, help_text="Royalty settings of the partner.")
     status = models.BooleanField(default=False)
+    exchange_rate = models.FloatField(default=1.0, null=True, blank=True, help_text="Partner Exchange Rate")
+    auth_token = models.UUIDField(default=uuid.uuid4, db_index=True, editable=True, help_text="Partners Auth Token")
+    callback = models.CharField(max_length=255, null=True, blank=True, help_text="Call back url of the partner.")
+    mobile_count = models.IntegerField(default=0, help_text="Mobile Count")
+    wap_count = models.IntegerField(default=0, help_text="Wap Count")
+    web_count = models.IntegerField(default=0, help_text="Web Count")
 
     class Meta:
     	db_table = "partner"
@@ -62,8 +80,9 @@ class AccountCategory(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     category_name = models.CharField(max_length=255, help_text="Category name")
     color_code = models.CharField(max_length=50, null=True, blank=True, help_text="Category color code.")
+    multiplier = models.FloatField(default=0.0, null=True, blank=True, help_text="Multiplier value")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
-
+    
     class Meta:
         db_table = "account_category"
 
@@ -72,15 +91,18 @@ class AccountCategory(ChangesMixin, models.Model):
 
 class PartnerAccount(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    partner_account = models.ForeignKey(Partner, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
+    partner_account = models.ForeignKey(Partner, db_index=True, on_delete=models.CASCADE, related_name="partner_accounts", help_text="")
     member_code = models.CharField(max_length=255, help_text="Partners user member code.")
-    category = models.ForeignKey(AccountCategory, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
+    category = models.ForeignKey(AccountCategory, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="partner_category", help_text="")
     remarks = models.CharField(max_length=255, null=True, blank=True, help_text="Partners user member code.")
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
+    token = models.CharField(max_length=255, null=True, blank=True)
+    freeze = models.BooleanField(default=False)
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
         db_table = "partner_account"
+        unique_together = ["partner_account", "member_code"]
 
     def __str__(self):
         return '{} {}'.format(self.partner_account.partner_code, self.member_code)
@@ -90,9 +112,46 @@ class PartnerAccount(ChangesMixin, models.Model):
         wallet_balance = self.balance_partner_account
         return sum(wallet_balance.values_list('balance',flat=True))
 
+@receiver(models.signals.post_save, sender=PartnerAccount)
+def partner_account_category(sender, instance, created, *args, **kwargs):
+    if created:
+        if not instance.category:
+            instance.category = AccountCategory.objects.get(pk=1)
+            instance.save()
+
+class PartnerMemberLog(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    token = models.CharField(max_length=255, help_text="Partners token.")
+    member_code = models.CharField(max_length=255, help_text="Partners user member code.")
+    partner_id = models.IntegerField(help_text="Partner id")
+    channel = models.CharField(default="web", max_length=20, db_index=True, choices=CHANNEL_OPTION, help_text="Channel")
+    log_type = models.CharField(max_length=20, db_index=True, choices=LOG_TYPE, help_text="Log type.")
+    log_datetime = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_member_log"
+
+class PartnerToken(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    partner_account = models.ForeignKey(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="partner_account_token", help_text="Partner Account Token")
+    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_token"
+
+    def __str__(self):
+        return '{}'.format(self.token)
+
+@receiver(models.signals.post_save, sender=PartnerToken)
+def partner_account_token(sender, instance, created, *args, **kwargs):
+    if created:
+        instance.partner_account.token = instance.token
+        instance.partner_account.save()
+
 class PartnerAccountSetting(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
-    partner_account = models.OneToOneField(PartnerAccount, on_delete=models.CASCADE, related_name="partner_account_setting", help_text="Partner Account Settings")
+    partner_account = models.OneToOneField(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="partner_account_setting", help_text="Partner Account Settings")
     currency = models.ForeignKey(Currency, db_index=True, to_field="currency_code", related_name='account_setting_currency', on_delete=models.CASCADE, help_text="Account settings currency")
     max_stake = models.FloatField()
     max_bet_event = models.FloatField()
@@ -180,7 +239,7 @@ class BetSettlement(ChangesMixin, models.Model):
 
 class TokenExpiry(ChangesMixin, models.Model):
      id = models.AutoField(primary_key=True)
-     token_key = models.ForeignKey('authtoken.Token', to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
+     token_key = models.ForeignKey('authtoken.Token', db_index=True, to_field="key", related_name="token_expiry", help_text="Token", on_delete=models.CASCADE)
      expiry_date = models.DateTimeField(help_text="Date time the token will expire")
      date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
@@ -190,3 +249,15 @@ class TokenExpiry(ChangesMixin, models.Model):
      
      def __str__(self):
         return '{}-{}'.format(self.token_key, self.expiry_date)
+        
+class Notifications(ChangesMixin, models.Model):
+     id = models.AutoField(primary_key=True)
+     content = models.TextField()
+     notification_datetime = models.DateTimeField(auto_now=False, auto_now_add=False, null=True, blank=True, help_text="Date closed of the event")
+    
+     class Meta:
+        db_table = "notifications"
+        get_latest_by = 'id'
+     
+     def __str__(self):
+        return '{}-{}'.format(self.id, self.content)

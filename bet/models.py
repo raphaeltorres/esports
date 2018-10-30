@@ -1,6 +1,7 @@
 from django.db import models
 from django_model_changes import ChangesMixin
 from game.models import GameType
+from django.dispatch import receiver
 
 CATEGORY_OPTIONS = (
     ('WS', 'With Spread'),
@@ -28,6 +29,8 @@ class BetType(ChangesMixin, models.Model):
 	allow_handicap = models.BooleanField(default=True, help_text="Allow handicap on the bet.")
 	allow_swap = models.BooleanField(default=False, help_text="Allow swap.")
 	auto_pause = models.BooleanField(default=False, help_text="Active / Inactive status.")
+	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
+	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
 	date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
 	
@@ -113,8 +116,8 @@ class BetOutcomeDetail(ChangesMixin, models.Model):
 
 class BetOutcome(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	bet_type = models.ForeignKey(BetType, related_name="bet_outcome", on_delete=models.DO_NOTHING, help_text="")
-	bet_outcome_details = models.ForeignKey(BetOutcomeDetail, on_delete=models.DO_NOTHING, related_name="selected_outcome_details", help_text="")
+	bet_type = models.ForeignKey(BetType, db_index=True, related_name="bet_outcome", on_delete=models.DO_NOTHING, help_text="")
+	bet_outcome_details = models.ForeignKey(BetOutcomeDetail, db_index=True, on_delete=models.DO_NOTHING, related_name="selected_outcome_details", help_text="")
 	selected = models.BooleanField(default=False)
 	
 	class Meta:
@@ -125,8 +128,8 @@ class BetOutcome(ChangesMixin, models.Model):
 
 class BetSelectionType(ChangesMixin, models.Model):
 	id = models.AutoField(primary_key=True)
-	bet_type = models.ForeignKey(BetType, related_name="bet_selection_type", on_delete=models.DO_NOTHING, help_text="")
-	bet_selection_type_details = models.ForeignKey(BetSelectionTypeDetail, on_delete=models.DO_NOTHING, related_name="selection_type_details", help_text="")
+	bet_type = models.ForeignKey(BetType, db_index=True, related_name="bet_selection_type", on_delete=models.DO_NOTHING, help_text="")
+	bet_selection_type_details = models.ForeignKey(BetSelectionTypeDetail, db_index=True, on_delete=models.DO_NOTHING, related_name="selection_type_details", help_text="")
 	handicap = models.CharField(max_length=3, db_index=True, null=True, blank=True, choices=HANDICAP_OPTIONS, help_text="Handicap")
 	selected = models.BooleanField(default=False)
 

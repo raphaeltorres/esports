@@ -18,6 +18,9 @@ from partner.models import TokenExpiry
 from .serializer import *
 from .models import *
 from datetime import datetime
+from django.db import connection
+from cass.models import *
+import json
 
 class AuthUserViewSet(viewsets.ViewSet):
     """
@@ -39,7 +42,7 @@ class AuthUserViewSet(viewsets.ViewSet):
 
             user = authenticate(username=username, password=password)
             if user is not None:
-                expiry_date = datetime.now() + timedelta(minutes=30)
+                expiry_date = datetime.datetime.now() + datetime.timedelta(hours=24)
                 
                 try: 
                     token = user.auth_token
@@ -48,7 +51,7 @@ class AuthUserViewSet(viewsets.ViewSet):
                     token = Token.objects.create(user=user)
                     TokenExpiry.objects.create(token_key=token, expiry_date=expiry_date)
 
-                serializer = UserSerializer(user)
+                serializer = AuthUserSerializer(user)
                 return Response(serializer.data,status=status.HTTP_200_OK)
             else:
                 response['error'] = 'Invalid credentials'
@@ -56,7 +59,7 @@ class AuthUserViewSet(viewsets.ViewSet):
         response['error'] = serializer.errors 
         return Response(response,status=status.HTTP_400_BAD_REQUEST)
 
-class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, create and update user.
     """
@@ -66,20 +69,26 @@ class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     serializer_class = UserSerializer
     queryset = User.objects.all()
 
-class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+class UserPasswordViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all user, create and update user.
+    """
+    model = User
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    logging_methods = ['GET','POST', 'PUT']
+    serializer_class = UserPasswordSerializer
+    queryset = User.objects.all()
+
+class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
 	model = Group
 	permission_classes = [IsAuthenticated, IsAdminUser,]
 	serializer_class = GroupSerializer
 	queryset = Group.objects.all()
 
-
-class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-
-    model = AuditLogs
+class AuditLogsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
-    serializer_class = AuditLogsSerializer
-    queryset = AuditLogs.objects.all().order_by('id')
+    queryset = CassAuditLogs.objects.all()
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -95,17 +104,18 @@ class AuditLogsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
             raise ParseError('Invalid date range.')
 
     def list(self, request):
-        start_date = request.query_params.get('date_from', False)
-        end_date = request.query_params.get('date_to', False)
+        start_date = request.query_params.get('date_from')
+        end_date = request.query_params.get('date_to')
 
-        queryset = AuditLogs.objects.all().order_by('id')
+        audit_log = []
+        queryset = CassAuditLogs.objects.all()
 
-        if start_date and end_date:
+        if  start_date and end_date:
             self.datevalidation(start_date, end_date)
-
-            start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
-            queryset = queryset.filter(date_created__range=[start_date, end_date])
-
-        serializer = AuditLogsSerializer(queryset, many=True)
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+        
+        data = [dict(row) for row in queryset]
+        serializer = AuditLogsSerializer(data)
         return Response(serializer.data, status=status.HTTP_200_OK)

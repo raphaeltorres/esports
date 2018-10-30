@@ -30,7 +30,7 @@ class AuditLogs(models.Model):
 
 class AuditChanges(models.Model):
 	id = models.AutoField(primary_key=True)
-	log = models.ForeignKey(AuditLogs,on_delete=models.CASCADE, related_name='audit_changes', help_text='Audit Logs')
+	log = models.ForeignKey(AuditLogs, db_index=True, on_delete=models.CASCADE, related_name='audit_changes', help_text='Audit Logs')
 	field_name = models.CharField(blank=True, help_text='Field name', max_length=50, null=True)
 	old_value = models.TextField(blank=True, null=True, help_text='Old value')
 	new_value = models.TextField(blank=True, null=True, help_text='New value')
