@@ -422,7 +422,7 @@ class Odds(ChangesMixin, models.Model):
 		session = cluster.connect('esports')
 
 		for rw in self.odds:
-			query = """SELECT count(bet_amount) as number_bets, max(bet_amount) as total_bets_number FROM bets 
+			query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets 
 					   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled' 
 					   ALLOW FILTERING""".format(self.id, rw)
 			statement = SimpleStatement(query, fetch_size=10)
