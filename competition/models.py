@@ -417,66 +417,47 @@ class Odds(ChangesMixin, models.Model):
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
 		
-		cass_host = settings.DATABASES['cassandra']['HOST']
-		cluster = Cluster([cass_host])
-		session = cluster.connect('esports')
-
-		for rw in self.odds:
-			query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets 
-					   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled' 
-					   ALLOW FILTERING""".format(self.id, rw)
-			statement = SimpleStatement(query, fetch_size=10)
-
-			total_bets_number = {
-				'total_bets' : 0,
-				'number_bets' : 0
-			}
-
-			for row in session.execute(statement):
-				if row.total_bets_number:
-					total_bets_number.update({
-						'total_bets' : row.total_bets_number,
-						'number_bets' : row.number_bets
-					})
-
-			fe_data.update({
-				rw : self.odds[rw],
-				'number_bets_{}'.format(rw): total_bets_number['number_bets'],
-				'total_bets_{}'.format(rw): self.millify(total_bets_number['total_bets'])
-			})
-
-
-		# bets_total_number = []
-
-		# for row in session.execute(statement):
-		# 	bets_total_number.append({
-		# 		'bet_selection_type' : row.bet_selection_type,
-		# 		'total_bets' : row.total_bets,
-		# 		'numbers_bets' : row.numbers_bets
-		# 	})
-
-			# total_bets = 0
-			# number_bets = 0
-
-			# total_bets_number = next((item for item in bets_total_number if item["bet_selection_type"] == rw), False)
-			
-			# if total_bets_number:
-			# 	number_bets = total_bets_number['numbers_bets']
-			# 	total_bets = total_bets_number['total_bets']
+		# cass_host = settings.DATABASES['cassandra']['HOST']
+		# cluster = Cluster([cass_host])
+		# session = cluster.connect('esports')
 
 		# for rw in self.odds:
-		# 	if rw in h:
-		# 		total_bets = self.total_bets_home
-		# 	if rw in a:
-		# 		total_bets = self.total_bets_away
-		# 	if rw in d: 
-		# 		total_bets = self.total_bets_draw
+		# 	query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets 
+		# 			   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled' 
+		# 			   ALLOW FILTERING""".format(self.id, rw)
+		# 	statement = SimpleStatement(query, fetch_size=10)
+
+		# 	total_bets_number = {
+		# 		'total_bets' : 0,
+		# 		'number_bets' : 0
+		# 	}
+
+		# 	for row in session.execute(statement):
+		# 		if row.total_bets_number:
+		# 			total_bets_number.update({
+		# 				'total_bets' : row.total_bets_number,
+		# 				'number_bets' : row.number_bets
+		# 			})
 
 		# 	fe_data.update({
 		# 		rw : self.odds[rw],
-		# 		'number_bets_{}'.format(rw): len(total_bets),
-		# 		'total_bets_{}'.format(rw): self.millify(sum(total_bets))
+		# 		'number_bets_{}'.format(rw): total_bets_number['number_bets'],
+		# 		'total_bets_{}'.format(rw): self.millify(total_bets_number['total_bets'])
 		# 	})
+
+		for rw in self.odds:
+			if rw in h:
+				total_bets = self.total_bets_home
+			if rw in a:
+				total_bets = self.total_bets_away
+			if rw in d: 
+				total_bets = self.total_bets_draw
+
+			fe_data.update({
+				rw : self.odds[rw],
+				'number_bets_{}'.format(rw): len(total_bets),
+				'total_bets_{}'.format(rw): self.millify(sum(total_bets))
+			})
 
 		frontend = {
 			'room' : 'odds', 
