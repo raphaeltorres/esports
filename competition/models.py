@@ -391,7 +391,7 @@ class Odds(ChangesMixin, models.Model):
 
 	@property
 	def odds_socket(self):
-		url = 'https://socket.r4espt.com:7001/pushEvent'
+		url = settings.SOCKET_URL
 		gameclient = {
 			'room' : 'gameclient', 
 			'event': 'gameclient-socket'

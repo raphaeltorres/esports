@@ -28,7 +28,7 @@ class EventResultTask(Task):
 	def socket_notification(self, ids):
 		odds =  self._model('Odds').objects.filter(id__in=ids)
 
-		url = 'https://socket.r4espt.com:7001/pushEvent'
+		url = settings.SOCKET_URL
 		game_client =  {'room' : 'gameclient', 'event': 'gameclient-socket', 'data' : [] }
 		trading = {'room' : 'odds', 'event': 'update','data' : [] }
 

@@ -24,6 +24,7 @@ SECRETS = json.load(jf)
 API_URL = SECRETS['api_url']
 API_TOKEN = SECRETS['api_token']
 BASE_URL = 'https://api.r4espt.com'
+SOCKET_URL = 'https://socket2.r4espt.com:7001/pushEvent'
 
 DEFAULT_USER_PASSWORD = SECRETS['default_user_password']
 
