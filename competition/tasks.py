@@ -82,7 +82,7 @@ class EventResultTask(Task):
 		events = self._model('Event').objects.filter(status=True,in_play_trigger=False).exclude(resultprocessing_event__settlement_status='Processed')
 		now = timezone.now().strftime("%Y%m%d%H%M%S")
 
-		for row in events.filter(in_play=False):
+		for row in events:
 			event_date = row.event_date.strftime("%Y%m%d%H%M%S")
 			if (event_date < now):
 				resulting = []
@@ -91,30 +91,30 @@ class EventResultTask(Task):
 				event_odds = row.odds_event.exclude(status='resulting')
 
 				match_market = [rw.id for rw in event_odds.filter(market_option='match')]
-
 				for odds in event_odds.exclude(market_option='match'):
 					if (sum(odds.total_bets_home) > 0 or sum(odds.total_bets_away) > 0 or sum(odds.total_bets_draw) > 0) or odds.bet_type.id == 1:
 						resulting.append(odds.id)
 					else:
 						closed.append(odds.id)
+				
 				event_odds.filter(id__in=[*resulting, *match_market]).update(status='resulting',in_play_trigger=True)
 				event_odds.filter(id__in=closed).update(status='closed',in_play_trigger=True)
 				row.in_play_trigger=True
 				row.save()
 				self.socket_notification([*resulting, *match_market, *closed])
 
-		for in_play_true in events.filter(in_play=True):
-			event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
-			if (event_date < now):
+		# for in_play_true in events.filter(in_play=True):
+		# 	event_date = in_play_true.event_date.strftime("%Y%m%d%H%M%S")
+		# 	if (event_date < now):
 				
-				pause = [odds.id for odds in in_play_true.odds_event.filter(status='open')]
-				# match_market = [rw.id for rw in  in_play_true.odds_event.filter(market_option='match')]
+		# 		pause = [odds.id for odds in in_play_true.odds_event.filter(status='open')]
+		# 		# match_market = [rw.id for rw in  in_play_true.odds_event.filter(market_option='match')]
 
-				in_play_true.odds_event.filter(id__in=pause).update(status='pause', in_play_trigger=True)
-				# in_play_true.odds_event.filter(id__in=match_market).update(status='resulting', in_play_trigger=True)
-				in_play_true.in_play_trigger=True
-				in_play_true.save()
-				self.socket_notification(pause)
+		# 		in_play_true.odds_event.filter(id__in=pause).update(status='pause', in_play_trigger=True)
+		# 		# in_play_true.odds_event.filter(id__in=match_market).update(status='resulting', in_play_trigger=True)
+		# 		in_play_true.in_play_trigger=True
+		# 		in_play_true.save()
+		# 		self.socket_notification(pause)
 
 class EventTask(Task):
 	def run(self, *args, **kwargs):
