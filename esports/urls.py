@@ -87,6 +87,7 @@ router.register(r'bets', cass.BetsViewSet,'bets')
 router.register(r'cancelled-bets', cass.CancelledBetsViewSet,'cancelled-bets')
 
 router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
+router.register(r'market-settlement', partner.MarketSettlementViewSet,'market-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
 router.register(r'wager-report-transaction', report.WagerEnquiryViewSet,'wager-report-transaction')

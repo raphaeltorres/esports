@@ -1,4 +1,5 @@
-import requests
+import requests, re
+from math import floor
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models.functions import Lower
 from rest_framework import serializers
@@ -8,9 +9,9 @@ from bet.models import BetSelectionTypeDetail
 from role.models import *
 from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
-from datetime import datetime,tzinfo,timedelta
-from math import floor
 from cass.models import BetPlacement, BetsTotalNumber
+from datetime import datetime,tzinfo,timedelta
+
 import logging, datetime
 from django.conf import settings
 from django.utils import timezone
@@ -92,6 +93,67 @@ class AccountCategorySerializer(serializers.ModelSerializer):
 		instance.save()
 		return instance
 
+class MarketSettlementSerializer(serializers.ModelSerializer):
+	status = serializers.CharField(required=True)
+
+	class Meta:
+		model = Odds
+		fields = ('id','status')
+
+	def validate(self, data):
+		result_process = self.instance.event.resultprocessing_event.all().first()
+
+		if not result_process:
+			raise serializers.ValidationError({'event' : 'Event is not yet processed.'})
+
+		return data
+
+	def update(self, instance, validated_data):
+		status = validated_data.get('status', False)
+		odds_id = [instance.id]
+
+		if status:
+			result_process = instance.event.resultprocessing_event.all().first()
+			market_option = instance.market_option
+			bet_type = instance.bet_type.short_name
+
+			if market_option == 'map' and bet_type.lower() == 'win':
+				map_market_name = instance.game_market_name
+				map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
+				map_markets = instance.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
+				map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
+				
+				for markets in map_markets:
+					market_settled_bets = BetPlacement.objects.filter(odds_id=markets.id, status="settled").allow_filtering()
+					odds_id.append(markets.id)
+					for msb in market_settled_bets:
+						msb.status = 'confirmed'
+						msb.result = None
+						msb.settlement_date_created = None
+						msb.save()
+
+			settled_bets = BetPlacement.objects.filter(odds_id=instance.id, status="settled").allow_filtering()
+			for row in settled_bets:
+					row.status = 'confirmed'
+					row.result = None
+					row.settlement_date_created = None
+					row.save()
+			
+			with transaction.atomic():
+				if result_process:
+					result_process.settlement_status = 'Opened'
+					result_process.save()
+				
+				trans = Transaction.objects.filter(odd__in=odds_id, transaction_type__in=['win','draw'])
+				trans.delete()
+
+		return instance
+
+	def to_representation(self, obj):
+		return {
+			'id' : obj.id,
+			'message' : 'Market has been unsettled.'
+		}
 
 class BetSettlementSerializer(serializers.ModelSerializer):
 
@@ -106,14 +168,16 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			bulk_balance = []
 			balance = []
 
-			result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
+			# result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
 
-			if True in result_empty:
-				raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
+			# if True in result_empty:
+			# 	raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
 
 			now = datetime.datetime.now()
 
-			for row in instance.result:
+			result_data = [rw for rw in instance.result if rw.get('value') != '']
+
+			for row in result_data:
 				result = row.get('value')
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))

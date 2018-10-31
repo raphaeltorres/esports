@@ -432,12 +432,12 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		return data
 
-	def validate_status(self, data):
-		if data == 'open':
-			result_process = self.instance.event.resultprocessing_event.all().first()
-			if result_process and result_process.settlement_status == 'Processed':
-				raise serializers.ValidationError("Cannot reopen market event has been processed.")
-		return data
+	# def validate_status(self, data):
+	# 	if data == 'open':
+	# 		result_process = self.instance.event.resultprocessing_event.all().first()
+	# 		if result_process and result_process.settlement_status == 'Processed':
+	# 			raise serializers.ValidationError("Cannot reopen market event has been processed.")
+	# 	return data
 
 	def validate(self, data):
 		request = self.context['request']
@@ -981,16 +981,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 		return instance
 
 	def create(self, data):
-
-		forlog = """
-		==================================================
-		{}
-		==================================================
-		""".format(data)
-		datenow = datetime.datetime.now().strftime("%Y-%m-%d")
-		logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-		logging.info(forlog)
-
+		
 		event = data.get('event')
 
 		try:

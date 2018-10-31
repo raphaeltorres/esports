@@ -230,7 +230,13 @@ class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         serializer = WagerEnquirySerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    
+
+class MarketSettlementViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    model = Odds
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = MarketSettlementSerializer
+    queryset = Odds.objects.filter(status='resulting')
+  
 class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = ResultProcessing
