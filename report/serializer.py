@@ -98,6 +98,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'handicap_value': row['handicap'],
 				'event_id' : row['event_id'],
 				'event_start_date' : str(event_search['event_date'].isoformat() + 'Z'),
+				'cancel_datetime' : row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
 				'odds' :  round(row['odds'],2),
 				'euro_odds' : round(row['other_odds'],2)})
 

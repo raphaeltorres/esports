@@ -1301,7 +1301,6 @@ class OnlineExitViewSet(viewsets.GenericViewSet):
     def list(self, request):
         return Response([], status=status.HTTP_200_OK)
     
-    @transaction.atomic
     def create(self, request):
         response = {}
 
