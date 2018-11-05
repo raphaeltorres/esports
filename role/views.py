@@ -69,7 +69,7 @@ class UserViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Lis
     serializer_class = UserSerializer
     queryset = User.objects.all()
 
-class UserPasswordViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class UserPasswordViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     """
     List all user, create and update user.
     """
@@ -78,6 +78,18 @@ class UserPasswordViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
     logging_methods = ['GET','POST', 'PUT']
     serializer_class = UserPasswordSerializer
     queryset = User.objects.all()
+
+    def create(self, request, *args, **kwargs):
+        response = {}
+        user = User.objects.get(pk=request.user.id)
+        serializer =  UserPasswordSerializer(user, data=request.data, context={'request': request})
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data,status=status.HTTP_200_OK)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class GroupViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 

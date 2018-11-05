@@ -143,7 +143,9 @@ class UserPasswordSerializer(serializers.ModelSerializer):
         fields = ('id','password')
     
     def to_representation(self,obj):
-        return {}
+        return {
+            'message' : 'Password has been changed.'
+        }
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password',False)
