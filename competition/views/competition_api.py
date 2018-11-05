@@ -541,7 +541,25 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         
                         result_json.append(x)
 
+                print(result_json)
 
+                match_market = []
+                map_market = []
+                round_market = []
+
+                for res in result_json:
+                    market_option = res['market_option']
+                    if market_option == 'match':
+                        match_market.append(res)
+                    elif market_option == 'map':
+                        map_market.append(res)
+                    elif market_option == 'round':
+                        round_market.append(res)
+
+                matches = sorted(match_market, key=lambda k: k['game_market_name'])
+                maps = sorted(map_market, key=lambda k: k['game_market_name']) 
+                rounds = sorted(round_market, key=lambda k: k['game_market_name']) 
+                       
                 data = {
                          "event_id": raw['event_id'],
                          "result_process_id" : raw['result_process_id'],
@@ -551,7 +569,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                          "competition_name": raw['competition_name'],
                          "result_status": result_status,
                          "settlement_status": settlement_status,
-                         "result": result_json
+                         "result": [*matches, *maps, *rounds]
                     }
 
                 result_process.append(data)

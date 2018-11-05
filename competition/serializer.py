@@ -1054,6 +1054,7 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 
 				row.update({
 					'game_market_name' : odds.game_market_name if odds.game_market_name is not None else odds.market_type_name,
+					'market_option' : odds.market_option,
 					'selection' : [od.bet_selection_type_details.name.lower() for od in odds.bet_type.bet_selection_type.filter(selected=True)],
 					'selection_won' : odds.bet_selection_won if odds.bet_selection_won else None,
 					'bet_short_name' : odds.bet_type.short_name.upper(),
@@ -1093,7 +1094,24 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			result_json = result_json
 			result_status = "Not Resulted"
 			settlement_status = "Opened"
-		
+
+		match_market = []
+		map_market = []
+		round_market = []
+
+		for res in result_json:
+			market_option = res['market_option']
+			if market_option == 'match':
+				match_market.append(res)
+			elif market_option == 'map':
+				map_market.append(res)
+			elif market_option == 'round':
+				round_market.append(res)
+
+		matches = sorted(match_market, key=lambda k: k['game_market_name'])
+		maps = sorted(map_market, key=lambda k: k['game_market_name'])
+		rounds = sorted(round_market, key=lambda k: k['game_market_name']) 
+
 		return {
 			"event_id": obj.id,
 			"result_process_id" : result_process_id,
@@ -1104,5 +1122,5 @@ class ListResultProcessingSerializer(serializers.ModelSerializer):
 			"result_status": result_status,
 			"settlement_status": settlement_status,
 			"num_maps" : game_profile.num_maps,
-			"result": result_json,
+			"result": [*matches, *maps, *rounds],
 		}
