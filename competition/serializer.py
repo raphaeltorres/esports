@@ -652,8 +652,11 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.save()
 		
 		if 0 in instance.odds.values() or sum(1 for row in instance.odds.values() if row < 0) == 2:
-			instance.status = 'closed'
-			instance.save()
+			status = validated_data.get('status', False)
+			
+			if status != 'resulting':
+				instance.status = 'closed'
+				instance.save()
 
 		if json.loads(old_odds) != instance.odds:
 			json_data = json.loads(old_odds)
@@ -976,6 +979,19 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
 		instance.result_status = 'Resulted'
 		instance.settlement_status = 'Opened'
+		
+		request = self.context['request']
+		data['event'] = instance.event.id
+		audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'Result', 'Processing', 'Result Processing', data, request.user.username)
+
+		if instance.changes():
+			changes = instance.changes()
+			for row in changes:
+				field_name = row
+				old_value = changes[row][0]
+				new_value = changes[row][1]
+				CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+
 		instance.save()
 
 		return instance
