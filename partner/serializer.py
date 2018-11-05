@@ -4,12 +4,13 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models.functions import Lower
 from rest_framework import serializers
 from .models import *
-from competition.models import Odds
-from bet.models import BetSelectionTypeDetail
 from role.models import *
+from competition.models import Odds
+
+from bet.models import BetSelectionTypeDetail
 from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
-from cass.models import BetPlacement, BetsTotalNumber
+from cass.models import BetPlacement, BetsTotalNumber, CassAuditLogs, CassAuditChanges
 from datetime import datetime,tzinfo,timedelta
 
 import logging, datetime
@@ -287,8 +288,9 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				Balance.objects.bulk_create(bulk_balance)
 
 			instance.settlement_status = validated_data.get('settlement_status', 'Processed')
-			
-			audit = AuditLogs.esport_audit_logs(instance.event.name, 'Update', 'BetSettlement', 'BetSettlement', validated_data)
+
+			request = self.context['request']
+			audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'Settle', 'Bets', 'Bets', validated_data, request.user.username)
 
 			if instance.changes():
 				changes = instance.changes()
@@ -296,7 +298,18 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					field_name = row
 					old_value = changes[row][0]
 					new_value = changes[row][1]
-					AuditChanges.data_changes(audit, field_name, old_value, new_value)
+					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+
+
+			# audit = AuditLogs.esport_audit_logs(instance.event.name, 'Update', 'BetSettlement', 'BetSettlement', validated_data)
+
+			# if instance.changes():
+			# 	changes = instance.changes()
+			# 	for row in changes:
+			# 		field_name = row
+			# 		old_value = changes[row][0]
+			# 		new_value = changes[row][1]
+			# 		AuditChanges.data_changes(audit, field_name, old_value, new_value)
 
 			instance.save()
 
@@ -323,6 +336,18 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			trans.delete()
 
 			instance.settlement_status = 'Opened'
+			
+			request = self.context['request']
+			audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'UnSettle', 'Bets', 'Bets', validated_data, request.user.username)
+
+			if instance.changes():
+				changes = instance.changes()
+				for row in changes:
+					field_name = row
+					old_value = changes[row][0]
+					new_value = changes[row][1]
+					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+
 			instance.save()
 			
 		return instance
