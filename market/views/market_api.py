@@ -117,6 +117,12 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         game_type_id = request.query_params.get('game_type_id', False)
         start_date = request.query_params.get('event_date_from', False)
         end_date = request.query_params.get('event_date_to', False)
+        sorting = request.query_params.get('sort', False)
+        sort = 'cp.name, ev.event_date'
+
+        if sorting:    
+            if sorting.lower() == 'timing':
+                sort = 'ev.event_date'
 
         queryset = self.queryset
         if start_date and end_date:
@@ -160,7 +166,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})
-                     ORDER BY cp.name, ev.event_date ASC""" .format(ids)
+                     ORDER BY {} ASC""" .format(ids, sort)
       
             event.execute(sql)
             event_desc = event.description
