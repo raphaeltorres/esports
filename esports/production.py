@@ -40,6 +40,8 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['api.r4espt.com','espine.r4espt.com','stress.r4espt.com', 'stress2.r4espt.com', '13.251.112.122']
 
+CORS_ORIGIN_ALLOW_ALL = True
+
 CORS_ORIGIN_WHITELIST = (
     'https://gc.r4espt.com',
     'http://localhost:4200'
