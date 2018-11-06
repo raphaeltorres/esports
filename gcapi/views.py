@@ -245,7 +245,8 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, ]
+    # permission_classes = [IsAuthenticated, ]
+    authentication_classes = (EsportsAuthentication,)
     serializer_class = UpcomingEventSerializer
     queryset = Event.objects.filter(
         status=True,
@@ -254,10 +255,28 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
         odds_event__market_option="match").order_by('event_date').distinct()
 
     def list(self, request):
+        channel = request.query_params.get('channel', 'web')
+        timing = request.query_params.get('timing')
         timezone_now = timezone.now()
         queryset = self.queryset
 
-        timing = request.query_params.get('timing')
+        try:
+            valid_channels = ['web', 'mobile', 'wap']
+            partner = request.user
+            token = partner.token
+
+            member_log_data = {
+                    'token' : str(partner.token),
+                    'member_code' : partner.member_code,
+                    'partner_id' : partner.partner_account.id,
+                    'log_type' : 'IN',
+                    'channel' : channel if channel in valid_channels else 'web'
+            }
+
+            partner_member_log(member_log_data)
+        except:
+            pass
+           
         if timing == 'upcoming':
             queryset = queryset.filter(event_date__gte=timezone_now)
         elif timing == 'inplay':
@@ -796,7 +815,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
-    permission_classes = [IsAuthenticated, ]
+    authentication_classes = (EsportsAuthentication,)
+    # permission_classes = [IsAuthenticated, ]
     serializer_class = ResultEventSerializer
 
     def get_queryset(self):
@@ -814,6 +834,25 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         return queryset
 
     def retrieve(self, request, pk):
+        channel = request.query_params.get('channel', 'web')
+
+        try:
+            valid_channels = ['web', 'mobile', 'wap']
+            partner = request.user
+            token = partner.token
+
+            member_log_data = {
+                    'token' : str(partner.token),
+                    'member_code' : partner.member_code,
+                    'partner_id' : partner.partner_account.id,
+                    'log_type' : 'IN',
+                    'channel' : channel if channel in valid_channels else 'web'
+            }
+
+            partner_member_log(member_log_data)
+        except:
+            pass
+        
         start_date = timezone.now() - datetime.timedelta(days=3)
         end_date = timezone.now()
 
@@ -981,6 +1020,25 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         return Response(data, status=status.HTTP_200_OK)
 
     def list(self, request):
+        channel = request.query_params.get('channel', 'web')
+
+        try:
+            valid_channels = ['web', 'mobile', 'wap']
+            partner = request.user
+            token = partner.token
+
+            member_log_data = {
+                    'token' : str(partner.token),
+                    'member_code' : partner.member_code,
+                    'partner_id' : partner.partner_account.id,
+                    'log_type' : 'IN',
+                    'channel' : channel if channel in valid_channels else 'web'
+            }
+
+            partner_member_log(member_log_data)
+        except:
+            pass
+
         result_event = []
         ids = ','.join(map(str, self.get_queryset().values_list('id', flat=True)))
 
@@ -1213,18 +1271,18 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
 
-                    if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
-                        valid_channels = ['web', 'mobile', 'wap']
+                    # if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
+                    #     valid_channels = ['web', 'mobile', 'wap']
 
-                        member_log_data = {
-                            'token' : str(token),
-                            'member_code' : obj.member_code,
-                            'partner_id' : partner.id,
-                            'log_type' : 'IN',
-                            'channel' : channel if channel in valid_channels else 'web'
-                        }
+                    #     member_log_data = {
+                    #         'token' : str(token),
+                    #         'member_code' : obj.member_code,
+                    #         'partner_id' : partner.id,
+                    #         'log_type' : 'IN',
+                    #         'channel' : channel if channel in valid_channels else 'web'
+                    #     }
 
-                        partner_member_log(member_log_data)
+                    #     partner_member_log(member_log_data)
 
                     return Response({'token' : token}, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
@@ -1292,25 +1350,25 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
         return Response(res, status=status.HTTP_200_OK)
 
-class OnlineExitViewSet(viewsets.GenericViewSet):
-    model = PartnerMemberLog
-    authentication_classes = (PartnerAuthentication, )
-    queryset = PartnerMemberLog.objects.all()
-    serializer_class = PartnerMemberLogSerializer
+# class OnlineExitViewSet(viewsets.GenericViewSet):
+#     model = PartnerMemberLog
+#     authentication_classes = (PartnerAuthentication, )
+#     queryset = PartnerMemberLog.objects.all()
+#     serializer_class = PartnerMemberLogSerializer
 
-    def list(self, request):
-        return Response([], status=status.HTTP_200_OK)
+#     def list(self, request):
+#         return Response([], status=status.HTTP_200_OK)
     
-    def create(self, request):
-        response = {}
+#     def create(self, request):
+#         response = {}
 
-        request.data.update({
-            'token' : request.user.token,
-            'member_code' : request.user.member_code,
-            'partner_id' : request.user.partner_account.id,
-            'log_type' : 'OUT'
-        })
+#         request.data.update({
+#             'token' : request.user.token,
+#             'member_code' : request.user.member_code,
+#             'partner_id' : request.user.partner_account.id,
+#             'log_type' : 'OUT'
+#         })
 
-        partner_member_log(request.data)
+#         partner_member_log(request.data)
 
-        return Response(request.data, status=status.HTTP_201_CREATED)
+#         return Response(request.data, status=status.HTTP_201_CREATED)
