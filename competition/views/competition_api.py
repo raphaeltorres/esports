@@ -334,17 +334,17 @@ class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             
             event = Event.objects.get(pk=pk)
             event_odds = event.odds_event.all()
-            match_market = [match.id for match in event_odds.filter(market_option='match')]
+            winner_market = [match.id for match in event_odds.filter(bet_type=1)]
             
-            for row in event_odds.exclude(market_option='match'):
-                if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0) or row.bet_type.id == 1:
+            for row in event_odds.exclude(bet_type=1):
+                if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
                     resulting.append(row.id)
                 else:
                     closed.append(row.id)
 
-            event_odds.filter(id__in=[*resulting, *match_market]).update(status='resulting')
+            event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
             event_odds.filter(id__in=closed).update(status='closed')
-            socket_notification([*resulting, *match_market, *closed])
+            socket_notification([*resulting, *winner_market, *closed])
 
             serializer = EventSerializer(event)
             return Response(serializer.data, status=status.HTTP_200_OK)

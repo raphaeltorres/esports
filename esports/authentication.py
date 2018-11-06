@@ -30,6 +30,12 @@ class EsportsAuthentication(authentication.BaseAuthentication):
                 token_expiry.expiry_date = expiry_date
                 token_expiry.save()
         except ObjectDoesNotExist:
+            try:
+                partner = PartnerAccount.objects.get(token=token_clean.replace("Token",""))
+                return (partner, None)
+            except ObjectDoesNotExist:
+                error = {'token' : ['Token is invalid.']}
+                raise NotAuthenticated({'detail' :  error })
             error = {'token' : ['Invalid session token.']}
             raise ParseError({'detail' :  error })
 

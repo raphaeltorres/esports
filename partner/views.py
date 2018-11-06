@@ -21,6 +21,7 @@ from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
 from rest_framework.permissions import AllowAny
+from django.db import connection
 import re
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -285,3 +286,51 @@ class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MemberOnlineSerializer
     queryset = Partner.objects.filter(status=True)
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        ids = ','.join(map(str, queryset.values_list('id', flat=True)))
+
+        if ids:
+            cursor = connection.cursor()
+            sql = """SELECT name, partner_id, channel, count(channel) as channel_count 
+                     FROM partner_member_log pml, partner p WHERE pml.partner_id = p.id
+                     AND log_datetime >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)
+                     GROUP BY partner_id, channel""".format(ids)
+
+            cursor.execute(sql)
+            desc = cursor.description
+            channel_count = []
+            from collections import ChainMap
+            for row in cursor.fetchall():
+                raw = dict(zip([col[0] for col in desc], row))
+                channel_count.append({
+                    'partner_name' : raw.get('name'),
+                    'partner_id' : raw.get('partner_id'),
+                    'channel': raw.get('channel'),
+                    'channel_count' : raw.get('channel_count')               
+                })
+
+            partners = []
+
+            for rw in queryset:
+
+                channels = ['web', 'wap' , 'mobile']
+                partner_channels_count = [cc for cc in channel_count if cc.get('partner_id') == rw.id]
+                partner_channels = []
+
+                for ch in channels:
+                    count = ChainMap(*[cc for cc in partner_channels_count if cc.get('channel') == ch])
+                    if len(count) > 0:
+                        partner_channels.append({ch : count['channel_count']})
+                    else:
+                        partner_channels.append({ch : 0})
+
+                partners.append({
+                    'partner_id' : rw.id,
+                    'partner_name' : rw.name,
+                    'partner_channels' : partner_channels
+
+                })
+
+        return Response(partners,status=status.HTTP_200_OK)

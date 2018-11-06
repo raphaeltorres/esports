@@ -19,22 +19,6 @@ def partner_member_log(log_data):
 
         cursor.execute("""INSERT INTO partner_member_log (token,member_code,partner_id,channel,log_type,log_datetime) 
                             VALUES (%s,%s,%s,%s,%s,%s)""", (log_data['token'], log_data['member_code'], log_data['partner_id'], log_data['channel'], log_type, timezone.now()))
-        
-        if log_type.lower() == 'in':
-            cursor.execute("UPDATE partner SET {0} = {0} + 1 WHERE id = {1}".format(channel_count, log_data['partner_id']))
-        elif log_type.lower() == 'out':
-            queryset = "SELECT * FROM partner where id = {}".format(log_data['partner_id']) 
-            partner.execute(queryset)
-            desc = partner.description
-
-            counter = 0
-
-            for row in partner.fetchall():
-                raw = dict(zip([col[0] for col in desc], row))
-                counter = raw.get('{}_count'.format(log_data['channel']))
-
-            if counter != 0:
-                cursor.execute("UPDATE partner SET {0} = {0} - 1 WHERE id = {1}".format(channel_count, log_data['partner_id']))
 
         cursor.close()
         partner.close()
