@@ -40,6 +40,10 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['13.250.127.50', 'r4pid-test-api.r4espt.com', 'r4pid-test-espine.r4espt.com']
 
+CORS_ORIGIN_WHITELIST = (
+    'https://gc.r4espt.com',
+    'http://localhost:4200'
+)
 
 # Application definition
 
