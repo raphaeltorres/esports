@@ -10,7 +10,7 @@ class BetTransactionSerializer(serializers.BaseSerializer):
 		earnings = 'N/A'
 
 		if obj['result']:
-			earnings = obj['winnings'] if obj['result'] == 'win' else -obj['bet_amount']
+			earnings = round(obj['winnings'],2) if obj['result'] == 'win' else -obj['bet_amount']
 
 		return {
 			'reference_no' : obj['id'],
@@ -25,7 +25,6 @@ class BetTransactionSerializer(serializers.BaseSerializer):
 			'currency' : obj['currency'],
 			'amount' : obj['bet_amount'],
 			'handicap' : obj['handicap']
-			
 		}
 
 class FreezeSerializer(serializers.ModelSerializer):
