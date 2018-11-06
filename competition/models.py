@@ -692,23 +692,43 @@ class Odds(ChangesMixin, models.Model):
 
 			if round((obj.odds[bet_selection_type]) - (-1),2) < (jump_point/100):
 				new_odds1 = 1 - jp
+
+				if str(new_odds1)[::-1].find('.') > 2:
+					a = obj.odds[bet_selection_type]
+					b = (jump_point/100)
+					new_odds1 = round(-abs(abs(a)-b),2)
 			else:
 				new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+
 			print("ERRRRRR: {}".format(round((obj.odds[bet_selection_type]) - (-1),2)))
 			print("JUMPPOINT: {}".format(jp))
 			# new_odds1 = -(new_odds1+(jump_point/100))
 
 		# print("ODDS: {}".format(odds))
-		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
+		if obj.odds[second_bst] < 0:
+			print("TTT1")
+			new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] - (jump_point/100))
+			if obj.odds[second_bst] - (jump_point/100):
+				print("TTT1A")
+				new_odds2 = round(obj.odds[second_bst] - (jump_point/100) -(-1) +1,2)
+		else:
+			print("TTT2")
+			new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
+			print("TTT2A: {}".format(new_odds2))
+			if new_odds2 > 1:
+				new_odds2 = -abs(round(1 - (new_odds2 - 1),2))
+				print("TTT2B: {}".format(new_odds2))
 
 		h = new_odds1
 		b = float(spread) / 100
-		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+		# new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
 
+		print("HOME: {}".format(h))
+		print("BASE: {}".format(b))
 		print("ODDS1: {}".format(new_odds1))
 		print("ODDS2: {}".format(new_odds2))
 		print("JUMP POINT: {}".format(jump_point/100))
