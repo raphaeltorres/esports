@@ -7,7 +7,7 @@ from partner.models import *
 class BetTransactionSerializer(serializers.BaseSerializer):
 	def to_representation(self, obj):
 
-		earnings = 'N/A'
+		earnings = '-'
 
 		if obj['result']:
 			earnings = round(obj['winnings'],2) if obj['result'] == 'win' else -obj['bet_amount']

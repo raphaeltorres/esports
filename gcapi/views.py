@@ -1196,7 +1196,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 data.update({'reference_no' : raw.get('reference_no')})
             elif raw.get('transaction_type') == 'bet':
                 bet = BetPlacement.get(id=raw.get('reference_no'))
-                result = 'N/A'
+                result = '-'
                 
                 if bet.result:
                     result = round(bet.winnings,2) if bet.result == 'win' else -(bet.bet_amount)
