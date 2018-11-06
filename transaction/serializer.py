@@ -156,11 +156,21 @@ class PartnerBalanceSerializer(serializers.ModelSerializer):
 		fields = ('id',)
 
 	def to_representation(self, obj):
+		member_transaction = obj.transaction_partner_account.filter(transaction_type='bet').last()
+		last_bet_amount = None
+		last_bet_datetime = None
+
+		if member_transaction:
+			last_bet_amount = member_transaction.amount
+			last_bet_datetime = member_transaction.date_created
+
 		return {
 			'operator_id' : obj.partner_account.id,
 			'member_id' : obj.member_code,
 			'currency' : obj.partner_account.currency,
-			'balance'  : obj.wallet_balance
+			'balance'  : obj.wallet_balance,
+			'last_bet_datetime' : last_bet_datetime,
+			'last_bet_amount' : last_bet_amount
 		}
 
 class BalanceSerializer(serializers.Serializer):
