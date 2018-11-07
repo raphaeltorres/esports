@@ -628,6 +628,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 class PartnerAccountSerializer(serializers.ModelSerializer):
 	account_bets = BetSerializer(required=False, many=True)
 	category = serializers.PrimaryKeyRelatedField(required=False, queryset=AccountCategory.objects.all())
+	max_ticket_count = serializers.IntegerField(required=False, allow_null=True)
 
 	class Meta:
 		model = PartnerAccount
