@@ -65,7 +65,7 @@ class TransactionDeleted(models.Model):
 		ordering = ['id']
 
 	def __str__(self):
-		return '{}: {}'.format(self.transaction_id, self.member)
+		return '{}: {}'.format(self.id, self.member)
 
 class Balance(models.Model):
 	id = models.AutoField(primary_key=True)
