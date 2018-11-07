@@ -95,6 +95,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     status = models.BooleanField(default=True, help_text="Active / Inactive status.")
     token = models.CharField(max_length=255, null=True, blank=True)
     freeze = models.BooleanField(default=False)
+    max_ticket_count = models.IntegerField(null=True, blank=True, help_text="Max ticket count.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
