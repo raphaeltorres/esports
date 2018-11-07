@@ -114,6 +114,17 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 		odds_id = [instance.id]
 
 		if status:
+			request = self.context['request']
+			audit = CassAuditLogs.esport_audit_logs(instance.id, 'UnSettle', 'Odds', 'Odds', validated_data, request.user.username)
+
+			if instance.changes():
+				changes = instance.changes()
+				for row in changes:
+					field_name = row
+					old_value = changes[row][0]
+					new_value = changes[row][1]
+					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+
 			result_process = instance.event.resultprocessing_event.all().first()
 			market_option = instance.market_option
 			bet_type = instance.bet_type.short_name
