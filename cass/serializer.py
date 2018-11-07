@@ -272,7 +272,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 						max_ticket_count = partner_account.max_ticket_count
 						if max_ticket_count:
 							event_count = BetPlacement.objects.filter(event_id=odds.event.id,partner_account=partner_account_id).allow_filtering()
-							if max_ticket_count < event_count.count():
+							if max_ticket_count <= event_count.count():
 								errors.update({'max_ticket_count': ['已達到最大票數'] })
 
 					self.check_limit(odds, odd=odd, partner_account=partner_account, bet_amount=bet_amount)
