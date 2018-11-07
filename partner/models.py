@@ -108,7 +108,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     @property
     def wallet_balance(self):
         wallet_balance = self.balance_partner_account
-        return sum(wallet_balance.values_list('balance',flat=True))
+        return round(sum(wallet_balance.values_list('balance',flat=True)),2)
 
 @receiver(models.signals.post_save, sender=PartnerAccount)
 def partner_account_category(sender, instance, created, *args, **kwargs):
