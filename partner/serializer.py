@@ -146,6 +146,21 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 					result_process.save()
 				
 				trans = Transaction.objects.filter(odd__in=odds_id, transaction_type__in=['win','draw'])
+				trans_deleted = TransactionDeleted.objects.bulk_create([
+						TransactionDeleted(
+							odd=row.odd,
+							bet=row.bet,
+							internal_ref_no=row.internal_ref_no,
+							transaction_type=row.transaction_type,
+							operator_id=row.operator_id,
+							member=row.member,
+							description=row.description,
+							currency=row.currency,
+							amount=row.amount,
+							reference_no=row.reference_no,
+							status=row.status,
+							date_created=row.date_created,
+							date_last_edited=row.date_last_edited) for row in trans])
 				trans.delete()
 
 		return instance
@@ -300,17 +315,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					new_value = changes[row][1]
 					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
-
-			# audit = AuditLogs.esport_audit_logs(instance.event.name, 'Update', 'BetSettlement', 'BetSettlement', validated_data)
-
-			# if instance.changes():
-			# 	changes = instance.changes()
-			# 	for row in changes:
-			# 		field_name = row
-			# 		old_value = changes[row][0]
-			# 		new_value = changes[row][1]
-			# 		AuditChanges.data_changes(audit, field_name, old_value, new_value)
-
 			instance.save()
 
 		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
@@ -333,6 +337,21 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					rw.save()
 			
 			trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
+			trans_deleted = TransactionDeleted.objects.bulk_create([
+				TransactionDeleted(
+					odd=row.odd,
+					bet=row.bet,
+					internal_ref_no=row.internal_ref_no,
+					transaction_type=row.transaction_type,
+					operator_id=row.operator_id,
+					member=row.member,
+					description=row.description,
+					currency=row.currency,
+					amount=row.amount,
+					reference_no=row.reference_no,
+					status=row.status,
+					date_created=row.date_created,
+					date_last_edited=row.date_last_edited) for row in trans])
 			trans.delete()
 
 			instance.settlement_status = 'Opened'
