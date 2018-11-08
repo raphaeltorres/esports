@@ -450,6 +450,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
 			'bet_datetime' : str(obj['bets'].date_created.isoformat() + 'Z'),
+			'bet_type_name' : odds_data.bet_type_name,
 			'member_code' : partner_account.member_code,
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
@@ -499,6 +500,29 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
     		events.append(event_data)
     	
+    	odds_id = [] 
+    	for row in obj:
+    		if row['odds_id'] not in odds_id:
+    			odds_id.append(row['odds_id'])
+
+    	odds = connection.cursor()
+    	query = """SELECT * FROM competition_odds where id IN ({})""".format(','.join(map(str, odds_id)))
+    	odds.execute(query)
+    	odds_desc = odds.description
+
+    	odds_data = []
+
+    	for od in odds.fetchall():
+    		od_raw = dict(zip([col[0] for col in odds_desc], od))
+
+    		od_data = {
+    			'odds_id' : od_raw.get('id'),
+    			'bet_type_name' : od_raw.get('bet_type_name')
+    		}
+
+    		odds_data.append(od_data)
+
+
     	# member = connection.cursor()
     	# query = """SELECT pa.id,
     	# 				  p.partner_code,
@@ -525,6 +549,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     	for row in obj:
     		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
     		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
+    		odds_search = next((item for item in odds_data if item["odds_id"] == row['odds_id']), False)
 
     		result = 'pending settlement'
     		if row['result']:
@@ -557,6 +582,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],
+				'bet_type_name' : odds_search['bet_type_name'],
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
 				'odds' :  round(row['odds'],2),
