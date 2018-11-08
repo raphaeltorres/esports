@@ -249,5 +249,5 @@ class MarketOddsLogsViewSet(viewsets.GenericViewSet):
         
         serializer = AuditLogsSerializer(data)
 
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(sorted(serializer.data, key=lambda k: k['date_created']), status=status.HTTP_200_OK)
 
