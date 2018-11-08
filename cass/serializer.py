@@ -467,6 +467,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'partner_code' : partner_account.partner_account.partner_code,
 			'potential_winning' : round(obj['bets'].winnings,2),
 			'country' : obj['country'],
+			'event_datetime' : str(odds_data.event.event_date.isoformat() + 'Z'),
 			'odds' : srl
 		}
 		return data
