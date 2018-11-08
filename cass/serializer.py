@@ -498,8 +498,29 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     		}
 
     		events.append(event_data)
+    	
+    	# member = connection.cursor()
+    	# query = """SELECT pa.id,
+    	# 				  p.partner_code,
+    	# 				  ac.category_name,
+    	# 				  ac.color_code  
+    	# 		   FROM partner_account pa
+    	# 		   LEFT JOIN partner p ON p.id = pa.partner_account_id
+    	# 		   LEFT JOIN account_category ac on ac.id = pa.category_id 
+    	# 		   WHERE pa.id IN ({})""".format(','.join(map(str, partner_account_id)))
+    	# member.execute(query)
+    	# member_desc = member.description
 
-    	print(events)
+    	# for mb in member:
+    	# 	mb_raw = dict(zip([col[0] for col in member_desc], mb))
+    	# 	mb_data = {
+    	# 		'partner_account_id' : mb_raw.get('id'),
+    	# 		'partner_code' : mb_raw.get('partner_code'),
+    	# 		'account_category' : mb_raw.get('category_name'),
+    	# 		'account_color' : mb_raw.get('color_code')
+    	# 	}
+    		
+    	# 	members.append(mb_data)
 
     	for row in obj:
     		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
@@ -542,6 +563,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'euro_odds' : round(row['other_odds'],2),
 				'status' : row['status'],
 				'event_id' : row['event_id'],
+				'partner_code' : row['partner_code'],
+				'account_category' : row['account_category_name'],
+				'account_color' : row['account_category_color_code'],
 				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
 				'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None
 			})
