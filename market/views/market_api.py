@@ -77,7 +77,12 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketStraightSerializer
     # queryset = Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
-    queryset = Event.objects.filter(status=True).order_by('competition__name','event_date').distinct()
+    queryset = Event.objects.filter(
+                    status=True,
+                    odds_event__bet_type=1,
+                    odds_event__market_option='match',
+                    odds_event__bet_selection_won__isnull=True
+                ).order_by('competition__name','event_date').distinct()
     filter_class = MarketStraightFilter
 
     def datevalidation(self, start_date, end_date):
