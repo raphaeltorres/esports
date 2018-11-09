@@ -469,6 +469,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'country' : obj['country'],
 			'event_datetime' : str(odds_data.event.event_date.isoformat() + 'Z'),
 			'event_id' : odds_data.event.id,
+			'partner_account_date_created': partner_account.date_created.isoformat() + 'Z',
 			'odds' : srl
 		}
 		return data
@@ -480,11 +481,19 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     	data = []
     	event_ids = []
     	events = []
+    	odds_id = []
+    	partner_account = []
     	counter = 1
     	
     	for rw in obj:
     		if rw['event_id'] not in events:
     			event_ids.append(rw['event_id'])
+    		if rw['odds_id'] not in odds_id:
+    			odds_id.append(rw['odds_id'])
+    		if rw['partner_account'] not in partner_account:
+    			partner_account.append(rw['partner_account'])
+
+    	print(partner_account)
 
     	ids = ','.join(map(str, event_ids))
     	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
@@ -500,12 +509,8 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     			'event_date' : raw.get('event_date')
     		}
 
-    		events.append(event_data)
-    	
-    	odds_id = [] 
-    	for row in obj:
-    		if row['odds_id'] not in odds_id:
-    			odds_id.append(row['odds_id'])
+    		events.append(event_data) 
+
 
     	odds = connection.cursor()
     	query = """SELECT * FROM competition_odds where id IN ({})""".format(','.join(map(str, odds_id)))
@@ -523,6 +528,24 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     		}
 
     		odds_data.append(od_data)
+
+    	# Partner Account
+    	pa = connection.cursor()
+    	pa_query = """SELECT * FROM partner_account where id IN ({})""".format(','.join(map(str, partner_account)))
+    	pa.execute(pa_query)
+    	pa_desc = pa.description
+
+    	pa_data = []
+
+    	for pa_row in pa.fetchall():
+    		pa_raw = dict(zip([col[0] for col in pa_desc], pa_row))
+
+    		pdata = {
+    			'partner_account' : pa_raw.get('id'),
+    			'partner_account_date_created' : pa_raw.get('date_created')
+    		}
+
+    		pa_data.append(pdata)
 
 
     	# member = connection.cursor()
@@ -552,7 +575,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
     		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
     		odds_search = next((item for item in odds_data if item["odds_id"] == row['odds_id']), False)
+    		partner_account_search = next((item for item in pa_data if item["partner_account"] == row['partner_account']), False)
 
+    		print(partner_account_search)
     		result = 'pending settlement'
     		if row['result']:
     			result = row['result']
@@ -595,6 +620,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 				'account_category' : row['account_category_name'],
 				'account_color' : row['account_category_color_code'],
 				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
+				'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
 				'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None
 			})
 
