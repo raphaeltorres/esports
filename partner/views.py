@@ -81,6 +81,74 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
     serializer_class = PartnerAccountSerializer
     queryset = PartnerAccount.objects.filter(status=True)
 
+    def retrieve(self, request, pk):
+        self.queryset = PartnerAccount.objects.filter(pk=pk,status=True)
+        if self.queryset.count() == 0:
+            raise Http404
+        partner_account = self.list(request, True)
+        return Response(next(iter(partner_account)), status=status.HTTP_200_OK) 
+
+    def list(self, request, callback=False):
+        partner_account = []
+        queryset = self.queryset
+
+        member_code = request.query_params.get('member_code')
+        partner_id = request.query_params.get('partner_id')
+        category_id = request.query_params.get('category_id')
+
+        if member_code:
+            queryset = queryset.filter(member_code=member_code)
+
+        if partner_id:
+            queryset = queryset.filter(partner_account__id=partner_id)
+
+        if category_id:
+            queryset = queryset.filter(category__id=category_id)
+
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        if ids:
+            cursor = connection.cursor()
+
+            sql = """SELECT * , 
+                        pa.id as partner_account_id,
+                        pa.date_created as join_date,
+                        (SELECT transaction_type FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
+                         ORDER BY transaction_id DESC LIMIT 1) as last_action,
+                        (SELECT date_created FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
+                         ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
+                        (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id 
+                         GROUP by member_id) as wallet_balance
+                    FROM partner_account pa
+                    LEFT JOIN partner pt ON pt.id = pa.partner_account_id
+                    LEFT JOIN account_category ac ON ac.id = pa.category_id
+                    WHERE pa.id IN ({})
+                    ORDER BY pa.id ASC""".format(ids)
+            cursor.execute(sql)
+            desc = cursor.description
+
+            for row in cursor.fetchall():
+                raw = dict(zip([col[0] for col in desc], row))
+                
+                partner_account.append({
+                    'id' : raw.get('partner_account_id'),
+                    'partner_account' : raw.get('name'),
+                    'category' : raw.get('category_name'),
+                    'remarks' : raw.get('remarks'),
+                    'member_code' : raw.get('member_code'),
+                    'status' : True if raw.get('status') == 1 else False,
+                    'account_color' : raw.get('color_code'),
+                    'token' : raw.get('token'),
+                    'wallet_balance' : raw.get('wallet_balance') if raw.get('wallet_balance') else 0,
+                    'max_ticket_count' : raw.get('max_ticket_count'),
+                    'last_action' : raw.get('last_action'),
+                    'date_created' : raw.get('join_date').isoformat() + 'Z',
+                    'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
+                })
+        if callback:
+            return partner_account
+
+        return Response(partner_account, status=status.HTTP_200_OK)
+
 class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     model = PartnerAccount
     authentication_classes = (NoAuthentication, )
