@@ -48,7 +48,9 @@ ALLOWED_HOSTS = [
         'espine.r4espt.com',
         'stress.r4espt.com',
         'stress2.r4espt.com', 
-        '13.251.112.122'
+        '13.251.112.122',
+        '104.19.249.23',
+        '104.19.250.23'
 ]
 
 CORS_ORIGIN_ALLOW_ALL = True
