@@ -10,7 +10,7 @@ from competition.models import Odds
 from bet.models import BetSelectionTypeDetail
 from competition.models import ResultProcessing, Odds
 from esports.geoip import EsportsGeoIP
-from cass.models import BetPlacement, BetsTotalNumber, CassAuditLogs, CassAuditChanges
+from cass.models import BetPlacement, ComboBets, BetsTotalNumber, CassAuditLogs, CassAuditChanges
 from datetime import datetime,tzinfo,timedelta
 
 import logging, datetime
@@ -112,6 +112,7 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 		status = validated_data.get('status', False)
 		odds_id = [instance.id]
+		combo_bets_id = []
 
 		if status:
 			request = self.context['request']
@@ -139,6 +140,13 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 					market_settled_bets = BetPlacement.objects.filter(odds_id=markets.id, status="settled").allow_filtering()
 					odds_id.append(markets.id)
 					for msb in market_settled_bets:
+						if msb.combo_status:
+							combo_bets_id.append(msb.combo_bet_id)
+							msb_combo_bet = ComboBets.objects.get(id=msb.combo_bet_id)
+							msb_combo_bet.status = 'confirmed'
+							msb_combo_bet.result = None
+							msb_combo_bet.settlement_date_created = None
+							msb_combo_bet.save()
 						msb.status = 'confirmed'
 						msb.result = None
 						msb.settlement_date_created = None
@@ -146,10 +154,17 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 
 			settled_bets = BetPlacement.objects.filter(odds_id=instance.id, status="settled").allow_filtering()
 			for row in settled_bets:
-					row.status = 'confirmed'
-					row.result = None
-					row.settlement_date_created = None
-					row.save()
+				if row.combo_status:
+					combo_bets_id.append(row.combo_bet_id)
+					combo_bet = ComboBets.objects.get(id=row.combo_bet_id)
+					combo_bet.status = 'confirmed'
+					combo_bet.result = None
+					combo_bet.settlement_date_created = None
+					combo_bet.save()
+				row.status = 'confirmed'
+				row.result = None
+				row.settlement_date_created = None
+				row.save()
 			
 			with transaction.atomic():
 				if result_process:
@@ -157,6 +172,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 					result_process.save()
 				
 				trans = Transaction.objects.filter(odd__in=odds_id, transaction_type__in=['win','draw'])
+				combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
+				all_transaction = [*trans, *combo_trans]
+
 				trans_deleted = TransactionDeleted.objects.bulk_create([
 						TransactionDeleted(
 							odd=row.odd,
@@ -171,8 +189,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 							reference_no=row.reference_no,
 							status=row.status,
 							date_created=row.date_created,
-							date_last_edited=row.date_last_edited) for row in trans])
+							date_last_edited=row.date_last_edited) for row in all_transaction])
 				trans.delete()
+				combo_trans.delete()
 
 		return instance
 
@@ -284,22 +303,48 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							
 							transaction_exist = Transaction.objects.filter(reference_no=bt.id, transaction_type__in=['win','draw'])
 
-							if transaction_exist.count() == 0:
+							if transaction_exist.count() == 0 and not bt.combo_status:
 								trans = Transaction(
-									operator_id=partner_account.partner_account.id,
-									member=partner_account,
-									transaction_type=bt.result,
-									description=description,
-									currency='RMB',
-									amount=amount,
-									reference_no=bt.id,
-									odd=odd)
-								
+											operator_id=partner_account.partner_account.id,
+											member=partner_account,
+											transaction_type=bt.result,
+											description=description,
+											currency='RMB',
+											amount=amount,
+											reference_no=bt.id,
+											odd=odd)
 								bulk_transaction.append(trans)
 								
 						bt.status = 'settled'
 						bt.settlement_date_created = now
 						bt.save()
+
+						if bt.combo_status:
+							combo_bet = ComboBets.objects.get(id=bt.combo_bet_id)
+							combo_dict = dict(combo_bet)
+							combo_transaction = BetPlacement.objects.filter(combo_bet_id=bt.combo_bet_id).allow_filtering()
+							combo_bets_result = list(combo_transaction.values_list('result', flat=True))
+							if combo_dict['status'] == 'confirmed':
+								if 'win' in combo_bets_result and 'loss' not in combo_bets_result and None not in combo_bets_result:
+									combo_bet.status = 'settled'
+									combo_bet.result = 'win'
+									combo_bet.settlement_date_created = now
+
+									combo_trans = Transaction(
+														operator_id=partner_account.partner_account.id,
+														member=partner_account,
+														transaction_type=bt.result,
+														description='Combo Bet Winnings',
+														currency='RMB',
+														amount=round(combo_dict['winnings'],2),
+														reference_no=combo_dict['id'])
+									bulk_transaction.append(combo_trans)
+								elif 'loss' in combo_bets_result:
+									combo_bet.status = 'settled'
+									combo_bet.result = 'loss'
+									combo_bet.settlement_date_created = now
+
+								combo_bet.save()
 
 			with transaction.atomic():
 				transact_win = Transaction.objects.bulk_create(bulk_transaction)
@@ -331,23 +376,35 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
 			odds = instance.event.odds_event.all()
 			odds_ids = odds.values_list('id', flat=True)
+			combo_bets_id = []
 	
 			for row in odds:
 				bets = BetPlacement.objects.filter(odds_id=row.id)
-
 				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
 
 				for cn in cancelled_bet:
 					cn.settlement_date_created = None
 					cn.save()
 
-				for rw in bets.filter(status='settled').allow_filtering():		
+				for rw in bets.filter(status='settled').allow_filtering():
+					if rw.combo_status:
+						combo_bets_id.append(rw.combo_bet_id)
+						combo_bet = ComboBets.objects.get(id=rw.combo_bet_id)
+						combo_bet.status = 'confirmed'
+						combo_bet.result = None
+						combo_bet.settlement_date_created = None
+						combo_bet.save()
+
 					rw.status = 'confirmed'
 					rw.result = None
 					rw.settlement_date_created = None
 					rw.save()
 			
 			trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
+			combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
+
+			all_transaction = [*trans, *combo_trans]
+
 			trans_deleted = TransactionDeleted.objects.bulk_create([
 				TransactionDeleted(
 					odd=row.odd,
@@ -362,8 +419,9 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					reference_no=row.reference_no,
 					status=row.status,
 					date_created=row.date_created,
-					date_last_edited=row.date_last_edited) for row in trans])
+					date_last_edited=row.date_last_edited) for row in all_transaction])
 			trans.delete()
+			combo_trans.delete()
 
 			instance.settlement_status = 'Opened'
 			

@@ -75,6 +75,13 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
     		settlement_date = str(row['settlement_date_created'].isoformat() + 'Z') if row['settlement_date_created'] else row['settlement_date_created']
 
+    		combo_odds = None 
+    		combo_amount = None
+
+    		if row['combo_status']:
+    			combo_odds = round(row['combo_odds'],2)
+    			combo_amount = row['combo_amount']
+
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -89,7 +96,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'earnings-f' : winlossf,
 				'earnings-l' : '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
 				'datetime' : str(row['date_created'].isoformat() + 'Z') ,
-				'settlement_date' : settlement_date ,
+				'settlement_date' : settlement_date,
 				'result' : settlement,
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],
@@ -100,7 +107,12 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'event_start_date' : str(event_search['event_date'].isoformat() + 'Z'),
 				'cancel_datetime' : row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
 				'odds' :  round(row['odds'],2),
-				'euro_odds' : round(row['other_odds'],2)})
+				'euro_odds' : round(row['other_odds'],2),
+				'combo_id' : row['id'],
+				'combo_odds' : combo_odds,
+				'combo_amount' : combo_amount,
+				'combo' : row['combo_status']
+			})
 
     	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
 
@@ -143,7 +155,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 			total_bet_amount = []
 
-			account_bets = BetPlacement.filter(partner_account=row.id)
+			account_bets = BetPlacement.filter(partner_account=row.id).allow_filtering()
 
 			if eventid:
 				account_bets = account_bets.filter(event_id=eventid).allow_filtering()
@@ -161,7 +173,37 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				elif status == 'unsettle': 
 					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
-			for bets in account_bets:
+			combo_bets = [str(row.combo_bet_id) for row in account_bets.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
+			
+			for cb in list(set(combo_bets)):
+				combo = ComboBets.objects.get(id=cb)
+				
+				if combo.status == 'confirmed' or combo.status == 'settled':
+					total_bet_amount.append(float(combo.combo_amount))
+					confirm.append(float(combo.combo_amount))
+					confirmed_amount.append(float(combo.combo_amount))
+				elif combo.status == 'cancelled':
+					cancel.append(combo.combo_amount)
+					cancelled_amount.append(float(combo.combo_amount))
+
+				if combo.result:
+					settlement = combo.result
+			
+					if combo.result == 'win':
+						stakef = combo.combo_amount
+						stakel = combo.combo_amount
+						winlossf = round(combo.winnings,2)
+						winlossl = round(combo.winnings,2)
+						user_win.append(float(winlossl))
+						
+					elif settlement == 'loss':
+						stakef = combo.combo_amount
+						stakel = combo.combo_amount
+						winlossf = combo.combo_amount
+						winlossl = combo.combo_amount
+						user_loss.append(-float(winlossl))
+
+			for bets in account_bets.filter(combo_status=False):
 
 				if bets.status == 'confirmed' or bets.status == 'settled':
 					total_bet_amount.append(float(bets.bet_amount))
@@ -206,30 +248,6 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					stakel = exchange_amount
 					winlossf = None
 					winlossl = None
-
-				settlement_date = "{}Z".format(bets.settlement_date_created.isoformat()) if bets.settlement_date_created else bets.settlement_date_created
-				
-				bets_details.append({
-					'bet_id': str(bets.id),
-					'bet_datetime': str(bets.date_created.isoformat() + 'Z'),
-					'settlement_date': settlement_date,
-					'game_type_name': game_type_name,
-					'event_id': event_id,
-					'event_name': event_name,
-					'result': settlement,
-					'stake-f' : stakef,
-					'stake-l' : '{} {}'.format(stakel, bets.currency),
-					'winloss-f' : winlossf,
-					'winloss-l' : '{} {}'.format(winlossl, bets.currency) ,
-					'datetime' : str(bets.date_created.isoformat() + 'Z'),
-					'game_market_name' : bets.game_market_name,
-					'competition_short_name' : bets.competition_short_name,
-					'bet_selection': bets.bet_selection_type,
-					'ip_address' : bets.ip_address,
-					'country' : bets.country, 
-					'odds' : round(bets.odds,2),
-					'exchange_rate' : round(bets.exchange_rate,2)
-				})
 
 			confirm_wager = len(confirm)
 			cancel_wager = len(cancel)

@@ -14,7 +14,7 @@ from django.http import Http404
 from partner.models import Partner, Bets
 from .serializer import WagerReportSerializer, WagerEnquirySerializer
 from .filters import WagerReportFilter, WagerEnquiryFilter
-from cass.models import BetPlacement
+from cass.models import BetPlacement, ComboBets
 import datetime
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from datetime import timedelta
@@ -51,13 +51,14 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		enquiry_status = request.query_params.get('status')
 
 		queryset = BetPlacement.objects.all()
+		combo_bets = ComboBets.objects.all()
 
 		if wager_no:
 			queryset = queryset.filter(id=wager_no)
-
+			
 		if bet_id:
 			queryset = queryset.filter(id=bet_id)
-
+			
 		if from_date and to_date:
 			start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 			end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
@@ -91,6 +92,21 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			if enquiry_status == 'settled':
 				queryset = queryset.filter(status='settled').allow_filtering()
 
-		data = [dict(row) for row in queryset]
-		serializer = WagerEnquirySerializer(data)
+		combo = queryset.filter(combo_status=True)
+		combo_data = []
+
+		for row in combo_bets:
+			combo_bt = queryset.filter(combo_bet_id=row.id).allow_filtering()
+
+			if row.result =='win':
+				combo_bt = combo_bt.filter(result='win').allow_filtering()
+			elif row.result == 'loss':
+				combo_bt = combo_bt.filter(result='loss').allow_filtering()
+
+			combo_dict = dict(combo_bt.first())
+			combo_bet = dict(row)
+			combo_data.append({**combo_dict, **combo_bet})
+
+		data = [dict(row) for row in queryset.filter(combo_status=False)]
+		serializer = WagerEnquirySerializer([*data, *combo_data])
 		return Response(serializer.data, status=status.HTTP_200_OK)

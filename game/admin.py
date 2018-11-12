@@ -19,4 +19,5 @@ class GameProfileAdmin(admin.ModelAdmin):
 admin.site.register(GameType, GameTypeAdmin)
 admin.site.register(GameProfile, GameProfileAdmin)
 admin.site.register(GameProfileMarket)
+admin.site.register(GameSettings)
 TokenAdmin.raw_id_fields = ('user',)

@@ -6,6 +6,7 @@ from transaction.models import *
 from partner.models import PartnerAccount
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django_currentuser.db.models import CurrentUserField
+from django.db import transaction
 import json
 
 BET_OPTION_STATUS = (
@@ -156,10 +157,12 @@ class BetPlacement(Model):
 	partner_id = columns.Integer(primary_key=True, index=True)
 	game_type_id = columns.Integer(primary_key=True, index=True)
 	event_id = columns.Integer(required=True, index=True)
+	combo_bet_id = columns.UUID(required=False, index=True)
 
 	member_status = columns.Text(required=False)
 	handicap = columns.Float(required=False)
 	status = columns.Text(required=True, index=True)
+	combo_status = columns.Boolean(required=False, index=True, default=False)
 	cancel_date = columns.DateTime() 
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
@@ -183,7 +186,7 @@ class BetPlacement(Model):
 	def return_balance(self, odds):
 		partner_account = PartnerAccount.objects.get(pk=self.partner_account)
 
-		transaction = Transaction.objects.create(**{
+		trans = Transaction.objects.create(**{
 			'operator_id' : partner_account.partner_account.id,
 			'member' : partner_account,
 			'transaction_type' : 'cancel',
@@ -195,7 +198,7 @@ class BetPlacement(Model):
         })
 
 		balance = Balance.objects.create(**{
-			"transaction_id": transaction,
+			"transaction_id": trans,
 			"member": partner_account,
         	"operator_id": partner_account.partner_account.id,
         	"currency": 'RMB',
@@ -204,7 +207,7 @@ class BetPlacement(Model):
 		print('return cancelled bets')
 
 	def deduct_wallet(self, partner_account, odds):
-		transaction = Transaction.objects.create(**{
+		trans = Transaction.objects.create(**{
 			'operator_id' : partner_account.partner_account.id,
 			'member' : partner_account,
 			'transaction_type' : 'bet',
@@ -216,7 +219,7 @@ class BetPlacement(Model):
         })
 		
 		balance = Balance.objects.create(** {
-			"transaction_id": transaction,
+			"transaction_id": trans,
 			"member": partner_account,
         	"operator_id": partner_account.partner_account.id,
         	"currency": 'RMB',
@@ -231,5 +234,65 @@ class BetPlacement(Model):
 	def save(self, *args, **kwargs):
 		super(BetPlacement, self).save(*args, **kwargs)
 		self.__original_status = self.status
+
+class ComboBets(Model):
+	__table_name__ = 'combo_bets'
+
+	id = columns.UUID(primary_key=True, default=uuid.uuid4)
+	combo_odds = columns.Float(required=False)
+	combo_amount = columns.Float(required=False)
+	
+	result = columns.Text(required=False)
+	currency = columns.Text(required=False, default="RMB")
+	winnings = columns.Float(required=False)
+
+	status = columns.Text(required=True, index=True)
+	cancel_date = columns.DateTime() 
+	settlement_date_created = columns.DateTime()
+	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+	created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
+
+	def cancel_combo_bet(self, partner_account):
+		with transaction.atomic():		
+			trans = Transaction.objects.create(**{
+				'operator_id' : partner_account.partner_account.id,
+				'member' : partner_account,
+				'transaction_type' : 'cancel',
+				'description' : 'Cancel Bet',
+	            'currency' : 'RMB',
+	            'amount' : self.combo_amount,
+	            'reference_no' : self.id,
+	        })
+
+			balance = Balance.objects.create(**{
+				"transaction_id": trans,
+				"member": partner_account,
+	        	"operator_id": partner_account.partner_account.id,
+	        	"currency": 'RMB',
+	        	"balance": self.combo_amount})
+
+		print('return cancelled bets')
+
+	def deduct_wallet(self, partner_account_id):
+
+		partner_account = PartnerAccount.objects.get(pk=partner_account_id)
+
+		with transaction.atomic():
+			trans = Transaction.objects.create(**{
+				'operator_id' : partner_account.partner_account.id,
+				'member' : partner_account,
+				'transaction_type' : 'bet',
+				'description' : 'Combo bet placement',
+	            'currency' : 'RMB',
+	            'amount' : self.combo_amount,
+	            'reference_no' : self.id
+	        })
+			
+			balance = Balance.objects.create(** {
+				"transaction_id": trans,
+				"member": partner_account,
+	        	"operator_id": partner_account.partner_account.id,
+	        	"currency": 'RMB',
+	        	"balance": self.combo_amount * -1})
 
 
