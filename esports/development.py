@@ -38,7 +38,24 @@ HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['13.250.127.50', 'r4pid-test-api.r4espt.com', 'r4pid-test-espine.r4espt.com', '.r4pid.com']
+ALLOWED_HOSTS = [
+        '13.250.127.50', 
+        'r4pid-test-api.r4espt.com', 
+        'r4pid-test-espine.r4espt.com', 
+        '.r4pid.com',
+        'api.diaoq.com',
+        'espine.diaoq.com',
+        '*.diaoq.com',
+        '*.espine88.com',
+        '.r4pid.com',
+        'api.r4espt.com',
+        'espine.r4espt.com',
+        'stress.r4espt.com',
+        'stress2.r4espt.com', 
+        '13.251.112.122',
+        '104.19.249.23',
+        '104.19.250.23'
+]
 
 CORS_ORIGIN_ALLOW_ALL = True
 
