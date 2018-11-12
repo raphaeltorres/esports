@@ -100,9 +100,9 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
 
             # Minimum ticket validation
-            # if not len(request.data) >= 3:
-            #     response['errors'] = {'ticket_count' : ['至少3张门票']}
-            #     return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            if not len(request.data) >= 3:
+                response['errors'] = {'ticket_count' : ['至少3张门票']}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             odds_id = [row['odds_id'] for row in request.data]
             event = Event.objects.filter(odds_event__id__in=odds_id).distinct()

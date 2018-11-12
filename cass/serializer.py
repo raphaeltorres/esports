@@ -552,144 +552,145 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     			partner_account.append(rw['partner_account'])
 
     	ids = ','.join(map(str, event_ids))
-    	if ids:
-	    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
-	    	event = connection.cursor()
-	    	event.execute(sql)
-	    	event_desc = event.description
+    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
+    	event = connection.cursor()
+    	event.execute(sql)
+    	event_desc = event.description
 
-	    	for ev in event.fetchall():
-	    		raw = dict(zip([col[0] for col in event_desc], ev))
-	    		event_data = {
-	    			'event_id' : raw.get('id'),
-	    			'event_name' : raw.get('name'),
-	    			'event_date' : raw.get('event_date')
-	    		}
+    	for ev in event.fetchall():
+    		raw = dict(zip([col[0] for col in event_desc], ev))
+    		event_data = {
+    			'event_id' : raw.get('id'),
+    			'event_name' : raw.get('name'),
+    			'event_date' : raw.get('event_date')
+    		}
 
-	    		events.append(event_data) 
-
-
-	    	odds = connection.cursor()
-	    	query = """SELECT * FROM competition_odds where id IN ({})""".format(','.join(map(str, odds_id)))
-	    	odds.execute(query)
-	    	odds_desc = odds.description
-
-	    	odds_data = []
-
-	    	for od in odds.fetchall():
-	    		od_raw = dict(zip([col[0] for col in odds_desc], od))
-
-	    		od_data = {
-	    			'odds_id' : od_raw.get('id'),
-	    			'bet_type_name' : od_raw.get('bet_type_name')
-	    		}
-
-	    		odds_data.append(od_data)
-
-	    	# Partner Account
-	    	pa = connection.cursor()
-	    	pa_query = """SELECT * FROM partner_account where id IN ({})""".format(','.join(map(str, partner_account)))
-	    	pa.execute(pa_query)
-	    	pa_desc = pa.description
-
-	    	pa_data = []
-
-	    	for pa_row in pa.fetchall():
-	    		pa_raw = dict(zip([col[0] for col in pa_desc], pa_row))
-
-	    		pdata = {
-	    			'partner_account' : pa_raw.get('id'),
-	    			'partner_account_date_created' : pa_raw.get('date_created')
-	    		}
-
-	    		pa_data.append(pdata)
+    		events.append(event_data) 
 
 
-	    	# member = connection.cursor()
-	    	# query = """SELECT pa.id,
-	    	# 				  p.partner_code,
-	    	# 				  ac.category_name,
-	    	# 				  ac.color_code  
-	    	# 		   FROM partner_account pa
-	    	# 		   LEFT JOIN partner p ON p.id = pa.partner_account_id
-	    	# 		   LEFT JOIN account_category ac on ac.id = pa.category_id 
-	    	# 		   WHERE pa.id IN ({})""".format(','.join(map(str, partner_account_id)))
-	    	# member.execute(query)
-	    	# member_desc = member.description
+    	odds = connection.cursor()
+    	query = """SELECT * FROM competition_odds where id IN ({})""".format(','.join(map(str, odds_id)))
+    	odds.execute(query)
+    	odds_desc = odds.description
 
-	    	# for mb in member:
-	    	# 	mb_raw = dict(zip([col[0] for col in member_desc], mb))
-	    	# 	mb_data = {
-	    	# 		'partner_account_id' : mb_raw.get('id'),
-	    	# 		'partner_code' : mb_raw.get('partner_code'),
-	    	# 		'account_category' : mb_raw.get('category_name'),
-	    	# 		'account_color' : mb_raw.get('color_code')
-	    	# 	}
-	    		
-	    	# 	members.append(mb_data)
+    	odds_data = []
 
-	    	for row in obj:
-	    		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
-	    		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
-	    		odds_search = next((item for item in odds_data if item["odds_id"] == row['odds_id']), False)
-	    		partner_account_search = next((item for item in pa_data if item["partner_account"] == row['partner_account']), False)
+    	for od in odds.fetchall():
+    		od_raw = dict(zip([col[0] for col in odds_desc], od))
 
-	    		result = 'pending settlement'
-	    		if row['result']:
-	    			result = row['result']
+    		od_data = {
+    			'odds_id' : od_raw.get('id'),
+    			'bet_type_name' : od_raw.get('bet_type_name')
+    		}
 
-	    		if not row['settlement_date_created'] and row['status'] == 'cancelled':
-	    			
-	    			event =  Event.objects.get(pk=row['event_id'])
-	    			result_process = event.resultprocessing_event.first()
+    		odds_data.append(od_data)
 
-	    			if result_process:
-	    				if result_process.settlement_status.lower() == 'processed':
-	    					result = 'settled'
-	    		
-	    		combo_odds = None 
-    			combo_amount = None
+    	# Partner Account
+    	pa = connection.cursor()
+    	pa_query = """SELECT * FROM partner_account where id IN ({})""".format(','.join(map(str, partner_account)))
+    	pa.execute(pa_query)
+    	pa_desc = pa.description
 
-    			if row['combo_status']:
-    				combo_odds = round(row['combo_odds'],2)
-    				combo_amount = row['combo_amount']
+    	pa_data = []
 
-	    		data.append({
-	    			'id' : counter,
-	    			'bet_id' : row['id'],
-					'partner' : row['partner_name'],
-					'member_code' : row['member_code'],
-					'ip_address' : row['ip_address'],
-					'event_name' : event_search['event_name'],
-					'competition_name' :row['competition_name'],
-					'game_type_name' : row['game_type_name'],
-					'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
-					'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
-					'earnings-f' : '{} {}'.format(round(winnings,2), row['currency']),
-					'earnings-l' : '{} {}'.format(round(winnings,2), row['currency']),
-					'datetime' : str(row['date_created'].isoformat() + 'Z'),
-					'result' : result,
-					'game_market_name' : row['game_market_name'],
-					'competition_short_name' : row['competition_short_name'],
-					'bet_selection' : row['bet_selection_type'],
-					'bet_type_name' : odds_search['bet_type_name'],
-					'country' : row['country'],
-					'handicap_value': row['handicap'],
-					'odds' :  round(row['odds'],2),
-					'euro_odds' : round(row['other_odds'],2),
-					'status' : row['status'],
-					'event_id' : row['event_id'],
-					'partner_code' : row['partner_code'],
-					'account_category' : row['account_category_name'],
-					'account_color' : row['account_category_color_code'],
-					'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
-					'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
-					'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
-					'combo_id' : row['id'],
-					'combo_odds' : combo_odds,
-					'combo_amount' : combo_amount,
-					'combo' : row['combo_status']})
+    	for pa_row in pa.fetchall():
+    		pa_raw = dict(zip([col[0] for col in pa_desc], pa_row))
 
-	    		counter = counter + 1
+    		pdata = {
+    			'partner_account' : pa_raw.get('id'),
+    			'partner_account_date_created' : pa_raw.get('date_created')
+    		}
+
+    		pa_data.append(pdata)
+
+
+    	# member = connection.cursor()
+    	# query = """SELECT pa.id,
+    	# 				  p.partner_code,
+    	# 				  ac.category_name,
+    	# 				  ac.color_code  
+    	# 		   FROM partner_account pa
+    	# 		   LEFT JOIN partner p ON p.id = pa.partner_account_id
+    	# 		   LEFT JOIN account_category ac on ac.id = pa.category_id 
+    	# 		   WHERE pa.id IN ({})""".format(','.join(map(str, partner_account_id)))
+    	# member.execute(query)
+    	# member_desc = member.description
+
+    	# for mb in member:
+    	# 	mb_raw = dict(zip([col[0] for col in member_desc], mb))
+    	# 	mb_data = {
+    	# 		'partner_account_id' : mb_raw.get('id'),
+    	# 		'partner_code' : mb_raw.get('partner_code'),
+    	# 		'account_category' : mb_raw.get('category_name'),
+    	# 		'account_color' : mb_raw.get('color_code')
+    	# 	}
+    		
+    	# 	members.append(mb_data)
+
+    	for row in obj:
+    		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
+    		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
+    		odds_search = next((item for item in odds_data if item["odds_id"] == row['odds_id']), False)
+    		partner_account_search = next((item for item in pa_data if item["partner_account"] == row['partner_account']), False)
+
+    		result = 'pending settlement'
+    		if row['result']:
+    			result = row['result']
+
+    		if not row['settlement_date_created'] and row['status'] == 'cancelled':
+    			
+    			event =  Event.objects.get(pk=row['event_id'])
+    			result_process = event.resultprocessing_event.first()
+
+    			if result_process:
+    				if result_process.settlement_status.lower() == 'processed':
+    					result = 'settled'
+    		
+    		combo_odds = None 
+    		combo_amount = None
+
+    		if row['combo_status']:
+    			combo_odds = round(row['combo_odds'],2)
+    			combo_amount = row['combo_amount']
+
+
+    		data.append({
+    			'id' : counter,
+    			'bet_id' : row['id'],
+				'partner' : row['partner_name'],
+				'member_code' : row['member_code'],
+				'ip_address' : row['ip_address'],
+				'event_name' : event_search['event_name'],
+				'competition_name' :row['competition_name'],
+				'game_type_name' : row['game_type_name'],
+				'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
+				'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
+				'earnings-f' : '{} {}'.format(round(winnings,2), row['currency']),
+				'earnings-l' : '{} {}'.format(round(winnings,2), row['currency']),
+				'datetime' : str(row['date_created'].isoformat() + 'Z'),
+				'result' : result,
+				'game_market_name' : row['game_market_name'],
+				'competition_short_name' : row['competition_short_name'],
+				'bet_selection' : row['bet_selection_type'],
+				'bet_type_name' : odds_search['bet_type_name'],
+				'country' : row['country'],
+				'handicap_value': row['handicap'],
+				'odds' :  round(row['odds'],2),
+				'euro_odds' : round(row['other_odds'],2),
+				'status' : row['status'],
+				'event_id' : row['event_id'],
+				'partner_code' : row['partner_code'],
+				'account_category' : row['account_category_name'],
+				'account_color' : row['account_category_color_code'],
+				'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
+				'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
+				'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
+				'combo_id' : row['id'],
+				'combo_odds' : combo_odds,
+				'combo_amount' : combo_amount,
+				'combo' : row['combo_status']
+			})
+
+    		counter = counter + 1
 
     	return data
