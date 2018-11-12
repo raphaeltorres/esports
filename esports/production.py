@@ -39,8 +39,10 @@ HASHID_FIELD_SALT = SECRETS['hash_field_salt']
 DEBUG = False
 
 ALLOWED_HOSTS = [
-        '.diaoq.com',
-        '.espine88.com',
+        'api.diaoq.com',
+        'espine.diaoq.com',
+        '*.diaoq.com',
+        '*.espine88.com',
         '.r4pid.com',
         'api.r4espt.com',
         'espine.r4espt.com',
