@@ -11,6 +11,7 @@ import datetime
 from esports.authentication import *
 from rest_framework import serializers
 from django.db import connection
+from esports.utils import *
 
 class CashLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -283,6 +284,8 @@ class TransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
             if created:
                 partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                 token = partner_token.token
+                obj.registered_ip_address = get_client_ip(request)
+                obj.save()
 
             data = {
                 "member": obj.member_code,

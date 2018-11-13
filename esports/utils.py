@@ -9,6 +9,14 @@ from django.db import transaction
 from django.db import connection
 from django.conf import settings
 
+def get_client_ip(request):
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0]
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
+
 def partner_member_log(log_data):
     with transaction.atomic():
         channel_count = '{}_count'.format(log_data['channel'])
@@ -17,8 +25,15 @@ def partner_member_log(log_data):
         cursor = connection.cursor()
         partner = connection.cursor()
 
-        cursor.execute("""INSERT INTO partner_member_log (token,member_code,partner_id,channel,log_type,log_datetime) 
-                            VALUES (%s,%s,%s,%s,%s,%s)""", (log_data['token'], log_data['member_code'], log_data['partner_id'], log_data['channel'], log_type, timezone.now()))
+        cursor.execute("""INSERT INTO partner_member_log (token,member_code,partner_id,channel,log_type,ip_address,log_datetime) 
+                            VALUES (%s,%s,%s,%s,%s,%s, %s)""", (
+                                log_data['token'], 
+                                log_data['member_code'], 
+                                log_data['partner_id'], 
+                                log_data['channel'], 
+                                log_type, 
+                                log_data['ip_address'],
+                                timezone.now()))
 
         cursor.close()
         partner.close()

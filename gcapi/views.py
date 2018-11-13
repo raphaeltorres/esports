@@ -270,7 +270,8 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'member_code' : partner.member_code,
                     'partner_id' : partner.partner_account.id,
                     'log_type' : 'IN',
-                    'channel' : channel if channel in valid_channels else 'web'
+                    'channel' : channel if channel in valid_channels else 'web',
+                    'ip_address' : get_client_ip(request)
             }
 
             partner_member_log(member_log_data)
@@ -846,7 +847,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'member_code' : partner.member_code,
                     'partner_id' : partner.partner_account.id,
                     'log_type' : 'IN',
-                    'channel' : channel if channel in valid_channels else 'web'
+                    'channel' : channel if channel in valid_channels else 'web',
+                    'ip_address' : get_client_ip(request)
             }
 
             partner_member_log(member_log_data)
@@ -1032,7 +1034,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'member_code' : partner.member_code,
                     'partner_id' : partner.partner_account.id,
                     'log_type' : 'IN',
-                    'channel' : channel if channel in valid_channels else 'web'
+                    'channel' : channel if channel in valid_channels else 'web',
+                    'ip_address' : get_client_ip(request)
             }
 
             partner_member_log(member_log_data)
@@ -1263,6 +1266,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
 
                     if created:
                         obj.category = AccountCategory.objects.get(pk=1)
+                        obj.registered_ip_address = get_client_ip(request)
                         obj.save()
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
@@ -1271,20 +1275,12 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
 
-                    # if partner_member_token != '98f822db709a672ad2787d76cb3eb6e33c736db5746a525b11aF24ba2ff26e01':
-                    #     valid_channels = ['web', 'mobile', 'wap']
+                    data = {
+                        'token' : token,
+                        'ip_address' : obj.registered_ip_address
+                    }
 
-                    #     member_log_data = {
-                    #         'token' : str(token),
-                    #         'member_code' : obj.member_code,
-                    #         'partner_id' : partner.id,
-                    #         'log_type' : 'IN',
-                    #         'channel' : channel if channel in valid_channels else 'web'
-                    #     }
-
-                    #     partner_member_log(member_log_data)
-
-                    return Response({'token' : token}, status=status.HTTP_200_OK)
+                    return Response(data, status=status.HTTP_200_OK)
                 elif r.status_code == 500:
                     return Response({'errors' : 'Problem with the operators callback.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
                 return Response({'errors' : 'Token is invalid.'}, status=status.HTTP_401_UNAUTHORIZED)

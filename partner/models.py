@@ -96,6 +96,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     token = models.CharField(max_length=255, null=True, blank=True)
     freeze = models.BooleanField(default=False)
     max_ticket_count = models.IntegerField(null=True, blank=True, help_text="Max ticket count.")
+    registered_ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=True, default="0.0.0.0")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
@@ -123,6 +124,7 @@ class PartnerMemberLog(ChangesMixin, models.Model):
     member_code = models.CharField(max_length=255, help_text="Partners user member code.")
     partner_id = models.IntegerField(help_text="Partner id")
     channel = models.CharField(default="web", max_length=20, db_index=True, choices=CHANNEL_OPTION, help_text="Channel")
+    ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=True, default="0.0.0.0")
     log_type = models.CharField(max_length=20, db_index=True, choices=LOG_TYPE, help_text="Log type.")
     log_datetime = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
