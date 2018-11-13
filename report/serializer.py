@@ -18,13 +18,33 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
     	counter = 0
     	event_ids = []
+    	odd_id = []
     	events = []
+    	odds = []
 
     	for rw in obj:
-    		if rw['event_id'] not in events:
+    		if rw['event_id'] not in event_ids:
     			event_ids.append(rw['event_id'])
 
+    		if rw['odds_id'] not in odd_id:
+    			odd_id.append(rw['odds_id'])
+
     	ids = ','.join(map(str, event_ids))
+    	odd_ids = ','.join(map(str, odd_id))
+
+    	if odd_ids:
+    		query = """SELECT id,bet_type_name FROM competition_odds WHERE id IN ({})""" .format(odd_ids)
+    		cursor = connection.cursor()
+    		cursor.execute(query)
+    		desc = cursor.description
+
+    		for od in cursor.fetchall():
+    			od_raw = dict(zip([col[0] for col in desc], od))
+    			odds.append({
+    				'odds_id' : od_raw.get('id'),
+    				'bet_type_name' : od_raw.get('bet_type_name')
+    			})
+
     	if ids:
     		sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
     		event = connection.cursor()
@@ -33,16 +53,15 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
     		for ev in event.fetchall():
     			raw = dict(zip([col[0] for col in event_desc], ev))
-    			event_data = {
+    			events.append({
     				'event_id' : raw.get('id'),
     				'event_name' : raw.get('name'),
     				'event_date' : raw.get('event_date')
-    			}
-
-    			events.append(event_data)
+    			})
 
     	for row in obj:
     		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
+    		odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
     		original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
     		stakef = original_amount
@@ -101,6 +120,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'game_market_name' : row['game_market_name'],
 				'competition_short_name' : row['competition_short_name'],
 				'bet_selection' : row['bet_selection_type'],
+				'bet_type_name' : odds_search['bet_type_name'],
 				'country' : row['country'],
 				'handicap_value': row['handicap'],
 				'event_id' : row['event_id'],
