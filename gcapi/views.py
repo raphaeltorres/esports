@@ -1274,6 +1274,8 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                     if not created:
                         partner_token = PartnerToken.objects.create(**{'partner_account' : obj})
                         token = partner_token.token
+                        obj.registered_ip_address = get_client_ip(request)
+                        obj.save()
 
                     data = {
                         'token' : token,
@@ -1346,25 +1348,3 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
         return Response(res, status=status.HTTP_200_OK)
 
-# class OnlineExitViewSet(viewsets.GenericViewSet):
-#     model = PartnerMemberLog
-#     authentication_classes = (PartnerAuthentication, )
-#     queryset = PartnerMemberLog.objects.all()
-#     serializer_class = PartnerMemberLogSerializer
-
-#     def list(self, request):
-#         return Response([], status=status.HTTP_200_OK)
-    
-#     def create(self, request):
-#         response = {}
-
-#         request.data.update({
-#             'token' : request.user.token,
-#             'member_code' : request.user.member_code,
-#             'partner_id' : request.user.partner_account.id,
-#             'log_type' : 'OUT'
-#         })
-
-#         partner_member_log(request.data)
-
-#         return Response(request.data, status=status.HTTP_201_CREATED)
