@@ -91,6 +91,6 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			if enquiry_status == 'settled':
 				queryset = queryset.filter(status='settled').allow_filtering()
 
-		data = [dict(row) for row in queryset]
+		data = [dict(row) for row in queryset.limit(None)]
 		serializer = WagerEnquirySerializer(data)
 		return Response(serializer.data, status=status.HTTP_200_OK)
