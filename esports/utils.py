@@ -9,6 +9,14 @@ from django.db import transaction
 from django.db import connection
 from django.conf import settings
 
+def get_client_ip(request):
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0]
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
+    
 def partner_member_log(log_data):
     with transaction.atomic():
         channel_count = '{}_count'.format(log_data['channel'])
