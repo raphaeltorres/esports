@@ -98,7 +98,7 @@ class BetsSerializer(serializers.BaseSerializer):
 		if instance.status == 'confirmed':
 			odds = Odds.objects.get(pk=instance.odds_id)
 			instance.status = validated_data.get('status', instance.status)
-			instance.settlement_date_created = timezone.now()
+			# instance.settlement_date_created = timezone.now()
 			instance.cancel_date = timezone.now()
 			if not instance.combo_status:
 				instance.return_balance(odds)
