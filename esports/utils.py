@@ -10,11 +10,15 @@ from django.db import connection
 from django.conf import settings
 
 def get_client_ip(request):
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded_for:
-        ip = x_forwarded_for.split(',')[0]
+    true_client_ip = request.META.get('True-Client-IP')
+    if true_client_ip:
+        ip = true_client_ip
     else:
-        ip = request.META.get('REMOTE_ADDR')
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = request.META.get('REMOTE_ADDR')
     return ip
     
 def partner_member_log(log_data):
