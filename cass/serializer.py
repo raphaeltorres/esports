@@ -56,7 +56,7 @@ class ComboBetsSerializer(serializers.BaseSerializer):
 
 			for bt in bets:
 				bt.status = 'cancelled'
-				bt.settlement_date_created = now
+				# bt.settlement_date_created = now
 				bt.cancel_date = now
 				bt.save()
 
