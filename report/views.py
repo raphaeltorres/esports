@@ -98,16 +98,17 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		for row in combo_bets:
 			combo_bt = queryset.filter(combo_bet_id=row.id).allow_filtering()
 
-			if row.result =='win':
-				combo_bt = combo_bt.filter(result='win').allow_filtering()
-			elif row.result == 'loss':
-				combo_bt = combo_bt.filter(result='loss').allow_filtering()
+			if combo_bt.first():
+				if row.result =='win':
+					combo_bt = combo_bt.filter(result='win').allow_filtering()
+				elif row.result == 'loss':
+					combo_bt = combo_bt.filter(result='loss').allow_filtering()
 
-			combo_dict = dict(combo_bt.first())
-			combo_bet = dict(row)
-			combo_data.append({**combo_dict, **combo_bet})
+				combo_dict = dict(combo_bt.first())
+				combo_bet = dict(row)
+				combo_data.append({**combo_dict, **combo_bet})
 
 		data = [dict(row) for row in queryset.filter(combo_status=False).limit(None)]
 		serializer = WagerEnquirySerializer([*data, *combo_data])
-		
+
 		return Response(serializer.data, status=status.HTTP_200_OK)
