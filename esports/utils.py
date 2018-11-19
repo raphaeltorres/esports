@@ -16,7 +16,7 @@ def get_client_ip(request):
     else:
         ip = request.META.get('REMOTE_ADDR')
     return ip
-
+    
 def partner_member_log(log_data):
     with transaction.atomic():
         channel_count = '{}_count'.format(log_data['channel'])

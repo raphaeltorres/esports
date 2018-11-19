@@ -16,7 +16,7 @@ import math, datetime
 from django.db import transaction
 from django.utils import timezone
 from django.db import connection
-
+from esports.utils import *
 import ipaddress
 
 BET_OPTION_STATUS = (
@@ -280,18 +280,17 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		partner_account_id = data.get('partner_account', False)
 		bet_amount = data.get('bet_amount', False)
 		odd = data.get('odds', False)
-		ip_address = data.get('ip_address', False)
 		bet_selection_type = data.get('bet_selection_type', False)
-
+		
 		errors = {}
 
-		if ip_address:
-			try:
-				ip = ipaddress.ip_address(ip_address)
-			except ValueError:
-				errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
-		else:
-			errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
+		# if ip_address:
+		# 	try:
+		# 		ip = ipaddress.ip_address(ip_address)
+		# 	except ValueError:
+		# 		errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
+		# else:
+		# 	errors.update({'ip_address': ['无法确认IP地址. 请尝试刷新.'] })
 
 		if partner_account_id:
 
@@ -385,6 +384,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		return data
 
 	def create(self, validated_data):
+		request = self.context['request']
+
 		odds_data = validated_data.get('odds_data')
 		partner_account_data = validated_data.get('partner_account_data')
 		exchange_rate = partner_account_data.partner_account.exchange_rate
@@ -394,7 +395,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.odds_id = validated_data.get('odds_data')
 		bets.partner_account = validated_data.get('partner_account')
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
-		bets.ip_address = validated_data.get('ip_address')
+		bets.ip_address = get_client_ip(request)
 		bets.odds = validated_data.get('odds')
 		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate	
 		bets.other_odds = bets.euro_odds

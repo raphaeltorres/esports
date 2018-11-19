@@ -107,6 +107,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			combo_bet = dict(row)
 			combo_data.append({**combo_dict, **combo_bet})
 
-		data = [dict(row) for row in queryset.filter(combo_status=False)]
+		data = [dict(row) for row in queryset.filter(combo_status=False).limit(None)]
 		serializer = WagerEnquirySerializer([*data, *combo_data])
+		
 		return Response(serializer.data, status=status.HTTP_200_OK)
