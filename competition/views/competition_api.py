@@ -501,13 +501,10 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             })
 
                             if result_type.lower() == 'proposition':
-                                odds_search.update({'selection' : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection)})
+                                odds_search.update({'selection' : reversed(sorted(selection)) if 'ou' not in odds['bet_type_short_name'].lower() else sorted(selection)})
 
                             result_json.append(odds_search)
                         else:
-                            # if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or odds['result_type'] == 'P':
-                            #     result_type = 'Scoreline' if odds['result_type'] == 'S' else 'proposition'
-
                             x = {
                                   "odds_id": odds['odds_id'],
                                   "game_market_name": odds['game_market_name'],
@@ -540,8 +537,6 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
                         
                         result_json.append(x)
-
-                print(result_json)
 
                 match_market = []
                 map_market = []
