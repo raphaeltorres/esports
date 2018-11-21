@@ -92,7 +92,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 				queryset = queryset.filter(status='settled').allow_filtering()
 
 		# combo = queryset.filter(combo_status=True)
-		# combo_data = []
+		combo_data = []
 
 		# for row in combo_bets:
 		# 	combo_bt = queryset.filter(combo_bet_id=row.id).allow_filtering()
