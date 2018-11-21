@@ -312,17 +312,17 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         # cancelled_bet = None
         # confirmed_bet = None
 
-        # if qstatus:
-        #     if qstatus == 'all':
-        #         bet_status.append('cancelled')
+        if qstatus:
+            if qstatus == 'all':
+                bet_status.append('cancelled')
 
-        #     if qstatus == 'cancelled':
-        #         bet_status = ['cancelled']
+            if qstatus == 'cancelled':
+                bet_status = ['cancelled']
 
-        #     data = [dict(row) for row in queryset if row.status in bet_status]
-        # else:
-        #     queryset = queryset.filter(status__in=bet_status).allow_filtering()
-        #     data = [dict(row) for row in queryset]
+            data = [dict(row) for row in queryset if row.status in bet_status]
+        else:
+            queryset = queryset.filter(status__in=bet_status).allow_filtering()
+            data = [dict(row) for row in queryset]
         
 
         combo_data = []
@@ -338,9 +338,9 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             combo_bet = dict(combo)
             combo_data.append({**combo_dict, **combo_bet})
 
-        if qstatus == 'cancelled':
-            combo_data = [item for item in combo_data if item['status'] == 'cancelled']
-            data = [item for item in data if item['status'] == 'cancelled']
+        # if qstatus == 'cancelled':
+        #     combo_data = [item for item in combo_data if item['status'] == 'cancelled']
+        #     data = [item for item in data if item['status'] == 'cancelled']
 
         serializer = CancelBetsSerializer([*data, *combo_data])
         return Response(serializer.data, status=status.HTTP_200_OK)
