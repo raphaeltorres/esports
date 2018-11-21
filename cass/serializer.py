@@ -295,19 +295,20 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if partner_account_id:
 
 			try:
-				partner_account = PartnerAccount.objects.get(pk=partner_account_id)
-				wallet_balance = partner_account.wallet_balance
+				with transaction.atomic():
+					partner_account = PartnerAccount.objects.select_for_update().get(pk=partner_account_id)
+					wallet_balance = partner_account.wallet_balance
 
-				if not partner_account.status:
-					errors.update({'partner_account': ['户口已被暂停']})
+					if not partner_account.status:
+						errors.update({'partner_account': ['户口已被暂停']})
 					
-				if wallet_balance >= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['钱包余额不足']})
+					if wallet_balance >= 0 and wallet_balance < bet_amount:
+						errors.update({'partner_account': ['钱包余额不足']})
 
-				if wallet_balance <= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['钱包余额不足']})
+					if wallet_balance <= 0 and wallet_balance < bet_amount:
+						errors.update({'partner_account': ['钱包余额不足']})
 
-				data['partner_account_data'] = partner_account
+					data['partner_account_data'] = partner_account
 			except ObjectDoesNotExist:
 				errors.update({'partner_account': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
 		else:
