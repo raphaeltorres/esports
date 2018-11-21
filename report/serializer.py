@@ -167,7 +167,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				raise serializers.ValidationError({'errors': 'Event id is invalid.'})
 
 		bets = BetPlacement.objects.all()
-		
+
 		for row in obj.partner_accounts.all():
 
 			confirm = []
@@ -225,7 +225,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			# 			winlossl = combo.combo_amount
 			# 			user_loss.append(-float(winlossl))
 
-			for bets in account_bets.filter(combo_status=False):
+			for bets in account_bets:
 
 				if bets.status == 'confirmed' or bets.status == 'settled':
 					total_bet_amount.append(float(bets.bet_amount))
