@@ -166,6 +166,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			except ValueError:
 				raise serializers.ValidationError({'errors': 'Event id is invalid.'})
 
+		bets = BetPlacement.objects.all()
+		
 		for row in obj.partner_accounts.all():
 
 			confirm = []
@@ -175,7 +177,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 			total_bet_amount = []
 
-			account_bets = BetPlacement.filter(partner_account=row.id).allow_filtering()
+			account_bets = bets.filter(partner_account=row.id).allow_filtering()
 
 			if eventid:
 				account_bets = account_bets.filter(event_id=eventid).allow_filtering()
