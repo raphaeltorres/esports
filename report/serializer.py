@@ -264,6 +264,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 						stakel = exchange_amount
 						winlossf = 0
 						winlossl = 0
+						user_win.append(original_amount)
 				else:
 					settlement = 'pending settlement'
 					stakef = original_amount
