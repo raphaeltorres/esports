@@ -58,6 +58,7 @@ class TransactionDeleted(models.Model):
 	status = models.CharField(max_length=50, choices=STATUS_OPTIONS, help_text="Transaction status", default="success")
 	date_created = models.DateTimeField(help_text="Date the record was created")
 	date_last_edited = models.DateTimeField(help_text="Date the record was last edited.")
+	unsettle_datetime = models.DateTimeField(null=True, blank=True, help_text="Unsettlement date time.")
 
 	class Meta:
 		db_table = "transaction_deleted"
