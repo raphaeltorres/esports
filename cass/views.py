@@ -326,7 +326,8 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         
 
         combo_data = []
-        data = [dict(row) for row in queryset.filter(combo_status=False)]
+        # data = [dict(row) for row in queryset.filter(combo_status=False)]
+        data = [dict(row) for row in queryset]
         combo_bets = [str(row.combo_bet_id) for row in queryset.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
 
         for cb in list(set(combo_bets)):
