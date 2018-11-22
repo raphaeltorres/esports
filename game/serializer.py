@@ -56,6 +56,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 					'game_market_name' : row['game_market_name'],
 					'market_type' : row['market_type'].name,
 					'market_option' : row['market_option'],
+					'order_number' : row['order_number']if row.get('order_number') else 0,
 					'selected' : row['selected']})
 			GameProfileMarket.objects.bulk_create(profile_market)
 		
@@ -96,6 +97,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 					'game_market_name' : row['game_market_name'],
 					'market_type' : row['market_type'].id,
 					'market_option' : row['market_option'],
+					'order_number' : row['order_number']if row.get('order_number') else 0,
 					'selected' : row['selected']
 				} for row in game_profile_market]
 

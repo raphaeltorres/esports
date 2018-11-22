@@ -139,7 +139,7 @@ class EventSerializer(serializers.ModelSerializer):
 	def create(self, validated_data):
 		event = Event.objects.create(**validated_data)
 
-		game_profile = event.competition.game_profile.profilemarket.filter(selected=True)
+		game_profile = event.competition.game_profile.profilemarket.filter(selected=True).order_by('order_number','id')
 		num_maps = event.competition.game_profile.num_maps
 		round_maps = game_profile.filter(market_option='round')
 
