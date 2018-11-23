@@ -251,12 +251,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 				# check if it is within the stake limit
 				if bet_amount <= member_stake_limit:
-					print("\n\r")
-					print(">>>>>START check limit")
-					print("max_payout: {}".format(obj.event.max_payout))
-					print("kwargs: {}".format(kwargs))
-					print("partner_account: {}".format(category_multiplier))
-					print(">>>>>END check limit")
+					# print("\n\r")
+					# print(">>>>>START check limit")
+					# print("max_payout: {}".format(obj.event.max_payout))
+					# print("kwargs: {}".format(kwargs))
+					# print("partner_account: {}".format(category_multiplier))
+					# print(">>>>>END check limit")
 					print("\n\r")
 				else:
 					# return error [Member can only bet member_stake_limit] and member_stake_limit

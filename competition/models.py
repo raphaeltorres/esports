@@ -15,6 +15,7 @@ import logging
 from django.conf import settings
 from cassandra.query import SimpleStatement
 from cassandra.cluster import Cluster
+from esports.utils import *
 
 TEAM_PLAYER_OPTIONS = (
     ('Team','Team'),
@@ -301,6 +302,7 @@ class Odds(ChangesMixin, models.Model):
 	bet_result_type = models.CharField(default='S',max_length=1, db_index=True, choices=RESULT_TYPE_OPTIONS, help_text="Bet result type.")
 	bet_type_selection = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True) 
 	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
+	manual_base_spread = models.BooleanField(default=False, help_text="Manual Base Spread")
 	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
 
 	game_type_id = models.IntegerField(null=True, blank=True)
@@ -501,21 +503,21 @@ class Odds(ChangesMixin, models.Model):
 		if odds_id.market_option == 'round' or odds_id.market_option == 'map':
 			gen_max_bet_weightage = 'map_round_{}'.format(odds_id.bet_type_name).lower()
 			max_bet_weightage = general_settings.get(gen_max_bet_weightage)
-			
-			print("gen_max_bet_weightage map_round: {}".format(gen_max_bet_weightage))
-			print("max_bet_weightage map_round: {}".format(max_bet_weightage))
 		else:
 			# Gets max bet weightage from bet type
 			max_bet_weightage = odds_id.bet_type.max_bet_weightage
-			print("max_bet_weightage match: {}".format(max_bet_weightage))
+			# print("max_bet_weightage match: {}".format(max_bet_weightage))
 
 		if not max_bet_weightage:
 			max_bet_weightage = odds_id.bet_type.max_bet_weightage
 			# print("market_option: {}".format(odds_id.market_option))
 			# return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
-			
-		# Get base spread from odds. if empty, get from bet type
-		base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
+
+		if odds_id.manual_base_spread:
+			base_spread = float(get_manual_base_spread(odds_id.odds))
+		else:
+			# Get base spread from odds. if empty, get from bet type
+			base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
 
 		max_bet_jump = general_settings.get('max_bet_jump', None)
 		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
@@ -585,7 +587,8 @@ class Odds(ChangesMixin, models.Model):
 
 		# print("=================================")
 		# print("max_bet_amount: {}".format(max_bet_amount))
-		print("max_bet: {}".format(max_bet))
+		# print("max_bet: {}".format(max_bet))
+		# print("max_bet_jump: {}".format(max_bet_jump))
 		# print("spread: {}".format(spread))
 		# print("max_bet_weightage: {}".format(max_bet_weightage))
 		# print("max_payout: {}".format(max_payoutf))
@@ -593,9 +596,9 @@ class Odds(ChangesMixin, models.Model):
 		# print("allowed_bet_amount: {}".format(allowed_bet_amount))
 		# print("auto_pause_amount_trigger: {}".format(auto_pause_amount_trigger))
 		# print("auto_pause_percent_trigger: {}".format(auto_pause_percent_trigger))
-		print("trigger_times: {}".format(trigger_times))
+		# print("trigger_times: {}".format(trigger_times))
 		# print("jump_point: {}".format(jump_point))
-		print("jump_trigger: {}".format(jump_trigger))
+		# print("jump_trigger: {}".format(jump_trigger))
 		# print("market_option: {}".format(odds_id.market_option))
 		# print("bet_type_name: {}".format(odds_id.bet_type_name))
 		# print("=================================")
@@ -679,6 +682,7 @@ class Odds(ChangesMixin, models.Model):
 		home = ['home', 'over', 'odd', 'yes']
 		away = ['away', 'under', 'even', 'no']
 
+		manual_base_spread = obj.manual_base_spread
 
 		if bet_selection_type in home:
 			second_bst = away[home.index(bet_selection_type)]
@@ -694,15 +698,17 @@ class Odds(ChangesMixin, models.Model):
 				new_odds1 = 1 - jp
 			else:
 				new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
-			print("ERRRRRR: {}".format(round((obj.odds[bet_selection_type]) - (-1),2)))
-			print("JUMPPOINT: {}".format(jp))
+
 			# new_odds1 = -(new_odds1+(jump_point/100))
 
 		# print("ODDS: {}".format(odds))
 		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
+		if manual_base_spread:
+			b = float(get_manual_base_spread({bet_selection_type: new_odds1})) / 100
+		else:
+			b = float(spread) / 100
 
 		h = new_odds1
-		b = float(spread) / 100
 		new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 
 		if new_odds2 < 0:
@@ -711,6 +717,7 @@ class Odds(ChangesMixin, models.Model):
 
 		print("ODDS1: {}".format(new_odds1))
 		print("ODDS2: {}".format(new_odds2))
+		print("BASE: {}".format(b))
 		print("JUMP POINT: {}".format(jump_point/100))
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close

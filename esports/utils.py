@@ -140,4 +140,42 @@ def get_max_bet_amount(market_option, market_name, max_bet_weightage, game_setti
 
     return max_bet_amount
 
+def get_manual_base_spread(odds):
+    # for k,v in odds.items():
+    print("============")
+    print(odds)
+    odds_ = {}
+    for k,v in odds.items():
+        if v > 0:
+            odds_.update({k: v})
+
+    odds_key = min(odds_, key=odds.get)
+    odds_val = odds_[odds_key]
+    print("odds_: {}".format(odds_))
+    print("odds_key: {}".format(odds_key))
+    print("odds_val: {}".format(odds_val))
+    print("================")
+
+    if odds_val < 0:
+        print("WHAT????????????????")
+        return False
+
+    if odds_val >= 0.01 and odds_val <= 0.09:
+        manual_base_spread = 8
+    elif odds_val >= 0.1 and odds_val <= 0.29:
+        manual_base_spread = 12
+    elif odds_val >= 0.3 and odds_val <= 0.49:
+        manual_base_spread = 16
+    elif odds_val >= 0.5 and odds_val <= 0.69:
+        manual_base_spread = 20
+    elif odds_val >= 0.7:
+        manual_base_spread = 30
+
+    print("<<<<<<<<<<<<<<<<<<<<")
+    print(odds)
+    print(manual_base_spread)
+    print("<<<<<<<<<<<<<<<<<<<<")
+
+    return manual_base_spread
+
 
