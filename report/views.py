@@ -15,9 +15,12 @@ from partner.models import Partner, Bets
 from .serializer import WagerReportSerializer, WagerEnquirySerializer
 from .filters import WagerReportFilter, WagerEnquiryFilter
 from cass.models import BetPlacement, ComboBets
+from partner.models import Partner
 import datetime
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from datetime import timedelta
+from django.db import connection
+from functools import reduce
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
@@ -33,6 +36,95 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	serializer_class = WagerReportSerializer
 	queryset = Partner.objects.all()
 	filter_class = WagerReportFilter
+
+	def list(self, request):
+		from_date = request.query_params.get('from_date')
+		to_date = request.query_params.get('to_date')
+		qstatus = request.query_params.get('status')
+		eventid = request.query_params.get('event_id')
+
+		if eventid:
+			try:
+				int(eventid)
+			except ValueError:
+				raise ParseError('Event id is invalid.')
+
+		if from_date and to_date:
+			start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+		else:
+			bets = BetPlacement.objects.all()
+
+		if qstatus:
+			if qstatus == 'settled':
+				bets = bets.filter(status__in=['settled']).allow_filtering()
+			elif qstatus == 'unsettle': 
+				bets = bets.filter(status__in=['confirmed']).allow_filtering()
+
+		bet_list = list(bets)
+
+		cursor = connection.cursor()
+		sql = "SELECT id,partner_account_id FROM partner_account WHERE status = 1"
+		cursor.execute(sql)
+		desc = cursor.description
+
+		partner = []
+		partner_account = []
+		
+		for rw in cursor.fetchall():
+			raw = dict(zip([col[0] for col in desc], rw))
+			partner_account.append({
+				'id' : raw.get('id'),
+				'partner_account_id' : raw.get('partner_account_id')
+		})
+
+		for row in Partner.objects.all():
+			confirmed_amount = []
+			cancelled_amount = []
+			company_win_loss = []
+
+			partner_accounts = [item for item in partner_account if item["partner_account_id"] == row.id]
+			
+			partner_cancel_amount = 0
+			partner_confirmed_amount = 0
+			partner_total_cancel = 0
+			partner_total_confirmed = 0
+			company_win_loss = 0
+
+			if partner_accounts:
+				for pa in partner_accounts:
+					confirm = []
+					cancelled_amount = []
+					total_cancelled_bets = []
+					user_loss = []
+					bets_details = []
+					total_bet_amount = []
+
+					partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'], bet_list))
+					
+					if partner_account_bets:
+						cancel = [row.bet_amount for row in partner_account_bets if row['status'] == 'cancelled']
+						confirmed = [row.bet_amount for row in partner_account_bets if row['status'] == 'confirmed' or row['status'] == 'settled']
+						win = [row.winnings for row in partner_account_bets if row['result'] == 'win' or row['result'] == 'draw']
+
+						partner_cancel_amount = partner_cancel_amount + sum(cancel)
+						partner_confirmed_amount = partner_confirmed_amount + sum(confirmed)
+						partner_total_cancel = partner_total_cancel + len(cancel)
+						partner_total_confirmed = partner_total_confirmed + len(confirmed)
+						company_win_loss  = company_win_loss + (sum(win)-sum(confirmed))
+
+			partner.append({ 
+				'id' : row.id,
+				'partner_code' : row.partner_code,
+				'confirm_amount' : partner_confirmed_amount,
+				'cancel_amount' : partner_cancel_amount,
+				'confirm_wager' : partner_total_confirmed,
+				'cancel_wager' : partner_total_cancel,
+				'company_win_loss' : company_win_loss
+			})
+
+		return Response(partner, status=status.HTTP_200_OK)
 
 class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	permission_classes = [IsAuthenticated, IsAdminUser,]
