@@ -52,9 +52,9 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 		if from_date and to_date:
 			start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 			end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-			bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+			bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date, combo_status=False).allow_filtering()
 		else:
-			bets = BetPlacement.objects.all()
+			bets = BetPlacement.objects.filter(combo_status=False).allow_filtering()
 
 		if qstatus:
 			if qstatus == 'settled':
@@ -142,7 +142,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		event_id = request.query_params.get('event_id', False)
 		enquiry_status = request.query_params.get('status')
 
-		queryset = BetPlacement.objects.all()
+		queryset = BetPlacement.objects.filter(combo_status=False).allow_filtering()
 		combo_bets = ComboBets.objects.all()
 		
 		if wager_no:
