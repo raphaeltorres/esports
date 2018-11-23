@@ -142,7 +142,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		event_id = request.query_params.get('event_id', False)
 		enquiry_status = request.query_params.get('status')
 
-		queryset = BetPlacement.objects.filter(combo_status=False)
+		queryset = BetPlacement.objects.filter(combo_status=False).allow_filtering()
 		combo_bets = ComboBets.objects.all()
 		
 		if wager_no:
