@@ -166,6 +166,8 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			except ValueError:
 				raise serializers.ValidationError({'errors': 'Event id is invalid.'})
 
+		bets = BetPlacement.objects.all()
+
 		for row in obj.partner_accounts.all():
 
 			confirm = []
@@ -175,7 +177,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 			bets_details = []
 			total_bet_amount = []
 
-			account_bets = BetPlacement.filter(partner_account=row.id).allow_filtering()
+			account_bets = bets.filter(partner_account=row.id).allow_filtering()
 
 			if eventid:
 				account_bets = account_bets.filter(event_id=eventid).allow_filtering()
@@ -193,37 +195,37 @@ class WagerReportSerializer(serializers.ModelSerializer):
 				elif status == 'unsettle': 
 					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
-			combo_bets = [str(row.combo_bet_id) for row in account_bets.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
+			# combo_bets = [str(row.combo_bet_id) for row in account_bets.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
 			
-			for cb in list(set(combo_bets)):
-				combo = ComboBets.objects.get(id=cb)
+			# for cb in list(set(combo_bets)):
+			# 	combo = ComboBets.objects.get(id=cb)
 				
-				if combo.status == 'confirmed' or combo.status == 'settled':
-					total_bet_amount.append(float(combo.combo_amount))
-					confirm.append(float(combo.combo_amount))
-					confirmed_amount.append(float(combo.combo_amount))
-				elif combo.status == 'cancelled':
-					cancel.append(combo.combo_amount)
-					cancelled_amount.append(float(combo.combo_amount))
+			# 	if combo.status == 'confirmed' or combo.status == 'settled':
+			# 		total_bet_amount.append(float(combo.combo_amount))
+			# 		confirm.append(float(combo.combo_amount))
+			# 		confirmed_amount.append(float(combo.combo_amount))
+			# 	elif combo.status == 'cancelled':
+			# 		cancel.append(combo.combo_amount)
+			# 		cancelled_amount.append(float(combo.combo_amount))
 
-				if combo.result:
-					settlement = combo.result
+			# 	if combo.result:
+			# 		settlement = combo.result
 			
-					if combo.result == 'win':
-						stakef = combo.combo_amount
-						stakel = combo.combo_amount
-						winlossf = round(combo.winnings,2)
-						winlossl = round(combo.winnings,2)
-						user_win.append(float(winlossl))
+			# 		if combo.result == 'win':
+			# 			stakef = combo.combo_amount
+			# 			stakel = combo.combo_amount
+			# 			winlossf = round(combo.winnings,2)
+			# 			winlossl = round(combo.winnings,2)
+			# 			user_win.append(float(winlossl))
 						
-					elif settlement == 'loss':
-						stakef = combo.combo_amount
-						stakel = combo.combo_amount
-						winlossf = combo.combo_amount
-						winlossl = combo.combo_amount
-						user_loss.append(-float(winlossl))
+			# 		elif settlement == 'loss':
+			# 			stakef = combo.combo_amount
+			# 			stakel = combo.combo_amount
+			# 			winlossf = combo.combo_amount
+			# 			winlossl = combo.combo_amount
+			# 			user_loss.append(-float(winlossl))
 
-			for bets in account_bets.filter(combo_status=False):
+			for bets in account_bets:
 
 				if bets.status == 'confirmed' or bets.status == 'settled':
 					total_bet_amount.append(float(bets.bet_amount))
@@ -262,6 +264,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 						stakel = exchange_amount
 						winlossf = 0
 						winlossl = 0
+						user_win.append(original_amount)
 				else:
 					settlement = 'pending settlement'
 					stakef = original_amount

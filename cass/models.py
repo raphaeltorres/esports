@@ -207,25 +207,26 @@ class BetPlacement(Model):
 		print('return cancelled bets')
 
 	def deduct_wallet(self, partner_account, odds):
-		trans = Transaction.objects.create(**{
-			'operator_id' : partner_account.partner_account.id,
-			'member' : partner_account,
-			'transaction_type' : 'bet',
-			'description' : 'Bet placement',
-            'currency' : 'RMB',
-            'amount' : self.bet_amount,
-            'reference_no' : self.id,
-            'odd' : odds
-        })
+		with transaction.atomic():
+			trans = Transaction.objects.create(**{
+				'operator_id' : partner_account.partner_account.id,
+				'member' : partner_account,
+				'transaction_type' : 'bet',
+				'description' : 'Bet placement',
+            	'currency' : 'RMB',
+            	'amount' : self.bet_amount,
+            	'reference_no' : self.id,
+            	'odd' : odds
+        	})
 		
-		balance = Balance.objects.create(** {
-			"transaction_id": trans,
-			"member": partner_account,
-        	"operator_id": partner_account.partner_account.id,
-        	"currency": 'RMB',
-        	"balance": self.bet_amount * -1})
+			balance = Balance.objects.create(** {
+				"transaction_id": trans,
+				"member": partner_account,
+        		"operator_id": partner_account.partner_account.id,
+        		"currency": 'RMB',
+        		"balance": self.bet_amount * -1})
 
-		print('deduct_post_save')
+			print('deduct_post_save')
 
 	def __init__(self, *args, **kwargs):
 		super(BetPlacement, self).__init__(*args, **kwargs)

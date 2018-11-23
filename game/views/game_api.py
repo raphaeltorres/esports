@@ -101,7 +101,8 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
                     FROM game_market_profile gmp
                     LEFT JOIN market_type mt ON mt.id = gmp.market_type_id
                     LEFT JOIN bet_type bt ON bt.id = mt.bet_type_id
-                    WHERE game_profile_id IN ({})""".format(ids)
+                    WHERE game_profile_id IN ({}) 
+                    ORDER BY gmp.order_number, gmp.id ASC""".format(ids)
 
             gprofile_market.execute(gpm)
             gpm_desc = gprofile_market.description

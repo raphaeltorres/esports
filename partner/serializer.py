@@ -189,7 +189,8 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 							reference_no=row.reference_no,
 							status=row.status,
 							date_created=row.date_created,
-							date_last_edited=row.date_last_edited) for row in all_transaction])
+							date_last_edited=row.date_last_edited,
+							unsettle_datetime=timezone.now()) for row in all_transaction])
 				trans.delete()
 				combo_trans.delete()
 
@@ -419,7 +420,8 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					reference_no=row.reference_no,
 					status=row.status,
 					date_created=row.date_created,
-					date_last_edited=row.date_last_edited) for row in all_transaction])
+					date_last_edited=row.date_last_edited,
+					unsettle_datetime=timezone.now()) for row in all_transaction])
 			trans.delete()
 			combo_trans.delete()
 

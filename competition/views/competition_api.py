@@ -517,7 +517,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                 }
 
                             if result_type.lower() == 'proposition':
-                                x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
+                                x.update({'selection' : reversed(sorted([v for k,v in enumerate(odds['odds'])])) if 'ou' not in odds['bet_type_short_name'].lower() else sorted([v for k,v in enumerate(odds['odds'])])})
+                                # x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
                             
                             result_json.append(x)
                     elif not results:
@@ -534,7 +535,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         }
 
                         if result_type.lower() == 'proposition':
-                            x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
+                            x.update({'selection' : reversed(sorted([v for k,v in enumerate(odds['odds'])])) if 'ou' not in odds['bet_type_short_name'].lower() else sorted([v for k,v in enumerate(odds['odds'])])})
+                            # x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
                         
                         result_json.append(x)
 

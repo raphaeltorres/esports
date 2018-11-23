@@ -56,6 +56,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 					'game_market_name' : row['game_market_name'],
 					'market_type' : row['market_type'].name,
 					'market_option' : row['market_option'],
+					'order_number' : row['order_number']if row.get('order_number') else 0,
 					'selected' : row['selected']})
 			GameProfileMarket.objects.bulk_create(profile_market)
 		
@@ -96,6 +97,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 					'game_market_name' : row['game_market_name'],
 					'market_type' : row['market_type'].id,
 					'market_option' : row['market_option'],
+					'order_number' : row['order_number'],
 					'selected' : row['selected']
 				} for row in game_profile_market]
 
@@ -114,6 +116,7 @@ class GameProfileSerializer(serializers.ModelSerializer):
 						game_market_prof.game_market_name = row.get('game_market_name', game_market_prof.game_market_name)
 						game_market_prof.market_type = row.get('market_type', game_market_prof.market_type)
 						game_market_prof.market_option = row.get('market_option', game_market_prof.market_option)
+						game_market_prof.order_number = row.get('order_number', game_market_prof.order_number)
 						game_market_prof.selected = row.get('selected', game_market_prof.selected)
 
 						if game_market_prof.changes():

@@ -295,19 +295,20 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if partner_account_id:
 
 			try:
-				partner_account = PartnerAccount.objects.get(pk=partner_account_id)
-				wallet_balance = partner_account.wallet_balance
+				with transaction.atomic():
+					partner_account = PartnerAccount.objects.select_for_update().get(pk=partner_account_id)
+					wallet_balance = partner_account.wallet_balance
 
-				if not partner_account.status:
-					errors.update({'partner_account': ['户口已被暂停']})
+					if not partner_account.status:
+						errors.update({'partner_account': ['户口已被暂停']})
 					
-				if wallet_balance >= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['钱包余额不足']})
+					if wallet_balance >= 0 and wallet_balance < bet_amount:
+						errors.update({'partner_account': ['钱包余额不足']})
 
-				if wallet_balance <= 0 and wallet_balance < bet_amount:
-					errors.update({'partner_account': ['钱包余额不足']})
+					if wallet_balance <= 0 and wallet_balance < bet_amount:
+						errors.update({'partner_account': ['钱包余额不足']})
 
-				data['partner_account_data'] = partner_account
+					data['partner_account_data'] = partner_account
 			except ObjectDoesNotExist:
 				errors.update({'partner_account': ['Invalid pk {} - object doesnt exist.'.format(partner_account_id)] })
 		else:
@@ -513,6 +514,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'game_type_name' : obj['bets'].game_type_name,
 			'event_name' : obj['bets'].event_name,
 			'competition_name' : obj['bets'].competition_name,
+			'competition_id' : odds_data.event.competition.id,
+			'game_type_id' : obj['bets'].game_type_id,
 			'market_name' : odds_data.game_market_name if odds_data.game_market_name else odds_data.market_type_name,
 			'selection' : obj['bets'].bet_selection_type,
 			'ip_address' : obj['bets'].ip_address,
@@ -554,7 +557,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
     	ids = ','.join(map(str, event_ids))
     	if ids:
-	    	sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
+	    	sql = """SELECT ev.id,co.id as competition_id,gt.id as game_type_id,ev.name,event_date 
+	    			 FROM event ev, competition co, game_type gt
+	    			 WHERE co.id = ev.competition_id AND gt.id = co.game_type_id AND ev.id IN ({})""" .format(ids)
 	    	event = connection.cursor()
 	    	event.execute(sql)
 	    	event_desc = event.description
@@ -564,7 +569,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    		event_data = {
 	    			'event_id' : raw.get('id'),
 	    			'event_name' : raw.get('name'),
-	    			'event_date' : raw.get('event_date')
+	    			'event_date' : raw.get('event_date'),
+	    			'competition_id' : raw.get('competition_id'),
+	    			'game_type_id' : raw.get('game_type_id')
 	    		}
 
 	    		events.append(event_data) 
@@ -605,30 +612,6 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
 	    		pa_data.append(pdata)
 
-
-	    	# member = connection.cursor()
-	    	# query = """SELECT pa.id,
-	    	# 				  p.partner_code,
-	    	# 				  ac.category_name,
-	    	# 				  ac.color_code  
-	    	# 		   FROM partner_account pa
-	    	# 		   LEFT JOIN partner p ON p.id = pa.partner_account_id
-	    	# 		   LEFT JOIN account_category ac on ac.id = pa.category_id 
-	    	# 		   WHERE pa.id IN ({})""".format(','.join(map(str, partner_account_id)))
-	    	# member.execute(query)
-	    	# member_desc = member.description
-
-	    	# for mb in member:
-	    	# 	mb_raw = dict(zip([col[0] for col in member_desc], mb))
-	    	# 	mb_data = {
-	    	# 		'partner_account_id' : mb_raw.get('id'),
-	    	# 		'partner_code' : mb_raw.get('partner_code'),
-	    	# 		'account_category' : mb_raw.get('category_name'),
-	    	# 		'account_color' : mb_raw.get('color_code')
-	    	# 	}
-	    		
-	    	# 	members.append(mb_data)
-
 	    	for row in obj:
 	    		winnings = math.floor(round(float(row['bet_amount'] * row['other_odds']),2)*100)/100
 	    		event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
@@ -651,9 +634,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    		combo_odds = None 
 	    		combo_amount = None
 
-	    		if row['combo_status']:
-	    			combo_odds = round(row['combo_odds'],2)
-	    			combo_amount = row['combo_amount']
+	    		# if row['combo_status']:
+	    		# 	combo_odds = round(row['combo_odds'],2)
+	    		# 	combo_amount = row['combo_amount']
 
 	    		data.append({
 	    			'id' : counter,
@@ -662,8 +645,10 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 					'member_code' : row['member_code'],
 					'ip_address' : row['ip_address'],
 					'event_name' : event_search['event_name'],
+					'competition_id' : event_search['competition_id'],
 					'competition_name' :row['competition_name'],
 					'game_type_name' : row['game_type_name'],
+					'game_type_id' : event_search['game_type_id'],
 					'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
 					'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
 					'earnings-f' : '{} {}'.format(round(winnings,2), row['currency']),
