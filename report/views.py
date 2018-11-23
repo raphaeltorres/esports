@@ -18,9 +18,9 @@ from cass.models import BetPlacement, ComboBets
 from partner.models import Partner
 import datetime
 from cassandra.util import datetime_from_uuid1, uuid_from_time
-from datetime import timedelta
 from django.db import connection
 from functools import reduce
+from datetime import datetime,tzinfo,timedelta
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
