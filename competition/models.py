@@ -412,9 +412,7 @@ class Odds(ChangesMixin, models.Model):
 			'status' : self.status,
 			'market_option' : self.market_option,
 			'handicap_value' : self.handicap,
-			'odds_id' : self.id,
-			'base_spread': self.base_spread,
-			'manual_base_spread': self.manual_base_spread,
+			'odds_id' : self.id
 		}
 
 		h = ['home', 'odd', 'over', 'yes']
@@ -475,7 +473,7 @@ class Odds(ChangesMixin, models.Model):
 		gameclient['data'] = [gameclient_data]
 		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
-		print(fe_data)
+		
 		return fe_data
 
 	def apply_market_rules(self, obj):
