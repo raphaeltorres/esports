@@ -538,6 +538,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				else:
 					second_bst = k
 			instance.odds[second_bst] = a
+			instance.base_spread = basespread_range
 
 		if odds:
 			home = ['home','odd', 'over', 'yes']
