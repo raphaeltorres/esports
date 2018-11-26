@@ -37,7 +37,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	queryset = Partner.objects.all()
 	filter_class = WagerReportFilter
 
-	def list1(self, request):
+	def list(self, request):
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		qstatus = request.query_params.get('status')
@@ -104,7 +104,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 					total_bet_amount = []
 
 					partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
-					combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
+					# combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
 					
 					if partner_account_bets:
 						cancel = [row.bet_amount for row in partner_account_bets if row['status'] == 'cancelled']
@@ -119,29 +119,29 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 						company_win_loss = company_win_loss + ((sum(win)+sum(draw))-sum(confirmed))
 
 					#combo bets release - Dec 1
-					if combo_parner_bets:
-						combo_bets = []
-						for rw in combo_parner_bets:
-							if str(rw.combo_bet_id) not in combo_bets:
-								combo_bets.append(str(rw.combo_bet_id))
+					# if combo_parner_bets:
+					# 	combo_bets = []
+					# 	for rw in combo_parner_bets:
+					# 		if str(rw.combo_bet_id) not in combo_bets:
+					# 			combo_bets.append(str(rw.combo_bet_id))
 
-						for cb in combo_bets:
-							combo = next((item for item in combo_bets_list if str(item['id']) == cb), False)
+					# 	for cb in combo_bets:
+					# 		combo = next((item for item in combo_bets_list if str(item['id']) == cb), False)
 
-							if combo.status == 'confirmed' or combo.status == 'settled':
-								partner_confirmed_amount = partner_confirmed_amount + combo.combo_amount
-								partner_total_confirmed = partner_total_confirmed + 1
-							elif combo.status == 'cancelled':
-								partner_cancel_amount = partner_cancel_amount + combo.combo_amount
-								partner_total_cancel = partner_total_cancel + 1
+					# 		if combo.status == 'confirmed' or combo.status == 'settled':
+					# 			partner_confirmed_amount = partner_confirmed_amount + combo.combo_amount
+					# 			partner_total_confirmed = partner_total_confirmed + 1
+					# 		elif combo.status == 'cancelled':
+					# 			partner_cancel_amount = partner_cancel_amount + combo.combo_amount
+					# 			partner_total_cancel = partner_total_cancel + 1
 
-							if combo.result:
-								settlement = combo.result
+					# 		if combo.result:
+					# 			settlement = combo.result
 
-								if combo.result == 'win':
-									company_win_loss = company_win_loss + (round(combo.winnings,2) - combo.combo_amount)
-							else:
-								company_win_loss = company_win_loss + (-combo.combo_amount)
+					# 			if combo.result == 'win':
+					# 				company_win_loss = company_win_loss + (round(combo.winnings,2) - combo.combo_amount)
+					# 		else:
+					# 			company_win_loss = company_win_loss + (-combo.combo_amount)
 		
 			partner.append({ 
 				'id' : row.id,
