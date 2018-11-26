@@ -116,7 +116,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 						partner_confirmed_amount = partner_confirmed_amount + sum(confirmed)
 						partner_total_cancel = partner_total_cancel + len(cancel)
 						partner_total_confirmed = partner_total_confirmed + len(confirmed)
-						company_win_loss = company_win_loss + ((sum(win))-sum(confirmed))
+						company_win_loss = company_win_loss + ((sum(win)+sum(draw))-sum(confirmed))
 
 					#combo bets release - Dec 1
 					if combo_parner_bets:
