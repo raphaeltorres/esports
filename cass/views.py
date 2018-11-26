@@ -100,9 +100,9 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
 
             # Minimum ticket validation
-            if not len(request.data) >= 3:
-                response['errors'] = {'ticket_count' : ['至少3张门票']}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            # if not len(request.data) >= 3:
+            #     response['errors'] = {'ticket_count' : ['至少3张门票']}
+            #     return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             odds_id = [row['odds_id'] for row in request.data]
             event = Event.objects.filter(odds_event__id__in=odds_id).distinct()
@@ -309,39 +309,41 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
-        # cancelled_bet = None
-        # confirmed_bet = None
+        bet_list = list(queryset)
 
         if qstatus:
+            data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
+
             if qstatus == 'all':
-                bet_status.append('cancelled')
-
+                data = [row for row in bet_list if row['combo_bet_status'] == 0]
             if qstatus == 'cancelled':
-                bet_status = ['cancelled']
-
-            data = [dict(row) for row in queryset if row.status in bet_status]
+                data = [row for row in bet_list if row['status'] == 'cancelled' and row['combo_bet_status'] == 0]
         else:
-            queryset = queryset.filter(status__in=bet_status).allow_filtering()
-            data = [dict(row) for row in queryset]
-        
+            data = [row for row in bet_list if row['combo_bet_status'] == 0]
 
         combo_data = []
-        # data = [dict(row) for row in queryset.filter(combo_status=False)]
-        data = [dict(row) for row in queryset]
-        combo_bets = [str(row.combo_bet_id) for row in queryset.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
+        #combo bets release - Dec 1
+        combo_bet_list = list(combo_bets)
+        combo_bet_id = [str(row.combo_bet_id) for row in bet_list if row.combo_bet_status == 1 and row.combo_bet_id not in combo_bets]
 
-        for cb in list(set(combo_bets)):
-            combo = ComboBets.objects.get(id=cb)
+        for cb in list(set(combo_bet_id)):
+            combo_bets_data = []
+            cbstatus = ['confirmed','settled','cancelled']
+
+            if qstatus:
+                if qstatus == 'confirmed':
+                    cbstatus = ['confirmed']
+                elif qstatus == 'cancelled':
+                    cbstatus = ['cancelled']
+
+            combo = next((item for item in combo_bet_list if str(item['id']) == cb and item['status'] in cbstatus), False)
             combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
 
-            combo_dict = dict(combo_bt.first())
-            combo_bet = dict(combo)
-            combo_data.append({**combo_dict, **combo_bet})
-
-        # if qstatus == 'cancelled':
-        #     combo_data = [item for item in combo_data if item['status'] == 'cancelled']
-        #     data = [item for item in data if item['status'] == 'cancelled']
-
+            if combo:
+                combo_dict = dict(combo_bt.first())
+                combo_bet = dict(combo)
+                combo_data.append({**combo_dict, **combo_bet})
+                
         serializer = CancelBetsSerializer([*data, *combo_data])
         return Response(serializer.data, status=status.HTTP_200_OK)
 

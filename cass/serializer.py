@@ -462,6 +462,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.handicap = None
 
 		bets.combo_status = True if combo_id else False
+		bets.combo_bet_status = 1 if combo_id else 0
 		bets.date_created = datetime.datetime.now()
 		bets.save()
 
@@ -634,9 +635,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    		combo_odds = None 
 	    		combo_amount = None
 
-	    		# if row['combo_status']:
-	    		# 	combo_odds = round(row['combo_odds'],2)
-	    		# 	combo_amount = row['combo_amount']
+	    		if row['combo_status']:
+	    			combo_odds = round(row['combo_odds'],2)
+	    			combo_amount = row['combo_amount']
 
 	    		data.append({
 	    			'id' : counter,
