@@ -532,6 +532,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			'country' : obj['country'],
 			'event_datetime' : str(odds_data.event.event_date.isoformat() + 'Z'),
 			'event_id' : odds_data.event.id,
+			'base_spread' : odds_data.base_spread,
+			'manual_base_spread' : odds_data.manual_base_spread,
 			'partner_account_date_created': partner_account.date_created.isoformat() + 'Z',
 			'odds' : srl
 		}
