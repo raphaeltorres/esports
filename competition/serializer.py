@@ -523,7 +523,9 @@ class OddsSerializer(serializers.ModelSerializer):
 			if spread == 'with_spread':
 				manual_base_spread = validated_data.get('manual_base_spread')
 				if manual_base_spread:
-					b = float(get_manual_base_spread(odds)) / 100
+					manual_basespread = get_manual_base_spread(odds)
+					instance.base_spread = manual_basespread
+					b = float(manual_basespread) / 100
 				else:
 					b = float(base_spread) / 100
 
