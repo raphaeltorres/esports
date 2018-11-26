@@ -737,14 +737,16 @@ class Odds(ChangesMixin, models.Model):
 		obj.odds[bet_selection_type] = new_odds1
 		obj.odds[second_bst] = new_odds2
 
-		if not manual_base_spread and odds < 0:
+		if not manual_base_spread:
 			manual_basespread = get_manual_base_spread(obj.odds)
-
-			h = new_odds2
-			b = float(manual_basespread) / 100
-			new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
 			obj.base_spread = manual_basespread
-			obj.odds[bet_selection_type] = new_odds2
+
+			if odds < 0:
+				h = new_odds2
+				b = float(manual_basespread) / 100
+				new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+				
+				obj.odds[bet_selection_type] = new_odds2
 		return obj
 
 
