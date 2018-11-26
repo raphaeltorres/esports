@@ -412,7 +412,8 @@ class Odds(ChangesMixin, models.Model):
 			'status' : self.status,
 			'market_option' : self.market_option,
 			'handicap_value' : self.handicap,
-			'odds_id' : self.id
+			'odds_id' : self.id,
+			'base_spread': self.base_spread
 		}
 
 		h = ['home', 'odd', 'over', 'yes']
@@ -473,7 +474,7 @@ class Odds(ChangesMixin, models.Model):
 		gameclient['data'] = [gameclient_data]
 		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
-		
+		print(fe_data)
 		return fe_data
 
 	def apply_market_rules(self, obj):
@@ -678,7 +679,6 @@ class Odds(ChangesMixin, models.Model):
 
 
 	def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
-		print("::::::::::{}".format(odds))
 
 		home = ['home', 'over', 'odd', 'yes']
 		away = ['away', 'under', 'even', 'no']
@@ -707,11 +707,8 @@ class Odds(ChangesMixin, models.Model):
 
 		# if manual_base_spread == false: get range for base spreads
 		if not manual_base_spread:
-			print("ETO  {}:{}".format(bet_selection_type,new_odds1))
 			manual_basespread = get_manual_base_spread(obj.odds)
 			obj.base_spread = manual_basespread
-			print(obj.base_spread)
-			print("################################### {}".format(obj.base_spread))
 			b = float(manual_basespread) / 100
 		else:
 			b = float(spread) / 100
@@ -722,11 +719,6 @@ class Odds(ChangesMixin, models.Model):
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
-
-		print("ODDS1: {}".format(new_odds1))
-		print("ODDS2: {}".format(new_odds2))
-		print("BASE: {}".format(b))
-		print("JUMP POINT: {}".format(jump_point/100))
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
 		# print("(b-(1-h)): {}".format((b-(1-h))))
@@ -745,8 +737,13 @@ class Odds(ChangesMixin, models.Model):
 				h = new_odds2
 				b = float(manual_basespread) / 100
 				new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-				
 				obj.odds[bet_selection_type] = new_odds2
+			else:
+				h = new_odds1
+				b = float(manual_basespread) / 100
+				new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+				obj.odds[second_bst] = new_odds2
+
 		return obj
 
 

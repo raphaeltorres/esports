@@ -151,13 +151,8 @@ def get_manual_base_spread(odds):
 
     odds_key = min(odds_, key=odds.get)
     odds_val = odds_[odds_key]
-    print("odds_: {}".format(odds_))
-    print("odds_key: {}".format(odds_key))
-    print("odds_val: {}".format(odds_val))
-    print("================")
 
     if odds_val < 0:
-        print("WHAT????????????????")
         return False
 
     if odds_val >= 0.01 and odds_val <= 0.09:
@@ -170,11 +165,11 @@ def get_manual_base_spread(odds):
         manual_base_spread = 20
     elif odds_val >= 0.7:
         manual_base_spread = 30
-
-    print("<<<<<<<<<<<<<<<<<<<<")
-    print(odds)
-    print(manual_base_spread)
-    print("<<<<<<<<<<<<<<<<<<<<")
+        
+    print("odds_: {}".format(odds_))
+    print("odds_key: {}".format(odds_key))
+    print("odds_val: {}".format(odds_val))
+    print("================")
 
     return manual_base_spread
 
