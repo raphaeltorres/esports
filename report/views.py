@@ -37,7 +37,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	queryset = Partner.objects.all()
 	filter_class = WagerReportFilter
 
-	def list(self, request):
+	def list1(self, request):
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		qstatus = request.query_params.get('status')
