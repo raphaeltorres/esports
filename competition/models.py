@@ -412,7 +412,9 @@ class Odds(ChangesMixin, models.Model):
 			'status' : self.status,
 			'market_option' : self.market_option,
 			'handicap_value' : self.handicap,
-			'odds_id' : self.id
+			'odds_id' : self.id,
+			'base_spread': self.base_spread,
+			'manual_base_spread': self.manual_base_spread,
 		}
 
 		h = ['home', 'odd', 'over', 'yes']
