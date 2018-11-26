@@ -703,9 +703,13 @@ class Odds(ChangesMixin, models.Model):
 
 		# print("ODDS: {}".format(odds))
 		# new_odds2 = self.convert_to_float_2f(obj.odds[second_bst] + (jump_point/100))
-		if manual_base_spread:
-			manual_basespread = get_manual_base_spread({bet_selection_type: new_odds1})
+
+		# if manual_base_spread == false: get range for base spreads
+		if not manual_base_spread:
+			print("ETO  {}:{}".format(bet_selection_type,new_odds1))
+			manual_basespread = get_manual_base_spread(obj.odds)
 			obj.base_spread = manual_basespread
+			print(obj.base_spread)
 			print("################################### {}".format(obj.base_spread))
 			b = float(manual_basespread) / 100
 		else:
@@ -731,6 +735,15 @@ class Odds(ChangesMixin, models.Model):
 
 		obj.odds[bet_selection_type] = new_odds1
 		obj.odds[second_bst] = new_odds2
+
+		if not manual_base_spread:
+			manual_basespread = get_manual_base_spread(obj.odds)
+
+			h = new_odds2
+			b = float(manual_basespread) / 100
+			new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+			obj.base_spread = manual_basespread
+			obj.odds[bet_selection_type] = new_odds2
 		return obj
 
 

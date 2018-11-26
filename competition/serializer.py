@@ -510,6 +510,21 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		old_odds = json.dumps(instance.odds)
 
+		# check if manual base spread, get the updated base spread and adjust the odds. this will base on the larger odds value
+		if validated_data.get('base_spread', None):
+			manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
+			if manual_base_spread:
+				odds_key = max(instance.odds, key=instance.odds.get)
+				b = float(base_spread) / 100
+				a = ""
+				for k,v in instance.odds.items():
+					if k == odds_key:
+						h = v
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+					else:
+						second_bst = k
+				instance.odds[second_bst] = a
+
 		if odds:
 			home = ['home','odd', 'over', 'yes']
 			away = ['away','even', 'under', 'no']
@@ -521,13 +536,19 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if spread == 'with_spread':
+				# manual_base_spread = validated_data.get('manual_base_spread')
+				# if manual_base_spread:
+				# 	b = float(get_manual_base_spread(odds)) / 100
+				# else:
+				# 	b = float(base_spread) / 100
+
 				manual_base_spread = validated_data.get('manual_base_spread')
 				if manual_base_spread:
-					manual_basespread = get_manual_base_spread(odds)
-					instance.base_spread = manual_basespread
-					b = float(manual_basespread) / 100
-				else:
 					b = float(base_spread) / 100
+				else:
+					basespread_range = get_manual_base_spread(odds)
+					b = float(basespread_range) / 100
+					instance.base_spread = basespread_range
 
 				if 'draw' in odds:
 
