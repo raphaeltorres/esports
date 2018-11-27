@@ -412,7 +412,8 @@ class OddsSerializer(serializers.ModelSerializer):
 				   'accumulative_away_amount',
 				   'handicap',
 				   'status',
-				   'base_spread'
+				   'base_spread',
+				   'manual_base_spread'
 				 )
 
 	def validate_odds(self, data):
@@ -509,6 +510,36 @@ class OddsSerializer(serializers.ModelSerializer):
 
 		old_odds = json.dumps(instance.odds)
 
+		# check if manual base spread, get the updated base spread and adjust the odds. this will base on the larger odds value
+		if validated_data.get('base_spread', None):
+			manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
+			if manual_base_spread:
+				odds_key = max(instance.odds, key=instance.odds.get)
+				b = float(base_spread) / 100
+				a = ""
+				for k,v in instance.odds.items():
+					if k == odds_key:
+						h = v
+						a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+					else:
+						second_bst = k
+
+				instance.odds[second_bst] = a
+
+		if validated_data.get('manual_base_spread', None) == False:
+			basespread_range = get_manual_base_spread(instance.odds)
+			odds_key = max(instance.odds, key=instance.odds.get)
+			b = float(basespread_range) / 100
+			a = ""
+			for k,v in instance.odds.items():
+				if k == odds_key:
+					h = v
+					a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+				else:
+					second_bst = k
+			instance.odds[second_bst] = a
+			instance.base_spread = basespread_range
+
 		if odds:
 			home = ['home','odd', 'over', 'yes']
 			away = ['away','even', 'under', 'no']
@@ -520,40 +551,36 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if spread == 'with_spread':
-				b = float(base_spread) / 100
-				print(odds)
+				# manual_base_spread = validated_data.get('manual_base_spread')
+				# if manual_base_spread:
+				# 	b = float(get_manual_base_spread(odds)) / 100
+				# else:
+				# 	b = float(base_spread) / 100
+
+				manual_base_spread = validated_data.get('manual_base_spread')
+				if manual_base_spread:
+					b = float(base_spread) / 100
+				else:
+					basespread_range = get_manual_base_spread(odds)
+					b = float(basespread_range) / 100
+					instance.base_spread = basespread_range
 
 				if 'draw' in odds:
 
 					if 'draw' in odds and len(odds) == 1:
 						min_key = min(instance.odds, key=instance.odds.get)
 						odds.update({min_key:instance.odds.get(min_key)})
-						print("DRAW LANG!!!!!!!!!!!!!!!!!!!{}:{}".format(min_key, instance.odds.get(min_key)))
-					
-					print(odds)
+
 					odds_draw = 0
 					total_spread = 0
 					for row in odds:
 						odds_val = odds.get(row)
-						print("ODDS_VAL: {}".format(odds_val))
 
 						if row in home:
 							second_bst = away[home.index(row)]
 
 						if row in away:
 							second_bst = home[away.index(row)]
-
-						# if row == 'draw' and len(odds) == 1:
-						# 	min_key = min(instance.odds, key=instance.odds.get)
-						# 	if min_key in home:
-						# 		second_bst = 'away'
-						# 	if min_key in away:
-						# 		second_bst = 'home'
-						# 	# second_bst = min_key
-						# 	instance.odds[min_key] = odds.get(min_key)
-						# 	print("MIN KEY: {}".format(min_key))
-						# else:
-						# 	print("ROW: {}".format(row))
 
 						instance.odds[row] = odds.get(row)
 						odds_draw += odds[row]
@@ -579,15 +606,15 @@ class OddsSerializer(serializers.ModelSerializer):
 						if a <= -1.00:
 							a = a * a
 
-					print("total_spread: {}".format(total_spread))
-					print("second_bst: {}".format(second_bst))
-					print("spread: {}".format(b))
-
 					instance.odds['draw'] = odds.get('draw')
 					instance.odds[second_bst] = a
 
 
 				else:
+					
+					if not b:
+						raise serializers.ValidationError({'odds': 'Setting negative value is not allowed.'})
+
 					for row in odds:
 						if row in home:
 							second_bst = away[home.index(row)] # Opposite bet selection type
@@ -613,7 +640,6 @@ class OddsSerializer(serializers.ModelSerializer):
 			else:
 				for row in odds:
 					instance.odds[row] = odds.get(row)
-		print(">>>>>>>>{}".format(instance.odds.values()))
 
 		instance.event = validated_data.get('event', instance.event)
 		instance.lock_bets = validated_data.get('lock_bets', instance.lock_bets)
@@ -629,6 +655,7 @@ class OddsSerializer(serializers.ModelSerializer):
 		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
 		instance.game_market_name = validated_data.get('game_market_name', instance.game_market_name)
 		instance.base_spread = validated_data.get('base_spread', instance.base_spread)
+		instance.manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
 		instance.max_bet_weightage = validated_data.get('max_bet_weightage', instance.max_bet_weightage)
 		
 		audit_data = {
@@ -690,6 +717,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			'handicap' : obj.handicap,
 			'bet_selection_won' : obj.bet_selection_won,
 			'base_spread' : obj.base_spread,
+			'manual_base_spread' : obj.manual_base_spread,
 			'max_bet_weightage' : obj.max_bet_weightage,
 			'in_play_trigger' : obj.in_play_trigger
 		}

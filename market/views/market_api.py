@@ -190,6 +190,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'handicap_from', competition_odds.handicap_from,
                                 'handicap_to', competition_odds.handicap_to,
                                 'base_spread', competition_odds.base_spread,
+                                'manual_base_spread', competition_odds.manual_base_spread,
                                 'status',competition_odds.status,
                                 'order_number',order_number,
                                 'interval', competition_odds.interval,
@@ -251,6 +252,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     'handicap_value' : odd_js['handicap'],
                     'interval' : odd_js['interval'],
                     'base_spread' : odd_js['base_spread'],
+                    'manual_base_spread' : True if odd_js['manual_base_spread'] != 0 else False,
                     'selection' : reversed(sorted(selection)) if 'ou' not in odd_js['bet_short_name'].lower() else sorted(selection)
                 }
 
