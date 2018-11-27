@@ -143,16 +143,19 @@ def get_max_bet_amount(market_option, market_name, max_bet_weightage, game_setti
 def get_manual_base_spread(odds):
     odds_ = {}
     for k,v in odds.items():
-        if v > 0:
+        if v >= 0:
             odds_.update({k: v})
 
     odds_key = min(odds_, key=odds.get)
     odds_val = odds_[odds_key]
 
     if odds_val < 0:
+        print("trace")
         return False
 
-    if odds_val >= 0.01 and odds_val <= 0.09:
+    if odds_val == 0:
+        manual_base_spread = 0
+    elif odds_val >= 0.01 and odds_val <= 0.09:
         manual_base_spread = 8
     elif odds_val >= 0.1 and odds_val <= 0.29:
         manual_base_spread = 12
@@ -163,6 +166,7 @@ def get_manual_base_spread(odds):
     elif odds_val >= 0.7:
         manual_base_spread = 30
 
+    print("manual base spread: {}".format(manual_base_spread))
     return manual_base_spread
 
 

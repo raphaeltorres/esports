@@ -611,8 +611,7 @@ class OddsSerializer(serializers.ModelSerializer):
 
 
 				else:
-					
-					if not b:
+					if b < 0:
 						raise serializers.ValidationError({'odds': 'Setting negative value is not allowed.'})
 
 					for row in odds:
