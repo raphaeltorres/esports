@@ -37,7 +37,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	queryset = Partner.objects.all()
 	filter_class = WagerReportFilter
 
-	def list1(self, request):
+	def list(self, request):
 		from_date = request.query_params.get('from_date')
 		to_date = request.query_params.get('to_date')
 		qstatus = request.query_params.get('status')
@@ -62,9 +62,10 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 			elif qstatus == 'unsettle': 
 				bets = bets.filter(status__in=['confirmed']).allow_filtering()
 
-		combo = ComboBets.objects.all()
 		bet_list = list(bets)
-		combo_bets_list = list(combo)
+		
+		# combo = ComboBets.objects.all()
+		# combo_bets_list = list(combo)
 
 		cursor = connection.cursor()
 		sql = "SELECT id,partner_account_id FROM partner_account WHERE status = 1"
@@ -103,9 +104,10 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 					bets_details = []
 					total_bet_amount = []
 
-					partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
+					# partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
 					# combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
-					
+					partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'], bet_list))
+
 					if partner_account_bets:
 						cancel = [row.bet_amount for row in partner_account_bets if row['status'] == 'cancelled']
 						confirmed = [row.bet_amount for row in partner_account_bets if row['status'] == 'confirmed' or row['status'] == 'settled']
