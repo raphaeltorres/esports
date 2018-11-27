@@ -319,30 +319,30 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             if qstatus == 'cancelled':
                 data = [row for row in bet_list if row['status'] == 'cancelled' and row['combo_bet_status'] == 0]
         else:
-            data = [row for row in bet_list if row['combo_bet_status'] == 0]
+            data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
 
         combo_data = []
         #combo bets release - Dec 1
-        combo_bet_list = list(combo_bets)
-        combo_bet_id = [str(row.combo_bet_id) for row in bet_list if row.combo_bet_status == 1 and row.combo_bet_id not in combo_bets]
+        # combo_bet_list = list(combo_bets)
+        # combo_bet_id = [str(row.combo_bet_id) for row in bet_list if row.combo_bet_status == 1 and row.combo_bet_id not in combo_bets]
 
-        for cb in list(set(combo_bet_id)):
-            combo_bets_data = []
-            cbstatus = ['confirmed','settled','cancelled']
+        # for cb in list(set(combo_bet_id)):
+        #     combo_bets_data = []
+        #     cbstatus = ['confirmed','settled','cancelled']
 
-            if qstatus:
-                if qstatus == 'confirmed':
-                    cbstatus = ['confirmed']
-                elif qstatus == 'cancelled':
-                    cbstatus = ['cancelled']
+        #     if qstatus:
+        #         if qstatus == 'confirmed':
+        #             cbstatus = ['confirmed']
+        #         elif qstatus == 'cancelled':
+        #             cbstatus = ['cancelled']
 
-            combo = next((item for item in combo_bet_list if str(item['id']) == cb and item['status'] in cbstatus), False)
-            combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
+        #     combo = next((item for item in combo_bet_list if str(item['id']) == cb and item['status'] in cbstatus), False)
+        #     combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
 
-            if combo:
-                combo_dict = dict(combo_bt.first())
-                combo_bet = dict(combo)
-                combo_data.append({**combo_dict, **combo_bet})
+        #     if combo:
+        #         combo_dict = dict(combo_bt.first())
+        #         combo_bet = dict(combo)
+        #         combo_data.append({**combo_dict, **combo_bet})
                 
         serializer = CancelBetsSerializer([*data, *combo_data])
         return Response(serializer.data, status=status.HTTP_200_OK)
