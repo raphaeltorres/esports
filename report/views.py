@@ -15,9 +15,12 @@ from partner.models import Partner, Bets
 from .serializer import WagerReportSerializer, WagerEnquirySerializer
 from .filters import WagerReportFilter, WagerEnquiryFilter
 from cass.models import BetPlacement, ComboBets
+from partner.models import Partner
 import datetime
 from cassandra.util import datetime_from_uuid1, uuid_from_time
-from datetime import timedelta
+from django.db import connection
+from functools import reduce
+from datetime import datetime,tzinfo,timedelta
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	
@@ -33,6 +36,124 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 	serializer_class = WagerReportSerializer
 	queryset = Partner.objects.all()
 	filter_class = WagerReportFilter
+
+	def list(self, request):
+		from_date = request.query_params.get('from_date')
+		to_date = request.query_params.get('to_date')
+		qstatus = request.query_params.get('status')
+		eventid = request.query_params.get('event_id')
+
+		if eventid:
+			try:
+				int(eventid)
+			except ValueError:
+				raise ParseError('Event id is invalid.')
+
+		if from_date and to_date:
+			start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+		else:
+			bets = BetPlacement.objects.all()
+
+		if qstatus:
+			if qstatus == 'settled':
+				bets = bets.filter(status__in=['settled']).allow_filtering()
+			elif qstatus == 'unsettle': 
+				bets = bets.filter(status__in=['confirmed']).allow_filtering()
+
+		combo = ComboBets.objects.all()
+		bet_list = list(bets)
+		combo_bets_list = list(combo)
+
+		cursor = connection.cursor()
+		sql = "SELECT id,partner_account_id FROM partner_account WHERE status = 1"
+		cursor.execute(sql)
+		desc = cursor.description
+
+		partner = []
+		partner_account = []
+		
+		for rw in cursor.fetchall():
+			raw = dict(zip([col[0] for col in desc], rw))
+			partner_account.append({
+				'id' : raw.get('id'),
+				'partner_account_id' : raw.get('partner_account_id')
+		})
+
+		for row in Partner.objects.all():
+			confirmed_amount = []
+			cancelled_amount = []
+			company_win_loss = []
+
+			partner_accounts = [item for item in partner_account if item["partner_account_id"] == row.id]
+			
+			partner_cancel_amount = 0
+			partner_confirmed_amount = 0
+			partner_total_cancel = 0
+			partner_total_confirmed = 0
+			company_win_loss = 0
+
+			if partner_accounts:
+				for pa in partner_accounts:
+					confirm = []
+					cancelled_amount = []
+					total_cancelled_bets = []
+					user_loss = []
+					bets_details = []
+					total_bet_amount = []
+
+					partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
+					# combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
+					
+					if partner_account_bets:
+						cancel = [row.bet_amount for row in partner_account_bets if row['status'] == 'cancelled']
+						confirmed = [row.bet_amount for row in partner_account_bets if row['status'] == 'confirmed' or row['status'] == 'settled']
+						win = [round(row.winnings,2) for row in partner_account_bets if row['result'] == 'win']
+						draw = [row.bet_amount for row in partner_account_bets if row['result'] == 'draw']
+
+						partner_cancel_amount = partner_cancel_amount + sum(cancel)
+						partner_confirmed_amount = partner_confirmed_amount + sum(confirmed)
+						partner_total_cancel = partner_total_cancel + len(cancel)
+						partner_total_confirmed = partner_total_confirmed + len(confirmed)
+						company_win_loss = company_win_loss + ((sum(win)+sum(draw))-sum(confirmed))
+
+					#combo bets release - Dec 1
+					# if combo_parner_bets:
+					# 	combo_bets = []
+					# 	for rw in combo_parner_bets:
+					# 		if str(rw.combo_bet_id) not in combo_bets:
+					# 			combo_bets.append(str(rw.combo_bet_id))
+
+					# 	for cb in combo_bets:
+					# 		combo = next((item for item in combo_bets_list if str(item['id']) == cb), False)
+
+					# 		if combo.status == 'confirmed' or combo.status == 'settled':
+					# 			partner_confirmed_amount = partner_confirmed_amount + combo.combo_amount
+					# 			partner_total_confirmed = partner_total_confirmed + 1
+					# 		elif combo.status == 'cancelled':
+					# 			partner_cancel_amount = partner_cancel_amount + combo.combo_amount
+					# 			partner_total_cancel = partner_total_cancel + 1
+
+					# 		if combo.result:
+					# 			settlement = combo.result
+
+					# 			if combo.result == 'win':
+					# 				company_win_loss = company_win_loss + (round(combo.winnings,2) - combo.combo_amount)
+					# 		else:
+					# 			company_win_loss = company_win_loss + (-combo.combo_amount)
+		
+			partner.append({ 
+				'id' : row.id,
+				'partner_code' : row.partner_code,
+				'confirm_amount' : partner_confirmed_amount,
+				'cancel_amount' : partner_cancel_amount,
+				'confirm_wager' : partner_total_confirmed,
+				'cancel_wager' : partner_total_cancel,
+				'company_win_loss' : company_win_loss
+			})
+
+		return Response(partner, status=status.HTTP_200_OK)
 
 class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 	permission_classes = [IsAuthenticated, IsAdminUser,]
@@ -60,8 +181,8 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			queryset = queryset.filter(id=bet_id)
 			
 		if from_date and to_date:
-			start_date = datetime.datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-			end_date = datetime.datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+			end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 			
 			if 'wager-report-transaction' in request.build_absolute_uri():
 				queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
@@ -91,7 +212,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			if enquiry_status == 'settled':
 				queryset = queryset.filter(status='settled').allow_filtering()
 
-		# combo = queryset.filter(combo_status=True)
+		# combo = queryset.filter(combo_bet_status=1).allow_filtering()
 		combo_data = []
 
 		# for row in combo_bets:
@@ -107,8 +228,8 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		# 		combo_bet = dict(row)
 		# 		combo_data.append({**combo_dict, **combo_bet})
 
-		# data = [dict(row) for row in queryset.filter(combo_status=False).limit(None)]
-		data = [dict(row) for row in queryset.limit(None)]
+		data = [dict(row) for row in queryset.filter(combo_bet_status=0).limit(None).allow_filtering()]
+		# data = [dict(row) for row in queryset.limit(None)]
 		serializer = WagerEnquirySerializer([*data, *combo_data])
 
 		return Response(serializer.data, status=status.HTTP_200_OK)

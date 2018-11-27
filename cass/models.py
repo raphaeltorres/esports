@@ -163,6 +163,7 @@ class BetPlacement(Model):
 	handicap = columns.Float(required=False)
 	status = columns.Text(required=True, index=True)
 	combo_status = columns.Boolean(required=False, index=True, default=False)
+	combo_bet_status = columns.Integer(required=False, default=0)
 	cancel_date = columns.DateTime() 
 	settlement_date_created = columns.DateTime()
 	date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")

@@ -251,12 +251,12 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 				# check if it is within the stake limit
 				if bet_amount <= member_stake_limit:
-					print("\n\r")
-					print(">>>>>START check limit")
-					print("max_payout: {}".format(obj.event.max_payout))
-					print("kwargs: {}".format(kwargs))
-					print("partner_account: {}".format(category_multiplier))
-					print(">>>>>END check limit")
+					# print("\n\r")
+					# print(">>>>>START check limit")
+					# print("max_payout: {}".format(obj.event.max_payout))
+					# print("kwargs: {}".format(kwargs))
+					# print("partner_account: {}".format(category_multiplier))
+					# print(">>>>>END check limit")
 					print("\n\r")
 				else:
 					# return error [Member can only bet member_stake_limit] and member_stake_limit
@@ -462,6 +462,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.handicap = None
 
 		bets.combo_status = True if combo_id else False
+		bets.combo_bet_status = 1 if combo_id else 0
 		bets.date_created = datetime.datetime.now()
 		bets.save()
 
@@ -634,9 +635,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    		combo_odds = None 
 	    		combo_amount = None
 
-	    		# if row['combo_status']:
-	    		# 	combo_odds = round(row['combo_odds'],2)
-	    		# 	combo_amount = row['combo_amount']
+	    		if row['combo_status']:
+	    			combo_odds = round(row['combo_odds'],2)
+	    			combo_amount = row['combo_amount']
 
 	    		data.append({
 	    			'id' : counter,
