@@ -319,7 +319,8 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             if qstatus == 'cancelled':
                 data = [row for row in bet_list if row['status'] == 'cancelled' and row['combo_bet_status'] == 0]
         else:
-            data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
+            # data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
+            data = [row for row in bet_list if row['status'] == 'confirmed']
 
         combo_data = []
         #combo bets release - Dec 1
