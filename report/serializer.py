@@ -97,6 +97,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		combo_odds = None 
     		combo_amount = None
 
+    		
     		# if row['combo_status']:
     		# 	combo_odds = round(row['combo_odds'],2)
     		# 	combo_amount = row['combo_amount']
