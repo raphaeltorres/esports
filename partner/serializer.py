@@ -17,6 +17,7 @@ import logging, datetime
 from django.conf import settings
 from django.utils import timezone
 from django.db import transaction
+from esports.utils import socket_notification
 
 class MemberAccountSerializer(serializers.ModelSerializer):
 
@@ -229,8 +230,23 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
 				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'))
-
 				cancelled_bet = bet_odds.filter(status='cancelled').allow_filtering()
+
+				#Result processing (auto send resulting)
+				if odd.market_option == 'match' and odd.bet_type_name.lower() == 'win':
+					resulting = []
+					closed = []
+
+					event_odds = odd.event.odds_event.all()
+					winner_market = [match.id for match in event_odds.filter(bet_type=1).exclude(pk=odd.id)]
+					for row in event_odds.exclude(bet_type=1):
+						if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
+							resulting.append(row.id)
+						else:
+							closed.append(row.id)
+					event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
+					event_odds.filter(id__in=closed).update(status='closed')
+					socket_notification([*resulting, *winner_market, *closed])
 				
 				for cn in cancelled_bet:
 					cn.settlement_date_created = now
