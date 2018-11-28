@@ -42,6 +42,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 		to_date = request.query_params.get('to_date')
 		qstatus = request.query_params.get('status')
 		eventid = request.query_params.get('event_id')
+		ticket_type = request.query_params.get('ticket_type')
 
 		if eventid:
 			try:
@@ -61,6 +62,10 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 				bets = bets.filter(status__in=['settled']).allow_filtering()
 			elif qstatus == 'unsettle': 
 				bets = bets.filter(status__in=['confirmed']).allow_filtering()
+
+		if ticket_type:
+			if ticket_type in ['live', 'db']:
+				bets = bets.filter(ticket_type=ticket_type).allow_filtering()
 
 		bet_list = list(bets)
 		
@@ -172,6 +177,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 		wager_no = request.query_params.get('wager_no')
 		event_id = request.query_params.get('event_id', False)
 		enquiry_status = request.query_params.get('status')
+		ticket_type = request.query_params.get('ticket_type')
 
 		queryset = BetPlacement.objects.all()
 		combo_bets = ComboBets.objects.all()
@@ -181,6 +187,10 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 			
 		if bet_id:
 			queryset = queryset.filter(id=bet_id)
+
+		if ticket_type:
+			if ticket_type in ['live', 'db']:
+				queryset = queryset.filter(ticket_type=ticket_type).allow_filtering()
 			
 		if from_date and to_date:
 			start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)

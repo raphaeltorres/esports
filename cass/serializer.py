@@ -405,6 +405,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.exchange_rate = exchange_rate
 		bets.combo_bet_id = combo_id if combo_id else None
 		
+		bets.event_id = odds_data.event.id
+		bets.event_datetime = odds_data.event.event_date
+		bets.ticket_type = "live" if timezone.now() >= odds_data.event.event_date else "db"
 		bets.event_name = odds_data.event.name
 		bets.competition_name = odds_data.event.competition.name 
 		bets.game_type_name = odds_data.event.competition.game_type.name

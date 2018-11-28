@@ -142,6 +142,10 @@ class BetPlacement(Model):
 	game_market_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
 	competition_short_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
 
+	event_id = columns.Integer(required=True, index=True)
+	event_datetime = columns.DateTime()
+	ticket_type = columns.Text(required=False)
+
 	partner_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
 	member_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
 	member_remarks = columns.Text(required=False)
