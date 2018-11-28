@@ -67,7 +67,16 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             if ticket_type in ['live', 'db']:
                 bets = bets.filter(ticket_type=ticket_type).allow_filtering()
 
-        bet_list = list(bets)
+        # TODO: this should be modified to allow moving inside
+        # Partner.objects.all() loop so we don't need to load into
+        # memory all bets which can slow down this
+        # method if there are huge number of them.
+        partner_account_bet_list = {}
+        for bet in bets:
+            pa_id = bet['partner_account']
+            if pa_id not in partner_account_bet_list:
+                partner_account_bet_list[pa_id] = []
+            partner_account_bet_list[pa_id].append(bet)
 
         # combo = ComboBets.objects.all()
         # combo_bets_list = list(combo)
@@ -113,13 +122,11 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     # partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
                     # combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
 
-                    partner_account_bets = filter(
-                        lambda bet: bet['partner_account'] == pa['id'],
-                        bet_list
-                    )
+                    if pa['id'] not in partner_account_bet_list:
+                        continue
 
                     summary = self._get_partner_account_bets_summary(
-                        partner_account_bets
+                        partner_account_bet_list[pa['id']]
                     )
 
                     partner_cancel_amount += summary['cancel_amount']
