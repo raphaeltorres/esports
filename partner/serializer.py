@@ -258,6 +258,10 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				
 				for bt in bet_odds.filter(status='confirmed').allow_filtering():
 					if odd.bet_selection_won:
+						#Result processing. Each market add a status to identify if the market has been settled.
+						odd.settlement_status = 'settled'
+						odd.save()
+
 						if allow_handicap and handicap_value and row.get('result_type').lower() == 'scoreline':
 							home, away = result.split(':', 1)
 							home = float(home)
@@ -398,6 +402,9 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			for row in odds:
 				bets = BetPlacement.objects.filter(odds_id=row.id)
 				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
+
+				row.settlement_status = None
+				row.save()
 
 				for cn in cancelled_bet:
 					cn.settlement_date_created = None

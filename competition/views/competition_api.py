@@ -431,6 +431,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
             odds_sql = """SELECT event_id,
                             JSON_OBJECT(
+                                'settlement_status', settlement_status,
                                 'event_id', event_id,
                                 'odds_id',competition_odds.id,
                                 'odds',odds,
@@ -468,7 +469,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     'bet_type_name' : odd_js['bet_type_name'],
                     'bet_type_short_name' : odd_js['bet_type_short_name'],
                     'bet_selection_won' : odd_js['bet_selection_won'],
-                    'bet_type_id' : odd_js['bet_type_id']
+                    'bet_type_id' : odd_js['bet_type_id'],
+                    'settlement_status' : odd_js['settlement_status']
                 }
 
                 odds_data.append(event_odds)
@@ -497,7 +499,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                 'selection_won' : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
                                 'bet_short_name' : odds['bet_type_short_name'],
                                 'result_type': result_type,
-                                'market_option': odds['market_option']
+                                'market_option': odds['market_option'],
+                                'settlement_status' : odds['settlement_status']
                             })
 
                             if result_type.lower() == 'proposition':
@@ -511,8 +514,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                   "market_option" : odds['market_option'],
                                   "result_type": result_type,
                                   "selection_won" : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
-                                  # "selection" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
                                   "bet_short_name" : odds['bet_type_short_name'],
+                                  'settlement_status' : odds['settlement_status'],
                                   "value": None
                                 }
 
@@ -531,6 +534,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                 "selection_won" : odds['bet_selection_won'] if odds['bet_selection_won'] != "" else None,
                                   # "selection" : reversed(sorted(selection)) if odds['bet_type_short_name'].lower() != 'ou' else sorted(selection),
                                 "bet_short_name" : odds['bet_type_short_name'],
+                                'settlement_status' : odds['settlement_status'],
                                 "value": None
                         }
 
@@ -570,24 +574,13 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     }
 
                 result_process.append(data)
-
-              
+  
         # serializer = ListResultProcessingSerializer(queryset, many=True)
         return Response(result_process, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
         event = request.data.get('event')
-        
-        for_log = """
-        =================================
-        request: {}
-        =================================
-        """.format(request.data)
-
-        datenow = datetime.now().strftime("%Y-%m-%d")
-        logging.basicConfig(filename='{}/logs/result_process_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-        logging.info(for_log)
 
         try:
             result_process = ResultProcessing.objects.get(event=event)
