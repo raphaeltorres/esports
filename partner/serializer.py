@@ -115,6 +115,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 		odds_id = [instance.id]
 		combo_bets_id = []
 
+		instance.settlement_status = None
+		instance.save()
+
 		if status:
 			request = self.context['request']
 			audit = CassAuditLogs.esport_audit_logs(instance.id, 'UnSettle', 'Odds', 'Odds', validated_data, request.user.username)
@@ -138,6 +141,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 				map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 				
 				for markets in map_markets:
+					markets.settlement_status = None
+					markets.save()
+					
 					market_settled_bets = BetPlacement.objects.filter(odds_id=markets.id, status="settled").allow_filtering()
 					odds_id.append(markets.id)
 					for msb in market_settled_bets:
