@@ -78,21 +78,29 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         desc = cursor.description
 
         partner = []
-        partner_account = []
+        partner_accounts_map = {}
 
+        # TODO: this should be modified to allow moving inside
+        # Partner.objects.all() loop so we don't need to load into
+        # memory all active partner_accounts which can slow down this
+        # method if there are huge number of them.
         for rw in cursor.fetchall():
             raw = dict(zip([col[0] for col in desc], rw))
+
+            partner_account_id = raw.get('partner_account_id')
+            if partner_account_id not in partner_accounts_map:
+                partner_accounts_map[partner_account_id] = []
+
+            partner_account = partner_accounts_map[partner_account_id]
             partner_account.append({
-                'id' : raw.get('id'),
-                'partner_account_id' : raw.get('partner_account_id')
-        })
+                'id': raw.get('id'),
+                'partner_account_id': partner_account_id
+            })
 
         for row in Partner.objects.all():
             confirmed_amount = []
             cancelled_amount = []
             company_win_loss = []
-
-            partner_accounts = [item for item in partner_account if item["partner_account_id"] == row.id]
 
             partner_cancel_amount = 0
             partner_confirmed_amount = 0
@@ -100,8 +108,8 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             partner_total_confirmed = 0
             company_win_loss = 0
 
-            if partner_accounts:
-                for pa in partner_accounts:
+            if row.id in partner_accounts_map:
+                for pa in partner_accounts_map[row.id]:
                     # partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
                     # combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
 
