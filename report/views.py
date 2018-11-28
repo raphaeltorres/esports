@@ -102,28 +102,28 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             if partner_accounts:
                 for pa in partner_accounts:
-                    confirm = []
-                    cancelled_amount = []
-                    total_cancelled_bets = []
-                    user_loss = []
-                    bets_details = []
-                    total_bet_amount = []
-
                     # partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 0, bet_list))
                     # combo_parner_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'] and bet['combo_bet_status'] == 1, bet_list))
-                    partner_account_bets = list(filter(lambda bet: bet['partner_account'] == pa['id'], bet_list))
 
-                    if partner_account_bets:
-                        cancel = [row.bet_amount for row in partner_account_bets if row['status'] == 'cancelled']
-                        confirmed = [row.bet_amount for row in partner_account_bets if row['status'] == 'confirmed' or row['status'] == 'settled']
-                        win = [round(row.winnings,2) for row in partner_account_bets if row['result'] == 'win']
-                        draw = [row.bet_amount for row in partner_account_bets if row['result'] == 'draw']
+                    partner_account_bets = filter(
+                        lambda bet: bet['partner_account'] == pa['id'],
+                        bet_list
+                    )
 
-                        partner_cancel_amount = partner_cancel_amount + sum(cancel)
-                        partner_confirmed_amount = partner_confirmed_amount + sum(confirmed)
-                        partner_total_cancel = partner_total_cancel + len(cancel)
-                        partner_total_confirmed = partner_total_confirmed + len(confirmed)
-                        company_win_loss = company_win_loss + ((sum(win)+sum(draw))-sum(confirmed))
+                    summary = self._get_partner_account_bets_summary(
+                        partner_account_bets
+                    )
+
+                    partner_cancel_amount += summary['cancel_amount']
+                    partner_confirmed_amount += summary['confirmed_amount']
+                    partner_total_cancel += summary['cancel_count']
+                    partner_total_confirmed += summary['confirmed_count']
+                    company_win_loss += (
+                        (
+                            summary['win_amount'] + summary['draw_amount']
+                        )
+                        - summary['confirmed_amount']
+                    )
 
                     #combo bets release - Dec 1
                     # if combo_parner_bets:
@@ -161,6 +161,33 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             })
 
         return Response(partner, status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _get_partner_account_bets_summary(bets):
+        summary = {
+            'cancel_amount': 0,
+            'confirmed_amount': 0,
+            'cancel_count': 0,
+            'confirmed_count': 0,
+            'win_amount': 0,
+            'draw_amount': 0
+        }
+
+        for bet in bets:
+            if bet['status'] == 'cancelled':  # TODO: constants!
+                summary['cancel_amount'] += bet.bet_amount
+                summary['cancel_count'] += 1
+            elif bet['status'] in ['confirmed', 'settled']:
+                summary['confirmed_amount'] += bet.bet_amount
+                summary['confirmed_count'] += 1
+
+            if bet['result'] == 'win':
+                summary['win_amount'] += round(bet.winnings, 2)
+            elif bet['result'] == 'draw':
+                summary['draw_amount'] += bet.bet_amount
+
+        return summary
+
 
 class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
