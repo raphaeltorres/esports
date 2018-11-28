@@ -378,6 +378,12 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         start_date = request.query_params.get('from_date', False)
         end_date = request.query_params.get('to_date', False)
         settlement_status = request.query_params.get('status', False)
+        sorting = request.query_params.get('sort', False)
+        sort = 'cp.name, ev.event_date'
+
+        if sorting:    
+            if sorting.lower() == 'timing':
+                sort = 'ev.event_date'
 
         queryset = self.queryset
 
@@ -424,7 +430,8 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                      LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
                      LEFT JOIN competition cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type gm ON gm.id = cp.game_type_id
-                     WHERE ev.id IN ({})""".format(ids)
+                     WHERE ev.id IN ({})
+                     ORDER BY {} ASC""".format(ids, sort)
             
             event.execute(sql)
             event_desc = event.description
