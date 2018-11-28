@@ -20,6 +20,9 @@ from partner.filters import PartnerAccountFilter, CancelBetsFilter
 from report.serializer import WagerEnquirySerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
+from cass.models import *
+from cassandra.cluster import Cluster
+from django.conf import settings
 from rest_framework.permissions import AllowAny
 from django.db import connection
 import re
@@ -117,7 +120,10 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                         (SELECT date_created FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
                          ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
                         (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id 
-                         GROUP by member_id) as wallet_balance
+                         GROUP by member_id) as wallet_balance,
+                        (SELECT count(*) FROM transaction WHERE member_id=pa.id and transaction_type='bet' and status='pending') as total_pending_tickets,
+                        (SELECT count(*) FROM transaction WHERE member_id=pa.id and transaction_type='bet') as total_num_tickets,
+                        (SELECT sum(amount) FROM transaction WHERE member_id=pa.id and transaction_type='bet') as total_stake
                     FROM partner_account pa
                     LEFT JOIN partner pt ON pt.id = pa.partner_account_id
                     LEFT JOIN account_category ac ON ac.id = pa.category_id
@@ -140,6 +146,9 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                     'token' : raw.get('token'),
                     'wallet_balance' : raw.get('wallet_balance') if raw.get('wallet_balance') else 0,
                     'max_ticket_count' : raw.get('max_ticket_count'),
+                    'total_num_tickets' : raw.get('total_num_tickets'),
+                    'total_pending_tickets' : raw.get('total_pending_tickets'),
+                    'total_stake' : raw.get('total_stake'),
                     'last_action' : raw.get('last_action'),
                     'date_created' : raw.get('join_date').isoformat() + 'Z',
                     'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
