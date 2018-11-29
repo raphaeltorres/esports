@@ -9,6 +9,8 @@ from django_currentuser.db.models import CurrentUserField
 from django.db import transaction
 import json
 
+from .exceptions import InsufficientWalletBalance
+
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
@@ -210,6 +212,21 @@ class BetPlacement(Model):
 
     def deduct_wallet(self, partner_account, odds):
         with transaction.atomic():
+            account = PartnerAccount.objects.select_for_update().get(
+                id=partner_account.partner_account.id
+            )
+
+            wallet_balance = account.wallet_balance
+            if wallet_balance < self.bet_amount:
+                raise InsufficientWalletBalance(
+                    "partner_account_id #{0} is betting more than "
+                    "it's balance. Bet={1}, Balance={2}".format(
+                        account.id,
+                        self.bet_amount,
+                        wallet_balance
+                    )
+                )
+
             trans = Transaction.objects.create(**{
                 'operator_id' : partner_account.partner_account.id,
                 'member' : partner_account,
