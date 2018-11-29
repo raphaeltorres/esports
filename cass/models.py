@@ -213,7 +213,7 @@ class BetPlacement(Model):
     def deduct_wallet(self, partner_account, odds):
         with transaction.atomic():
             account = PartnerAccount.objects.select_for_update().get(
-                id=partner_account.partner_account.id
+                id=partner_account.id
             )
 
             wallet_balance = account.wallet_balance
