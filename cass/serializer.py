@@ -43,7 +43,7 @@ class ComboBetsSerializer(serializers.BaseSerializer):
 	def update(self, instance, validated_data):
 		errors = {}
 		status = validated_data.get('status', False)
-		
+
 		if instance.status == 'confirmed':
 			now = timezone.now()
 			instance.status = validated_data.get('status', instance.status)
@@ -115,7 +115,7 @@ class BetsSerializer(serializers.BaseSerializer):
 
 		instance.save()
 		return instance
-		
+
 	def to_representation(self, obj):
 		date_created = "{}Z".format(obj['date_created']) if obj['date_created'] else obj['date_created']
 		settlement_date_created = "{}Z".format(obj['settlement_date_created']) if obj['settlement_date_created'] else obj['settlement_date_created']
@@ -281,7 +281,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bet_amount = data.get('bet_amount', False)
 		odd = data.get('odds', False)
 		bet_selection_type = data.get('bet_selection_type', False)
-		
+
 		errors = {}
 
 		# if ip_address:
@@ -301,7 +301,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
 					if not partner_account.status:
 						errors.update({'partner_account': ['户口已被暂停']})
-					
+
 					if wallet_balance >= 0 and wallet_balance < bet_amount:
 						errors.update({'partner_account': ['钱包余额不足']})
 
@@ -340,7 +340,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 							bet_market_status = '结算中'
 						else:
 							bet_market_status = odds.status
-							
+
 						errors.update({'status': ['盘口目前 {}.'.format(bet_market_status)] })
 
 					if bet_selection_type not in odds.odds:
@@ -362,7 +362,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			errors.update({'odds': ['This field is required.'] })
 
 		if bet_amount:
-			# if odds: 
+			# if odds:
 			# 	max_bet = odds.event.max_bet
 			# 	max_payout = odds.event.max_payout
 			# 	euro_odds = math.floor((1+(1/abs(odd)))*100)/100 if odd < 0 else math.floor((1+odd)*100)/100
@@ -398,21 +398,21 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.bet_selection_type = validated_data.get('bet_selection_type')
 		bets.ip_address = get_client_ip(request)
 		bets.odds = validated_data.get('odds')
-		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate	
+		bets.bet_amount = validated_data.get('bet_amount') * exchange_rate
 		bets.other_odds = bets.euro_odds
 		bets.winnings = round(float(bets.bet_amount * bets.euro_odds),2)
 		bets.currency = 'RMB'
 		bets.exchange_rate = exchange_rate
 		bets.combo_bet_id = combo_id if combo_id else None
-		
+
 		bets.event_name = odds_data.event.name
-		bets.competition_name = odds_data.event.competition.name 
+		bets.competition_name = odds_data.event.competition.name
 		bets.game_type_name = odds_data.event.competition.game_type.name
 		bets.partner_name = partner_account_data.partner_account.name
 		bets.partner_code = partner_account_data.partner_account.partner_code
 		bets.member_code = partner_account_data.member_code
 		bets.member_remarks = partner_account_data.remarks
-		bets.member_status = 'true' 
+		bets.member_status = 'true'
 		bets.status = 'confirmed'
 
 		bets.partner_id = partner_account_data.partner_account.id
@@ -420,7 +420,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.event_id = odds_data.event.id
 		bets.game_market_name = odds_data.game_market_name
 		bets.competition_short_name = odds_data.event.competition.short_name
-		
+
 		try:
 			bets.account_category_name = partner_account_data.category.category_name
 			bets.account_category_color_code = partner_account_data.category.color_code
@@ -429,7 +429,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			bets.account_category_name = None
 
 		geoip = EsportsGeoIP.geobytes(bets.ip_address)
-		
+
 		if geoip['geobytesinternet']:
 			bets.country = geoip['geobytesinternet']
 			validated_data['country'] = bets.country
@@ -446,7 +446,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		if isinstance(market_rules,dict):
 			if 'errors' in market_rules:
 				raise serializers.ValidationError(market_rules)
-		
+
 		bets.odds_id = validated_data.get('odds_id')
 
 		allow_handicap = odds_data.bet_type.allow_handicap
@@ -464,16 +464,15 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		bets.combo_status = True if combo_id else False
 		bets.combo_bet_status = 1 if combo_id else 0
 		bets.date_created = datetime.datetime.now()
-		bets.save()
 
 		validated_data['bets'] = bets
 		validated_data['odd_data'] = market_rules
-		
+
 		if not combo_id:
 			bets.deduct_wallet(partner_account_data, odds_data)
 
 			total_bet_number = BetsTotalNumber.objects.filter(odds_id=bets.odds_id, bet_selection_type=bets.bet_selection_type).allow_filtering()
-		
+
 			if not total_bet_number:
 				bet_total_number = BetsTotalNumber()
 				bet_total_number.odds_id = bets.odds_id
@@ -484,6 +483,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 			else:
 				obj = total_bet_number.first()
 				obj.update_totals(bets.bet_amount)
+
+		bets.save()
 
 		if 0 in market_rules.odds.values() or sum(1 for row in market_rules.odds.values() if row < 0) == 2:
 			market_rules.status = 'closed'
@@ -505,7 +506,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 		handicap = srl.pop('handicap_value')
 		srl.update({'handicap_value' : obj['bets'].handicap })
 		srl.update({'bet_handicap_value' : handicap })
-	
+
 		data = {
 			'bet_id' : str(obj['bets'].id),
 			'odds_id' : obj['bets'].odds_id,
@@ -547,7 +548,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
     	odds_id = []
     	partner_account = []
     	counter = 1
-    	    	
+
     	for rw in obj:
     		if rw['event_id'] not in events:
     			event_ids.append(rw['event_id'])
@@ -558,7 +559,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
     	ids = ','.join(map(str, event_ids))
     	if ids:
-	    	sql = """SELECT ev.id,co.id as competition_id,gt.id as game_type_id,ev.name,event_date 
+	    	sql = """SELECT ev.id,co.id as competition_id,gt.id as game_type_id,ev.name,event_date
 	    			 FROM event ev, competition co, game_type gt
 	    			 WHERE co.id = ev.competition_id AND gt.id = co.game_type_id AND ev.id IN ({})""" .format(ids)
 	    	event = connection.cursor()
@@ -575,7 +576,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    			'game_type_id' : raw.get('game_type_id')
 	    		}
 
-	    		events.append(event_data) 
+	    		events.append(event_data)
 
 
 	    	odds = connection.cursor()
@@ -624,15 +625,15 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 	    			result = row['result']
 
 	    		if not row['settlement_date_created'] and row['status'] == 'cancelled':
-	    			
+
 	    			event =  Event.objects.get(pk=row['event_id'])
 	    			result_process = event.resultprocessing_event.first()
 
 	    			if result_process:
 	    				if result_process.settlement_status.lower() == 'processed':
 	    					result = 'settled'
-	    		
-	    		combo_odds = None 
+
+	    		combo_odds = None
 	    		combo_amount = None
 
 	    		if row['combo_status']:
