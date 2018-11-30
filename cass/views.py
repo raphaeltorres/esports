@@ -24,16 +24,17 @@ from cassandra.query import SimpleStatement
 from cassandra.cluster import Cluster
 from functools import reduce
 import math
+from .exceptions import InsufficientWalletBalance
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     queryset = BetPlacement.objects.all()
     serializer_class = UserSerializer
-    
+
     def retrieve(self, request, pk):
         uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-        
+
         if uuid_patern.match(pk):
             bet = BetPlacement.objects.filter(id=pk)
             if bet:
@@ -45,7 +46,7 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
         serializer = BetsSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def update(self, request, pk, *args, **kwargs):        
+    def update(self, request, pk, *args, **kwargs):
         uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
 
         if uuid_patern.match(pk):
@@ -69,7 +70,7 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
                     return Response(combo_bet, status=status.HTTP_200_OK)
                 #return error if data didn't passed the serialization.
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                
+
         return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
 
@@ -125,8 +126,8 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                     errors.append(serializer.errors)
                     #return error if data didn't passed the serialization.
                     return Response(response, status=status.HTTP_400_BAD_REQUEST)
-            
-            
+
+
             validate_combo_odds = math.floor(reduce(lambda x, y: x*y, [row for row in self.euro_odds(odds)])*100)/100
             validate_max_payout = round(bet_amount * validate_combo_odds,2)
 
@@ -144,10 +145,10 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 if serializer.is_valid():
                     serializer.save()
                     obj.append(serializer.data)
-            
+
             combo_odds = validate_combo_odds
             combo_amount = bet_amount
-            combo_winnings = combo_amount * combo_odds 
+            combo_winnings = combo_amount * combo_odds
 
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
@@ -195,7 +196,13 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 data['partner_account'] = request.user.id
                 serializer = PlaceBetSerializer(data=data, context={'request': request})
                 if serializer.is_valid():
-                    serializer.save()
+                    try:
+                        serializer.save()
+                    except InsufficientWalletBalance:
+                        response['errors'] = {
+                            'partner_account': ['钱包余额不足']
+                        }
+                        return Response(response, status=status.HTTP_400_BAD_REQUEST)
                     obj.append(serializer.data)
                 else:
                     response['errors'] = serializer.errors
@@ -225,7 +232,13 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             request.data['partner_account'] = request.user.id
             serializer = PlaceBetSerializer(data=request.data, context={'request': request})
             if serializer.is_valid():
-                serializer.save()
+                try:
+                    serializer.save()
+                except InsufficientWalletBalance:
+                    response['errors'] = {
+                        'partner_account': ['钱包余额不足']
+                    }
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
                 bet_handicap = serializer.data['odds'].pop('bet_handicap_value')
                 handicap_value = serializer.data['odds'].pop('handicap_value')
@@ -235,11 +248,11 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 odds_push = requests.post(url, json=odds_data)
 
                 print(odds_push.json())
-                
+
                 serializer.data['odds'].update({'handicap_value' : handicap_value})
                 bet_data = {"room": "bets", "event": "order", "data": serializer.data }
                 bet_push = requests.post(url, json=bet_data)
-            
+
                 print(odds_push.json())
 
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -304,7 +317,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
-            
+
             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
@@ -401,7 +414,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
 
 #         if  start_date and end_date:
 #             self.datevalidation(start_date, end_date)
-            
+
 #             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 #             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
 #             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
@@ -441,7 +454,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
 #         #         combo_dict = dict(combo_bt.first())
 #         #         combo_bet = dict(combo)
 #         #         combo_data.append({**combo_dict, **combo_bet})
-                
+
 #         serializer = CancelBetsSerializer([*data, *combo_data])
 #         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -464,13 +477,13 @@ class MarketOddsLogsViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
         odds_id = request.query_params.get('odds_id')
-        
+
         cass_host = settings.DATABASES['cassandra']['HOST']
         cluster = Cluster([cass_host])
         session = cluster.connect('esports')
 
         odds = 'odds '
-        
+
         if odds_id:
            odds = 'odds {}'.format(odds_id)
 
@@ -484,7 +497,7 @@ class MarketOddsLogsViewSet(viewsets.GenericViewSet):
             'user' : row.user,
             'date_created' : row.date_created
         } for row in session.execute(statement)]
-        
+
         serializer = AuditLogsSerializer(data)
 
         return Response(sorted(serializer.data, key=lambda k: k['date_created']), status=status.HTTP_200_OK)
