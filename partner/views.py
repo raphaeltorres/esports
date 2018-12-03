@@ -122,11 +122,33 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                         (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id 
                          GROUP by member_id) as wallet_balance,
                         (SELECT count(*) FROM transaction WHERE member_id=pa.id and transaction_type='bet' and status='pending') as total_pending_tickets,
-                        (SELECT count(*) FROM transaction WHERE member_id=pa.id and transaction_type='bet') as total_num_tickets,
-                        (SELECT sum(amount) FROM transaction WHERE member_id=pa.id and transaction_type='bet') as total_stake
+                        ifnull(b.num_ticket+pending_ticket,0) as total_num_ticket, 
+                        ifnull(b.bet_amount,0) as total_stake, 
+                        ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,  
+                        ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as margin
                     FROM partner_account pa
                     LEFT JOIN partner pt ON pt.id = pa.partner_account_id
                     LEFT JOIN account_category ac ON ac.id = pa.category_id
+                    LEFT JOIN (
+                        SELECT member_id, count(reference_no) as pending_ticket 
+                        FROM (  SELECT member_id, reference_no 
+                                FROM transaction t, competition_odds co 
+                                WHERE t.odd_id = co.id AND settlement_status IS NULL
+                                GROUP BY member_id, reference_no HAVING count(reference_no) = 1) p
+                        GROUP BY member_id) p
+                    ON pa.id = p.member_id
+                    LEFT JOIN (
+                        SELECT member_id, sum(amount) as bet_amount, count(*) as num_ticket
+                        FROM transaction t, competition_odds co
+                        WHERE t.odd_id = co.id AND settlement_status = 'settled' AND transaction_type = 'bet'
+                        GROUP BY member_id) b
+                    ON pa.id = b.member_id
+                    LEFT JOIN (
+                        SELECT member_id, sum(amount) as winnings
+                        FROM transaction
+                        WHERE transaction_type = 'win'
+                        GROUP BY member_id) w
+                    ON pa.id = w.member_id
                     WHERE pa.id IN ({})
                     ORDER BY pa.id ASC""".format(ids)
             cursor.execute(sql)
@@ -146,9 +168,11 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                     'token' : raw.get('token'),
                     'wallet_balance' : raw.get('wallet_balance') if raw.get('wallet_balance') else 0,
                     'max_ticket_count' : raw.get('max_ticket_count'),
-                    'total_num_tickets' : raw.get('total_num_tickets'),
+                    'total_num_ticket' : raw.get('total_num_ticket'),
                     'total_pending_tickets' : raw.get('total_pending_tickets'),
                     'total_stake' : raw.get('total_stake'),
+                    'winloss' : raw.get('winloss'),
+                    'margin' : raw.get('margin'),
                     'last_action' : raw.get('last_action'),
                     'date_created' : raw.get('join_date').isoformat() + 'Z',
                     'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
