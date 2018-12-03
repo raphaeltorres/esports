@@ -43,6 +43,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         qstatus = request.query_params.get('status')
         eventid = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
+        partner_id = request.query_params.get('partner_id') 
 
         if eventid:
             try:
@@ -106,7 +107,9 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'partner_account_id': partner_account_id
             })
 
-        for row in Partner.objects.all():
+        partners = Partner.objects.filter(pk=partner_id) if partner_id else Partner.objects.all() 
+
+        for row in partners:
             confirmed_amount = []
             cancelled_amount = []
             company_win_loss = []
