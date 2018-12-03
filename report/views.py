@@ -65,8 +65,10 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 bets = bets.filter(status__in=['confirmed']).allow_filtering()
 
         if ticket_type:
-            if ticket_type in ['live', 'db']:
-                bets = bets.filter(ticket_type=ticket_type).allow_filtering()
+            if ticket_type == 'db':
+                bets = bets.filter(ticket_type='db').allow_filtering()
+            if ticket_type == 'live':
+                bets = bets.filter(ticket_type='live').allow_filtering()
 
         # TODO: this should be modified to allow moving inside
         # Partner.objects.all() loop so we don't need to load into
