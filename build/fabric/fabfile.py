@@ -64,7 +64,7 @@ class PyEnv(Prefix):
     def __init__(self, connection, activate_path) -> None:
         super().__init__(connection, 'source {0}'.format(activate_path))
 
-def deploy(connection, branch):
+def deploy(connection, branch, include_db=False):
     with Directory(connection, '~/esports/') as cur_dir:
         try:
             cur_dir.run('git diff-index --quiet HEAD --')
@@ -79,9 +79,11 @@ def deploy(connection, branch):
             '&& git pull origin {0}'.format(branch)
         )
 
-        with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
-            pyenv.run('python manage.py sync_cassandra')
-            pyenv.run('python manage.py migrate')
+        if include_db:
+            print('Starting DB Migration')
+            with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
+                pyenv.run('python manage.py sync_cassandra')
+                pyenv.run('python manage.py migrate')
 
     connection.sudo('touch /etc/uwsgi/sites/esports.ini')
     connection.sudo('systemctl reload nginx')
@@ -89,6 +91,7 @@ def deploy(connection, branch):
 
 if __name__ == '__main__':
     env = DEV_ENV
+    include_db = False
 
     if len(sys.argv) > 1:
         if sys.argv[1].lower() in [DEV_ENV, LIVE_ENV]:
@@ -104,6 +107,9 @@ if __name__ == '__main__':
     branch = ENV_CONF[env]['branch']
     if len(sys.argv) > 2:
         branch = sys.argv[2]
+
+    if len(sys.argv) > 3 and sys.argv[3]:
+        include_db = True
 
     pool = SerialGroup(*ENV_CONF[env]['servers'])
     deploy(pool, branch)
