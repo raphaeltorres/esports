@@ -4,7 +4,6 @@ from fabric import SerialGroup
 
 DEV_ENV = 'dev'
 LIVE_ENV = 'live'
-
 ENV_CONF = {
     DEV_ENV: {
         'branch': 'development',
@@ -60,9 +59,11 @@ class Directory(Prefix):
     def __init__(self, connection, directory) -> None:
         super().__init__(connection, 'cd {0}'.format(directory))
 
+
 class PyEnv(Prefix):
     def __init__(self, connection, activate_path) -> None:
         super().__init__(connection, 'source {0}'.format(activate_path))
+
 
 def deploy(connection, branch, include_db=False):
     with Directory(connection, '~/esports/') as cur_dir:
