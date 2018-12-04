@@ -78,11 +78,13 @@ def deploy(connection, branch):
             '&& git checkout {0} '
             '&& git pull origin {0}'.format(branch)
         )
-        cur_dir.run('cat /etc/hostname && cat /etc/*release && ls -la /etc/config/')
-        print('branch: ', branch)
 
-        #with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
-        #    pyenv.run('python manage.py dumpdata cass -o /tmp/test-partner.json')
+        with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
+            pyenv.run('python manage.py sync_cassandra')
+            pyenv.run('python manage.py migrate')
+
+    connection.sudo('touch /etc/uwsgi/sites/esports.ini')
+    connection.sudo('systemctl reload nginx')
 
 
 if __name__ == '__main__':
