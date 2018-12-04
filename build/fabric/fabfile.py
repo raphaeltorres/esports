@@ -1,0 +1,107 @@
+import sys
+
+from fabric import SerialGroup
+
+DEV_ENV = 'dev'
+LIVE_ENV = 'live'
+
+ENV_CONF = {
+    DEV_ENV: {
+        'branch': 'development',
+        'servers': [
+            'ubuntu@13.250.127.50',  # esports-dev-gc
+            'ubuntu@13.250.39.179',  # esports-dev-api
+        ],
+    },
+    LIVE_ENV: {
+        'branch': 'master',
+        'servers': [
+            'ubuntu@13.251.112.122',  # esports-live-gc
+            'ubuntu@18.136.84.140', # esports-live-api
+        ],
+    }
+}
+
+
+class Prefix:
+    def __init__(self, connection, prefix: str) -> None:
+        self.connection = connection
+        self.prefix = prefix
+
+    def __enter__(self):
+
+        class PrefixWrapper:
+            def __init__(self, connection, prefix: str) -> None:
+                self.connection = connection
+                self.prefix = prefix
+
+            def __getattr__(self, name):
+                if name == 'run':
+                    return self._wrapped_run()
+
+                return getattr(self.connection, name)
+
+            def _wrapped_run(self):
+                def run_wrapper(command, *args, **kwargs):
+                    self.connection.run(
+                        '{0} && {1}'.format(self.prefix, command),
+                        *args,
+                        **kwargs
+                    )
+                return run_wrapper
+
+        return PrefixWrapper(self.connection, self.prefix)
+
+    def __exit__(self, type, value, traceback):
+        pass
+
+
+class Directory(Prefix):
+    def __init__(self, connection, directory) -> None:
+        super().__init__(connection, 'cd {0}'.format(directory))
+
+class PyEnv(Prefix):
+    def __init__(self, connection, activate_path) -> None:
+        super().__init__(connection, 'source {0}'.format(activate_path))
+
+def deploy(connection, branch):
+    with Directory(connection, '~/esports/') as cur_dir:
+        try:
+            cur_dir.run('git diff-index --quiet HEAD --')
+        except Exception as e:
+            print('Repository is dirty.')
+            raise e
+        cur_dir.run(
+            'git reset --hard '
+            '&& git checkout . '
+            '&& git fetch origin {0} '
+            '&& git checkout {0} '
+            '&& git pull origin {0}'.format(branch)
+        )
+        cur_dir.run('cat /etc/hostname && cat /etc/*release && ls -la /etc/config/')
+        print('branch: ', branch)
+
+        #with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
+        #    pyenv.run('python manage.py dumpdata cass -o /tmp/test-partner.json')
+
+
+if __name__ == '__main__':
+    env = DEV_ENV
+
+    if len(sys.argv) > 1:
+        if sys.argv[1].lower() in [DEV_ENV, LIVE_ENV]:
+            env = sys.argv[1].lower()
+        else:
+            print(
+                'Invalid {0} environment option. Defaulting to {1}'.format(
+                    sys.argv[1],
+                    DEV_ENV
+                )
+            )
+
+    branch = ENV_CONF[env]['branch']
+    if len(sys.argv) > 2:
+        branch = sys.argv[2]
+
+    pool = SerialGroup(*ENV_CONF[env]['servers'])
+    deploy(pool, branch)
