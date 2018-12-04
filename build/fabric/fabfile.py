@@ -85,8 +85,8 @@ def deploy(connection, branch, include_db=False):
                 pyenv.run('python manage.py sync_cassandra')
                 pyenv.run('python manage.py migrate')
 
-    connection.sudo('touch /etc/uwsgi/sites/esports.ini')
-    connection.sudo('systemctl reload nginx')
+    connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
+    connection.run('sudo systemctl reload nginx')
 
 
 if __name__ == '__main__':
