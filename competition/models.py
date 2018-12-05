@@ -522,10 +522,10 @@ class Odds(ChangesMixin, models.Model):
 			# return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
 
 		if odds_id.manual_base_spread:
-			base_spread = float(base_spread_range(odds_id.odds))
-		else:
 			# Get base spread from odds. if empty, get from bet type
 			base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
+		else:
+			base_spread = float(base_spread_range(odds_id.odds))
 
 		max_bet_jump = general_settings.get('max_bet_jump', None)
 		auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
