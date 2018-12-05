@@ -17,6 +17,7 @@ import logging, datetime
 from django.conf import settings
 from django.utils import timezone
 from django.db import transaction
+from esports.utils import socket_notification
 
 class MemberAccountSerializer(serializers.ModelSerializer):
 
@@ -114,6 +115,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 		odds_id = [instance.id]
 		combo_bets_id = []
 
+		instance.settlement_status = None
+		instance.save()
+
 		if status:
 			request = self.context['request']
 			audit = CassAuditLogs.esport_audit_logs(instance.id, 'UnSettle', 'Odds', 'Odds', validated_data, request.user.username)
@@ -137,6 +141,9 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 				map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 				
 				for markets in map_markets:
+					markets.settlement_status = None
+					markets.save()
+
 					market_settled_bets = BetPlacement.objects.filter(odds_id=markets.id, status="settled").allow_filtering()
 					odds_id.append(markets.id)
 					for msb in market_settled_bets:
@@ -229,8 +236,27 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 						
 				odd = Odds.objects.get(pk=row.get('odds_id'))
 				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'))
-
 				cancelled_bet = bet_odds.filter(status='cancelled').allow_filtering()
+
+				#Result processing. Each market add a status to identify if the market has been settled.
+				odd.settlement_status = 'settled'
+				odd.save()
+
+				#Result processing (auto send resulting)
+				if odd.market_option == 'match' and odd.bet_type_name.lower() == 'win':
+					resulting = []
+					closed = []
+
+					event_odds = odd.event.odds_event.all()
+					winner_market = [match.id for match in event_odds.filter(bet_type=1).exclude(pk=odd.id)]
+					for row in event_odds.exclude(bet_type=1):
+						if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
+							resulting.append(row.id)
+						else:
+							closed.append(row.id)
+					event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
+					event_odds.filter(id__in=closed).update(status='closed')
+					socket_notification([*resulting, *winner_market, *closed])
 				
 				for cn in cancelled_bet:
 					cn.settlement_date_created = now
@@ -242,6 +268,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				
 				for bt in bet_odds.filter(status='confirmed').allow_filtering():
 					if odd.bet_selection_won:
+
 						if allow_handicap and handicap_value and row.get('result_type').lower() == 'scoreline':
 							home, away = result.split(':', 1)
 							home = float(home)
@@ -382,6 +409,9 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			for row in odds:
 				bets = BetPlacement.objects.filter(odds_id=row.id)
 				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
+
+				row.settlement_status = None
+				row.save()
 
 				for cn in cancelled_bet:
 					cn.settlement_date_created = None
