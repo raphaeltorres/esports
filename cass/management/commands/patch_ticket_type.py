@@ -11,7 +11,7 @@ class Command(BaseCommand):
 
     def total_number_update(self):
         self.stdout.write('=======Ticket Type Patch=======')
-        event_ids = [row.event_id for row in BetPlacement.objects.all()]
+        event_ids = [row.event_id for row in BetPlacement.objects.all().limit(None)]
         events = Event.objects.filter(pk__in=list(set(event_ids)))
 
         event = []
