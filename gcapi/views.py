@@ -1130,7 +1130,8 @@ class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
     serializer_class = NotificationsSerializer
     queryset = Notifications.objects.all().order_by('-notification_datetime')
 
-class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = GameType
     permission_classes = [IsAuthenticated, ]
@@ -1140,7 +1141,20 @@ class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Gen
     def list(self, request):
         queryset = self.queryset
 
-        serializer = GameSerializer(queryset, many=True)
+        serializer = GameV2Serializer(queryset, many=True, context={'request': request})
+        return Response(sorted(serializer.data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
+
+class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+
+    model = GameType
+    permission_classes = [IsAuthenticated, ],
+    serializer_class = GameSerializer
+    queryset = GameType.objects.all().order_by('id')
+
+    def list(self, request):
+        queryset = self.queryset
+
+        serializer = GameSerializer(queryset, many=True, context={'request': request})
         return Response(sorted(serializer.data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
 
 class GameAdsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

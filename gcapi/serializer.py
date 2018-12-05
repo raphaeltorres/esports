@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db.models import Sum
 import datetime, re, math, json
 from datetime import timedelta
+from django.utils import timezone
 from django.db import connection
 from esports.utils import *
 
@@ -343,6 +344,111 @@ class ListGameSerializer(serializers.ModelSerializer):
 		game['num_event'] = num_event
 
 		return game
+
+class GameV2Serializer(serializers.ModelSerializer):
+
+	class Meta:
+		model = GameType
+		fields = ('id','name','short_name')
+
+	def to_representation(self, obj):
+		all_games = 0
+		event_data = []
+		event_count = 0 
+		now = timezone.now().strftime("%Y-%m-%d %H:%M:%S")
+
+		request = self.context.get('request')
+		timing = request.query_params.get('timing')
+		timing_filter = "and event_date >= '{}'".format(now)
+
+		if timing == 'inplay':
+			timing_filter = "and event_date <= '{}'".format(now)
+		elif timing == 'early':
+			early = (timezone.now() + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+			timing_filter = "and event_date >= '{}'".format(early)
+		elif timing == 'today':
+			end_date = timezone.now()
+			ymd = '{}-{}-{}'.format(end_date.year, end_date.month, end_date.day)
+			end = (end_date.strptime('{} 23:59:59'.format(ymd), '%Y-%m-%d %H:%M:%S') + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
+			timing_filter = "and event_date between '{}' and '{}'".format(now, end)
+			
+		cursor = connection.cursor()
+		cursor.execute("""SELECT *,event.id as event_id, event.name as event_name,competition.id as competition_id, competition.name as competition_name,
+						  game_type.id as game_type_id,
+						  (SELECT participant_logo FROM participant WHERE id=event.home_participant_id) AS participant_home_logo,
+                		  (SELECT participant_logo FROM participant WHERE id=event.away_participant_id) AS participant_away_logo,
+               	 		  (SELECT `name` FROM participant WHERE id=event.home_participant_id) AS participant_home,
+                		  (SELECT `name` FROM participant WHERE id=event.away_participant_id) AS participant_away,
+						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status IN ('open','pause') LIMIT 1) as json_odds,
+						  (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
+						  FROM event LEFT JOIN competition ON competition.id = event.competition_id 
+						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} {}
+						  ORDER BY event.id ASC""".format(obj.id, timing_filter))
+		desc = cursor.description
+
+		event_ids = []
+
+		for row in cursor.fetchall():
+			raw = dict(zip([col[0] for col in desc], row))
+
+			event_id = raw.get('event_id')
+
+			if event_id not in event_ids:
+				event_ids.append(event_id)
+
+			if raw.get('json_odds'):
+				json_odds = json.loads(raw.get('json_odds'))['odds']
+
+				participant_home_logo = formaturl(raw.get('participant_home_logo'))
+				participant_away_logo = formaturl(raw.get('participant_away_logo'))
+
+				odds = {
+					'event_id' : event_id,
+					'event_name' : raw.get('event_name'),
+					'event_date' : raw.get('event_date').isoformat() + 'Z' if raw.get('event_date') else None,
+					'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z' if raw.get('event_closed_date') else None,
+					'competition_id' : raw.get('competition_id'),
+					'competition_name' : raw.get('competition_name'),
+					'competition_date' : raw.get('start_date').isoformat() +'Z' if raw.get('start_date') else None,
+					'game_type_id' : raw.get('game_type_id'),
+					'home' : raw.get('participant_home'),
+                	'home_logo' : participant_home_logo,
+                	'away' : raw.get('participant_away'),
+                	'away_logo' : participant_away_logo
+				}
+
+				for j,i in enumerate(json_odds):
+					odds.update({i+'_odds' : "%.2f" % round(json_odds[i],2)})
+
+				event_count =  event_count + 1
+				event_data.append(odds)
+
+		markets = []
+
+		if event_ids:
+			ids = ','.join(map(str, event_ids))
+			market = connection.cursor()
+			market.execute("""SELECT market_type_name, count(market_type_name) as market_count
+							   FROM competition_odds where event_id in ({})
+							   GROUP BY market_type_name""".format(ids))
+
+			market_desc = market.description
+			for mt in market.fetchall():
+				mt_raw = dict(zip([col[0] for col in market_desc], mt))
+				markets.append({
+					'market_name' : mt_raw.get('market_type_name'),
+					'market_count' : mt_raw.get('market_count')
+				})
+
+		return {
+			'game_id' : obj.id,
+			'game_name' : obj.name,
+			'game_short_name' : obj.short_name,
+			'game_logo' : settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
+			# 'events' : event_data,
+			'event_count' : event_count,
+			'markets' : sorted(markets, key=lambda k: k['market_count'], reverse=True) if markets else markets
+		}
 
 class GameSerializer(serializers.ModelSerializer):
 
