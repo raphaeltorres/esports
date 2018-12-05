@@ -108,7 +108,7 @@ router.register(r'game-client/live-stream-checker', gcapi.LiveCheckerViewSet,'gc
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
 router.register(r'game-client/result', gcapi.ResultEventViewSet,'gc-result')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
-router.register(r'game-client/v2/games', gcapi.GameV2ViewSet,'gc-games')
+router.register(r'game-client/v2/games', gcapi.GameV2ViewSet,'gc-games-v2')
 router.register(r'game-client/ads', gcapi.GameAdsViewSet,'gc-ads')
 router.register(r'game-client/member-current', gcapi.MemberCurrentViewSet,'gc-member-current')
 router.register(r'game-client/transaction', gcapi.GCTransactionViewSet,'gc-transaction')
