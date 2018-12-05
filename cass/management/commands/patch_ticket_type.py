@@ -22,7 +22,7 @@ class Command(BaseCommand):
                 'event_date' : ev.event_date
             })
 
-        for row in BetPlacement.objects.all():
+        for row in BetPlacement.objects.all().limit(None):
             event_search = next((item for item in event if item["event_id"] == row.event_id), False)
             event_date = event_search['event_date'].strftime('%Y%m%d%H%M%S')
             bet_date = row.date_created
