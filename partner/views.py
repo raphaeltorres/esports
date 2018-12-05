@@ -121,8 +121,8 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                          ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
                         (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id 
                          GROUP by member_id) as wallet_balance,
-                        (SELECT count(*) FROM transaction WHERE member_id=pa.id and transaction_type='bet' and status='pending') as total_pending_tickets,
-                        ifnull(b.num_ticket+pending_ticket,0) as total_num_ticket, 
+                        ifnull(pending_ticket,0) as total_pending_tickets,
+                        ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket, 
                         ifnull(b.bet_amount,0) as total_stake, 
                         ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,  
                         ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as margin
