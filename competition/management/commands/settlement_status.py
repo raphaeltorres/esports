@@ -10,7 +10,7 @@ class Command(BaseCommand):
     def settlement_status(self):
         self.stdout.write('=======Settlement Status Update=======')
 
-        settled_bets = BetPlacement.objects.filter(status='settled')
+        settled_bets = BetPlacement.objects.filter(status='settled').limit(None)
         odds_ids = []
 
         for row in settled_bets:
