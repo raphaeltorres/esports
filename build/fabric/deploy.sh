@@ -24,4 +24,4 @@ echo "Done."
 
 echo "=============================="
 echo "Start deployment"
-python fabfile.py $1 $2
+python fabfile.py $1 $2 $3

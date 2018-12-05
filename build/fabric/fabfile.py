@@ -65,7 +65,7 @@ class PyEnv(Prefix):
         super().__init__(connection, 'source {0}'.format(activate_path))
 
 
-def deploy(connection, branch, include_db=False):
+def deploy(connection, branch, include_db):
     with Directory(connection, '~/esports/') as cur_dir:
         try:
             cur_dir.run('git diff-index --quiet HEAD --')
@@ -113,4 +113,4 @@ if __name__ == '__main__':
         include_db = True
 
     pool = SerialGroup(*ENV_CONF[env]['servers'])
-    deploy(pool, branch)
+    deploy(pool, branch, include_db)
