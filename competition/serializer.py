@@ -551,13 +551,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if spread == 'with_spread':
-				manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
-				if manual_base_spread:
-					b = float(base_spread) / 100
-				else:
-					basespread_range = base_spread_range(odds)
-					b = float(basespread_range) / 100
-					instance.base_spread = basespread_range
+				b = float(base_spread) / 100
 
 				if 'draw' in odds:
 
@@ -605,8 +599,22 @@ class OddsSerializer(serializers.ModelSerializer):
 
 
 				else:
-					if b < 0:
-						raise serializers.ValidationError({'odds': 'Setting negative value is not allowed.'})
+					is_neg = False
+					manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
+					if manual_base_spread:
+						b = float(base_spread) / 100
+					else:
+						o_val = 0
+						for k,v in odds.items():
+							if v < 0:
+								is_neg = True
+								o_val = v
+						if is_neg:
+							basespread_range = base_spread
+						else:
+							basespread_range = base_spread_range(odds)
+						b = float(basespread_range) / 100
+						instance.base_spread = basespread_range
 
 					for row in odds:
 						if row in home:
@@ -628,7 +636,22 @@ class OddsSerializer(serializers.ModelSerializer):
 									a = a * a
 							instance.odds[second_bst] = a
 							instance.odds[row] = h
-					print(b)
+
+							#if traders set odds to negative, re-compute odds then update base_spread
+							#default spread is 20. then traders input -0.95 (another side is 0.75) -> 0.75 appear -> spread change to 24 : become -0.99 (another side 0.75)
+							if is_neg:
+								print("trace")
+								new_b = float(get_spread(a)) / 100
+								new_b_ = get_spread(a)
+								new_h = a
+								new_a = round( -1-(new_b-(1-new_h)) if (new_b-(1-new_h)) < 0 else 1-(new_b-(1-new_h)), 2)
+								print("new_b: {}".format(new_b))
+								print("new_h: {}".format(new_h))
+								print("new_a: {}".format(new_a))
+
+								instance.odds[second_bst] = new_h
+								instance.odds[row] = new_a
+								instance.base_spread = new_b_
 
 
 			else:
