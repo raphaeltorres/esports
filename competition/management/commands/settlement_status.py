@@ -17,5 +17,7 @@ class Command(BaseCommand):
         	if row.odds_id not in odds_ids:
         		odds_ids.append(row.odds_id)
 
-        odds = Odds.objects.filter(pk__in=odds_ids).update(settlement_status='settled')
+        for odds in odds_ids:
+            Odds.objects.filter(pk=odds).update(settlement_status='settled')
+
         self.stdout.write('=======Settlement Status Success=======')

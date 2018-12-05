@@ -975,10 +975,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											markets.save()
 
 										elif 'home' in map_selection:
-											if map_handicap_value < 0:
+											if map_handicap_value > 0:
 												home_score = home_score + (map_handicap_value)
-											elif map_handicap_value > 0:
-												away_score = away_score + (map_handicap_value)
+											elif map_handicap_value < 0:
+												away_score = away_score + abs(map_handicap_value)
 
 											if home_score > away_score:
 												map_winnner = map_selection[0]

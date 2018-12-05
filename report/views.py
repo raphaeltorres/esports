@@ -43,7 +43,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         qstatus = request.query_params.get('status')
         eventid = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
-        partner_id = request.query_params.get('partner_id') 
+        partner_id = request.query_params.get('partner_id')
 
         if eventid:
             try:
@@ -54,19 +54,19 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         if from_date and to_date:
             start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-            bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+            bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering().limit(None)
         else:
-            bets = BetPlacement.objects.all()
+            bets = BetPlacement.objects.all().limit(None)
 
         if qstatus:
             if qstatus == 'settled':
-                bets = bets.filter(status__in=['settled']).allow_filtering()
+                bets = bets.filter(status__in=['settled']).allow_filtering().limit(None)
             elif qstatus == 'unsettle':
-                bets = bets.filter(status__in=['confirmed']).allow_filtering()
+                bets = bets.filter(status__in=['confirmed']).allow_filtering().limit(None)
 
         if ticket_type:
             if ticket_type in ['live', 'db']:
-                bets = bets.filter(ticket_type=ticket_type).allow_filtering()
+                bets = bets.filter(ticket_type=ticket_type).allow_filtering().limit(None)
 
         # TODO: this should be modified to allow moving inside
         # Partner.objects.all() loop so we don't need to load into
@@ -107,7 +107,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'partner_account_id': partner_account_id
             })
 
-        partners = Partner.objects.filter(pk=partner_id) if partner_id else Partner.objects.all() 
+        partners = Partner.objects.filter(pk=partner_id) if partner_id else Partner.objects.all()
 
         for row in partners:
             confirmed_amount = []
