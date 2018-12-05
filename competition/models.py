@@ -47,6 +47,11 @@ ODDS_STATUS_OPTION = (
     ('resulting','resulting')
 )
 
+SETTLEMENT_ODDS_OPTION = (
+	('unsettled','unsettled'),
+    ('settled','settled')
+)
+
 MARKET_OPTIONS = (
     ('match', 'match'),
     ('map', 'map'),
@@ -294,6 +299,7 @@ class Odds(ChangesMixin, models.Model):
 	handicap = models.CharField(max_length=5, db_index=True, null=True, blank=True, help_text="Range handicap from.")
 	bet_selection_won = models.CharField(max_length=10, null=True, blank=True, help_text="Bet selection won.")
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
+	settlement_status = models.CharField(default=None, max_length=20, null=True, blank=True, choices=SETTLEMENT_ODDS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
 	
 	#Optimization
@@ -516,7 +522,7 @@ class Odds(ChangesMixin, models.Model):
 			# return {'errors': 'Max Bet Weightage for {} is not set.'.format(odds_id.bet_type_name.upper())}
 
 		if odds_id.manual_base_spread:
-			base_spread = float(get_manual_base_spread(odds_id.odds))
+			base_spread = float(base_spread_range(odds_id.odds))
 		else:
 			# Get base spread from odds. if empty, get from bet type
 			base_spread = odds_id.base_spread if odds_id.base_spread else odds_id.bet_type.base_spread
@@ -708,7 +714,7 @@ class Odds(ChangesMixin, models.Model):
 
 		# if manual_base_spread == false: get range for base spreads
 		if not manual_base_spread:
-			manual_basespread = get_manual_base_spread(obj.odds)
+			manual_basespread = base_spread_range(obj.odds)
 			obj.base_spread = manual_basespread
 			b = float(manual_basespread) / 100
 		else:
@@ -731,7 +737,7 @@ class Odds(ChangesMixin, models.Model):
 		obj.odds[second_bst] = new_odds2
 
 		if not manual_base_spread:
-			manual_basespread = get_manual_base_spread(obj.odds)
+			manual_basespread = base_spread_range(obj.odds)
 			obj.base_spread = manual_basespread
 
 			if odds < 0:

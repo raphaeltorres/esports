@@ -527,7 +527,7 @@ class OddsSerializer(serializers.ModelSerializer):
 				instance.odds[second_bst] = a
 
 		if validated_data.get('manual_base_spread', None) == False:
-			basespread_range = get_manual_base_spread(instance.odds)
+			basespread_range = base_spread_range(instance.odds)
 			odds_key = max(instance.odds, key=instance.odds.get)
 			b = float(basespread_range) / 100
 			a = ""
@@ -551,17 +551,11 @@ class OddsSerializer(serializers.ModelSerializer):
 			odds_away_name = ''
 
 			if spread == 'with_spread':
-				# manual_base_spread = validated_data.get('manual_base_spread')
-				# if manual_base_spread:
-				# 	b = float(get_manual_base_spread(odds)) / 100
-				# else:
-				# 	b = float(base_spread) / 100
-
-				manual_base_spread = validated_data.get('manual_base_spread')
+				manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
 				if manual_base_spread:
 					b = float(base_spread) / 100
 				else:
-					basespread_range = get_manual_base_spread(odds)
+					basespread_range = base_spread_range(odds)
 					b = float(basespread_range) / 100
 					instance.base_spread = basespread_range
 
@@ -634,6 +628,7 @@ class OddsSerializer(serializers.ModelSerializer):
 									a = a * a
 							instance.odds[second_bst] = a
 							instance.odds[row] = h
+					print(b)
 
 
 			else:
@@ -980,10 +975,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 											markets.save()
 
 										elif 'home' in map_selection:
-											if map_handicap_value < 0:
+											if map_handicap_value > 0:
 												home_score = home_score + (map_handicap_value)
-											elif map_handicap_value > 0:
-												away_score = away_score + (map_handicap_value)
+											elif map_handicap_value < 0:
+												away_score = away_score + abs(map_handicap_value)
 
 											if home_score > away_score:
 												map_winnner = map_selection[0]

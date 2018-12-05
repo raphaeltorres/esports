@@ -141,7 +141,7 @@ def get_max_bet_amount(market_option, market_name, max_bet_weightage, game_setti
     return max_bet_amount
 
 # This holds the ranges for base_spread. these ranges are used for setting automatic base_spread. will change the naming as it's confusing
-def get_manual_base_spread(odds):
+def base_spread_range(odds):
     odds_ = {}
     for k,v in odds.items():
         if v >= 0:

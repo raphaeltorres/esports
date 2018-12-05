@@ -145,6 +145,10 @@ class BetPlacement(Model):
     game_market_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
     competition_short_name = columns.Text(required=False, primary_key=True, index=True, clustering_order="ASC")
 
+    event_id = columns.Integer(required=True, index=True)
+    event_datetime = columns.DateTime()
+    ticket_type = columns.Text(required=False)
+
     partner_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
     member_code = columns.Text(required=True, primary_key=True, index=True, clustering_order="ASC")
     member_remarks = columns.Text(required=False)
@@ -169,7 +173,7 @@ class BetPlacement(Model):
     combo_bet_status = columns.Integer(required=False, default=0)
     cancel_date = columns.DateTime()
     settlement_date_created = columns.DateTime()
-    date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+    date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
     __original_status = None
