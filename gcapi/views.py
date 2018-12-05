@@ -946,9 +946,10 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
                     for mres in map_con.fetchall():
                         map_raw = dict(zip([col[0] for col in map_desc], mres))
+                        map_raw.get('scoreline_home')
                         map_result_header = {
-                            'home' : int(map_raw.get('scoreline_home')),
-                            'away' : int(map_raw.get('scoreline_away'))
+                            'home' : int(map_raw.get('scoreline_home')) if map_raw.get('scoreline_home') else 0,
+                            'away' : int(map_raw.get('scoreline_away')) if map_raw.get('scoreline_away') else 0
                         }
 
             data = {
@@ -983,9 +984,9 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         result_header = {}
         for x in selection:
             if x in h:
-                result_header.update({x: int(raw.get('scoreline_home'))})
+                result_header.update({x: int(raw.get('scoreline_home')) if raw.get('scoreline_home') else 0})
             if x in a:
-                result_header.update({x: int(raw.get('scoreline_away'))})
+                result_header.update({x: int(raw.get('scoreline_away')) if raw.get('scoreline_away') else 0})
 
         participant_home_logo = formaturl(raw.get('participant_home_logo'))
         participant_away_logo = formaturl(raw.get('participant_away_logo'))
@@ -1085,8 +1086,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
 
                 result_header = {
-                        'home' : int(raw.get('scoreline_home')),
-                        'away' : int(raw.get('scoreline_away'))
+                        'home' : int(raw.get('scoreline_home')) if raw.get('scoreline_home') else 0,
+                        'away' : int(raw.get('scoreline_away')) if raw.get('scoreline_away') else 0
                 }
 
                 settlement_status = raw.get('settlement_status')
