@@ -18,6 +18,6 @@ class Command(BaseCommand):
         		odds_ids.append(row.odds_id)
 
         for odds in odds_ids:
-            Odds.objects.filter(pk__in=odds).update(settlement_status='settled')
-            
+            Odds.objects.filter(pk=odds).update(settlement_status='settled')
+
         self.stdout.write('=======Settlement Status Success=======')
