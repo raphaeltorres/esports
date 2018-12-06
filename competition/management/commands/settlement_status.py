@@ -16,7 +16,8 @@ class Command(BaseCommand):
         for row in cursor.fetchall():
             raw = dict(zip([col[0] for col in desc], row))
             event_id = raw.get('event_id')
-            Odds.objects.filter(event=event_id).update(settlement_status='settled')
+            Odds.objects.filter(event=event_id).exclude(bet_selection_won__isnull=True).update(settlement_status='settled')
+            Odds.objects.filter(event=event_id,bet_selection_won__isnull=True).update(settlement_status=None)
             print('Event : {} has been settled.'.format(event_id))
 
         self.stdout.write('=======Settlement Status Success=======')
