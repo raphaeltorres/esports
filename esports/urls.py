@@ -106,6 +106,7 @@ router.register(r'game-client/upcoming-matches', gcapi.UpcomingMatchesViewSet,'g
 router.register(r'game-client/live-stream', gcapi.LiveEventViewSet,'gc-live-stream')
 router.register(r'game-client/live-stream-checker', gcapi.LiveCheckerViewSet,'gc-live-stream-checker')
 router.register(r'game-client/event', gcapi.EventViewSet,'gc-event')
+router.register(r'game-client/v2/event', gcapi.EventV2ViewSet,'gc-event-v2')
 router.register(r'game-client/result', gcapi.ResultEventViewSet,'gc-result')
 router.register(r'game-client/v2/result', gcapi.ResultEventV2ViewSet,'gc-result-v2')
 router.register(r'game-client/games', gcapi.GameViewSet,'gc-games')
