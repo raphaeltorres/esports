@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
-from cass.models import *
+from django.db import connection
 from competition.models import *
 
 class Command(BaseCommand):
@@ -10,14 +10,13 @@ class Command(BaseCommand):
     def settlement_status(self):
         self.stdout.write('=======Settlement Status Update=======')
 
-        settled_bets = BetPlacement.objects.filter(status='settled').limit(None)
-        odds_ids = []
-
-        for row in settled_bets:
-        	if row.odds_id not in odds_ids:
-        		odds_ids.append(row.odds_id)
-
-        for odds in odds_ids:
-            Odds.objects.filter(pk=odds).update(settlement_status='settled')
+        cursor = connection.cursor()
+        cursor.execute("SELECT * FROM competition_resultprocessing WHERE settlement_status = 'Processed'")
+        desc = cursor.description
+        for row in cursor.fetchall():
+            raw = dict(zip([col[0] for col in desc], row))
+            event_id = raw.get('event_id')
+            Odds.objects.filter(event=event_id).update(settlement_status='settled')
+            print('Event : {} has been settled.'.format(event_id))
 
         self.stdout.write('=======Settlement Status Success=======')

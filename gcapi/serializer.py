@@ -362,15 +362,17 @@ class GameV2Serializer(serializers.ModelSerializer):
 		timing_filter = "and event_date >= '{}'".format(now)
 
 		if timing == 'inplay':
-			timing_filter = "and event_date <= '{}'".format(now)
+			timing_filter = "AND event_date >= '{}'".format(now)
 		elif timing == 'early':
-			early = (timezone.now() + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-			timing_filter = "and event_date >= '{}'".format(early)
+			now = timezone.now()
+			early = (now + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+			now = now.strftime("%Y-%m-%d %H:%M:%S")
+			timing_filter = "AND event_date BETWEEN '{}' AND '{}'".format(now,early)
 		elif timing == 'today':
 			end_date = timezone.now()
 			ymd = '{}-{}-{}'.format(end_date.year, end_date.month, end_date.day)
 			end = (end_date.strptime('{} 23:59:59'.format(ymd), '%Y-%m-%d %H:%M:%S') + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
-			timing_filter = "and event_date between '{}' and '{}'".format(now, end)
+			timing_filter = "AND event_date between '{}' AND '{}'".format(now, end)
 			
 		cursor = connection.cursor()
 		cursor.execute("""SELECT *,event.id as event_id, event.name as event_name,competition.id as competition_id, competition.name as competition_name,
@@ -392,6 +394,7 @@ class GameV2Serializer(serializers.ModelSerializer):
 			raw = dict(zip([col[0] for col in desc], row))
 
 			event_id = raw.get('event_id')
+			print(event_id)
 
 			if event_id not in event_ids:
 				event_ids.append(event_id)
@@ -429,7 +432,7 @@ class GameV2Serializer(serializers.ModelSerializer):
 			ids = ','.join(map(str, event_ids))
 			market = connection.cursor()
 			market.execute("""SELECT market_type_name, count(market_type_name) as market_count
-							   FROM competition_odds where event_id in ({})
+							   FROM competition_odds where event_id in ({}) AND settlement_status IS NULL
 							   GROUP BY market_type_name""".format(ids))
 
 			market_desc = market.description
@@ -445,7 +448,6 @@ class GameV2Serializer(serializers.ModelSerializer):
 			'game_name' : obj.name,
 			'game_short_name' : obj.short_name,
 			'game_logo' : settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
-			# 'events' : event_data,
 			'event_count' : event_count,
 			'markets' : sorted(markets, key=lambda k: k['market_count'], reverse=True) if markets else markets
 		}
