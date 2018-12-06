@@ -168,4 +168,21 @@ def base_spread_range(odds):
 
     return manual_base_spread
 
+def get_spread(odds_val):
+
+    if odds_val == 0:
+        manual_base_spread = 0
+    elif odds_val >= 0.01 and odds_val <= 0.09:
+        manual_base_spread = 8
+    elif odds_val >= 0.1 and odds_val <= 0.29:
+        manual_base_spread = 12
+    elif odds_val >= 0.3 and odds_val <= 0.49:
+        manual_base_spread = 16
+    elif odds_val >= 0.5 and odds_val <= 0.69:
+        manual_base_spread = 20
+    elif odds_val >= 0.7:
+        manual_base_spread = 24
+
+    return manual_base_spread
+
 
