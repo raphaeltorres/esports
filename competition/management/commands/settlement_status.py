@@ -9,7 +9,7 @@ class Command(BaseCommand):
 
     def settlement_status(self):
         self.stdout.write('=======Settlement Status Update=======')
-       
+
         cursor = connection.cursor()
         cursor.execute("SELECT * FROM competition_resultprocessing WHERE settlement_status = 'Processed'")
         desc = cursor.description

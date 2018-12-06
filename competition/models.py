@@ -718,6 +718,7 @@ class Odds(ChangesMixin, models.Model):
 			obj.base_spread = manual_basespread
 			b = float(manual_basespread) / 100
 		else:
+			print("SPREAD: {}".format(spread))
 			b = float(spread) / 100
 
 		h = new_odds1
@@ -726,6 +727,11 @@ class Odds(ChangesMixin, models.Model):
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
+
+		print("jump_point: {}".format(jump_point))
+		print("new_odds1: {}".format(new_odds1))
+		print("new_odds2: {}".format(new_odds2))
+		print("bae_spread: {}".format(b))
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
 		# print("(b-(1-h)): {}".format((b-(1-h))))

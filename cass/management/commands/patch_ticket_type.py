@@ -11,7 +11,7 @@ class Command(BaseCommand):
 
     def total_number_update(self):
         self.stdout.write('=======Ticket Type Patch=======')
-        event_ids = [row.event_id for row in BetPlacement.objects.all()]
+        event_ids = [row.event_id for row in BetPlacement.objects.all().limit(None)]
         events = Event.objects.filter(pk__in=list(set(event_ids)))
 
         event = []
@@ -22,7 +22,7 @@ class Command(BaseCommand):
                 'event_date' : ev.event_date
             })
 
-        for row in BetPlacement.objects.all():
+        for row in BetPlacement.objects.all().limit(None):
             event_search = next((item for item in event if item["event_id"] == row.event_id), False)
             event_date = event_search['event_date'].strftime('%Y%m%d%H%M%S')
             bet_date = row.date_created
