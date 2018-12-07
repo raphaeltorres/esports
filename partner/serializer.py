@@ -243,7 +243,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				odd.save()
 
 				#Result processing (auto send resulting)
-				if odd.market_option == 'match' and odd.bet_type_name.lower() == 'win':
+				if odd.market_option == 'match' and odd.bet_type.name.lower() == 'win':
 					resulting = []
 					closed = []
 
