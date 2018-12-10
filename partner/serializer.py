@@ -243,20 +243,20 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				odd.save()
 
 				#Result processing (auto send resulting)
-				if odd.market_option == 'match' and odd.bet_type_name.lower() == 'win':
-					resulting = []
-					closed = []
+				# if odd.market_option == 'match' and odd.bet_type.name.lower() == 'win':
+				# 	resulting = []
+				# 	closed = []
 
-					event_odds = odd.event.odds_event.all()
-					winner_market = [match.id for match in event_odds.filter(bet_type=1).exclude(pk=odd.id)]
-					for row in event_odds.exclude(bet_type=1):
-						if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
-							resulting.append(row.id)
-						else:
-							closed.append(row.id)
-					event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
-					event_odds.filter(id__in=closed).update(status='closed')
-					socket_notification([*resulting, *winner_market, *closed])
+				# 	event_odds = odd.event.odds_event.all()
+				# 	winner_market = [match.id for match in event_odds.filter(bet_type=1).exclude(pk=odd.id)]
+				# 	for row in event_odds.exclude(bet_type=1):
+				# 		if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
+				# 			resulting.append(row.id)
+				# 		else:
+				# 			closed.append(row.id)
+				# 	event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
+				# 	event_odds.filter(id__in=closed).update(status='closed')
+				# 	socket_notification([*resulting, *winner_market, *closed])
 				
 				for cn in cancelled_bet:
 					cn.settlement_date_created = now
@@ -401,74 +401,74 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 			instance.save()
 
-		elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
-			odds = instance.event.odds_event.all()
-			odds_ids = odds.values_list('id', flat=True)
-			combo_bets_id = []
+		# elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
+		# 	odds = instance.event.odds_event.all()
+		# 	odds_ids = odds.values_list('id', flat=True)
+		# 	combo_bets_id = []
 	
-			for row in odds:
-				bets = BetPlacement.objects.filter(odds_id=row.id)
-				cancelled_bet = bets.filter(status='cancelled').allow_filtering()
+		# 	for row in odds:
+		# 		bets = BetPlacement.objects.filter(odds_id=row.id)
+		# 		cancelled_bet = bets.filter(status='cancelled').allow_filtering()
 
-				row.settlement_status = None
-				row.save()
+		# 		row.settlement_status = None
+		# 		row.save()
 
-				for cn in cancelled_bet:
-					cn.settlement_date_created = None
-					cn.save()
+		# 		for cn in cancelled_bet:
+		# 			cn.settlement_date_created = None
+		# 			cn.save()
 
-				for rw in bets.filter(status='settled').allow_filtering():
-					if rw.combo_status:
-						combo_bets_id.append(rw.combo_bet_id)
-						combo_bet = ComboBets.objects.get(id=rw.combo_bet_id)
-						combo_bet.status = 'confirmed'
-						combo_bet.result = None
-						combo_bet.settlement_date_created = None
-						combo_bet.save()
+		# 		for rw in bets.filter(status='settled').allow_filtering():
+		# 			if rw.combo_status:
+		# 				combo_bets_id.append(rw.combo_bet_id)
+		# 				combo_bet = ComboBets.objects.get(id=rw.combo_bet_id)
+		# 				combo_bet.status = 'confirmed'
+		# 				combo_bet.result = None
+		# 				combo_bet.settlement_date_created = None
+		# 				combo_bet.save()
 
-					rw.status = 'confirmed'
-					rw.result = None
-					rw.settlement_date_created = None
-					rw.save()
+		# 			rw.status = 'confirmed'
+		# 			rw.result = None
+		# 			rw.settlement_date_created = None
+		# 			rw.save()
 			
-			trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
-			combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
+		# 	trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
+		# 	combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
 
-			all_transaction = [*trans, *combo_trans]
+		# 	all_transaction = [*trans, *combo_trans]
 
-			trans_deleted = TransactionDeleted.objects.bulk_create([
-				TransactionDeleted(
-					odd=row.odd,
-					bet=row.bet,
-					internal_ref_no=row.internal_ref_no,
-					transaction_type=row.transaction_type,
-					operator_id=row.operator_id,
-					member=row.member,
-					description=row.description,
-					currency=row.currency,
-					amount=row.amount,
-					reference_no=row.reference_no,
-					status=row.status,
-					date_created=row.date_created,
-					date_last_edited=row.date_last_edited,
-					unsettle_datetime=timezone.now()) for row in all_transaction])
-			trans.delete()
-			combo_trans.delete()
+		# 	trans_deleted = TransactionDeleted.objects.bulk_create([
+		# 		TransactionDeleted(
+		# 			odd=row.odd,
+		# 			bet=row.bet,
+		# 			internal_ref_no=row.internal_ref_no,
+		# 			transaction_type=row.transaction_type,
+		# 			operator_id=row.operator_id,
+		# 			member=row.member,
+		# 			description=row.description,
+		# 			currency=row.currency,
+		# 			amount=row.amount,
+		# 			reference_no=row.reference_no,
+		# 			status=row.status,
+		# 			date_created=row.date_created,
+		# 			date_last_edited=row.date_last_edited,
+		# 			unsettle_datetime=timezone.now()) for row in all_transaction])
+		# 	trans.delete()
+		# 	combo_trans.delete()
 
-			instance.settlement_status = 'Opened'
+		# 	instance.settlement_status = 'Opened'
 			
-			request = self.context['request']
-			audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'UnSettle', 'Bets', 'Bets', validated_data, request.user.username)
+		# 	request = self.context['request']
+		# 	audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'UnSettle', 'Bets', 'Bets', validated_data, request.user.username)
 
-			if instance.changes():
-				changes = instance.changes()
-				for row in changes:
-					field_name = row
-					old_value = changes[row][0]
-					new_value = changes[row][1]
-					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
+		# 	if instance.changes():
+		# 		changes = instance.changes()
+		# 		for row in changes:
+		# 			field_name = row
+		# 			old_value = changes[row][0]
+		# 			new_value = changes[row][1]
+		# 			CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
-			instance.save()
+		# 	instance.save()
 			
 		return instance
 
