@@ -1,6 +1,15 @@
-from rest_framework import generics, serializers
+from rest_framework import generics, pagination, serializers
 
 from competition.models import Odds
+from esports.authentication import \
+        EsportsAuthentication, \
+        PartnerAuthentication
+
+
+class SmallResultsSetPagination(pagination.PageNumberPagination):
+    page_size = 16
+    page_size_query_param = 'page_size'
+    max_page_size = 100
 
 
 class WinnerMarketWithNotSettledEventSerializer(serializers.ModelSerializer):
@@ -14,7 +23,15 @@ class WinnerMarketWithNotSettledEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Odds
-        fields = []
+        fields = [
+            'competition_name',
+            'event_name',
+            'home_participant_name',
+            'away_participant_name',
+            'home_odds',
+            'away_odds',
+            'event_start_date',
+        ]
 
     def get_competition_name(self, odds: Odds) -> str:
         return odds.event.competition.name
@@ -39,10 +56,21 @@ class WinnerMarketWithNotSettledEventSerializer(serializers.ModelSerializer):
 
 
 class WinnerMarketWithNotSettledEventAPI(generics.ListAPIView):
-    queryset = Odds.objects.exclude(
-        settment_status='settled'
-    ).filter(
-        market_type_short_name='WINNER'
-    )
+    authentication_classes = (EsportsAuthentication, PartnerAuthentication)
     serializer_class = WinnerMarketWithNotSettledEventSerializer
+    pagination_class = SmallResultsSetPagination
 
+    def get_queryset(self):
+        queryset = Odds.objects.exclude(
+            settlement_status='settled'
+        ).filter(
+            market_type_short_name='WINNER'
+        )
+
+        event_name = self.request.query_params.get('event_name')
+        if event_name:
+            queryset = queryset.filter(
+                event__name__icontains=event_name
+            )
+
+        return queryset
