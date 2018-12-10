@@ -1509,6 +1509,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         event_id = request.query_params.get('event_id')
         market_option = request.query_params.get('market_option')
         map_option = request.query_params.get('map_option')
+        game_type_id = request.query_params.get('game_type_id')
 
         try:
             valid_channels = ['web', 'mobile', 'wap']
@@ -1533,6 +1534,10 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
         if event_id:
             queryset = queryset.filter(pk=event_id)
+
+        where = ""
+        if game_type_id:
+            where = "AND gt.id = {}".format(game_type_id)
 
         mt_option = ''
 
@@ -1575,7 +1580,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
-                    WHERE ev.id IN ({}) AND ev.status = 1""" .format(ids)
+                    WHERE ev.id IN ({}) AND ev.status = 1 {}""" .format(ids, where)
             
             odds_sql = """SELECT *,
                         co.id as odds_id,
@@ -1599,6 +1604,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
             for odds in odds_con.fetchall():
                 odds_raw = dict(zip([col[0] for col in odds_desc], odds))
+                
                 map_option = None
 
                 selection = [v for k,v in enumerate(json.loads(odds_raw.get('odds')))]
@@ -1627,6 +1633,17 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                                 'away' : int(map_raw.get('scoreline_away')) if map_raw.get('scoreline_away') else 0
                             }
 
+                odds_search = False
+
+                if odds_raw['results']:
+                    odds = json.loads(odds_raw['results'])
+                    odds_search = next((item for item in odds if item["odds_id"] == odds_raw['odds_id']), False)
+
+                scoreline = None
+                if odds_search:
+                    if odds_search['result_type'].lower() == 'scoreline':
+                        scoreline = odds_search['value']
+
                 data = {
                     'event_id' : odds_raw['event_id'],
                     'odds_id' : odds_raw['odds_id'],
@@ -1636,6 +1653,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'handicap' : odds_raw['handicap'],
                     'selection' : reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
                     'map_option' : map_option,
+                    'scoreline' : scoreline,
                     'result' : {
                         'winner' : odds_raw['bet_selection_won']
                         }
