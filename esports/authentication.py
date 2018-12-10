@@ -91,6 +91,4 @@ class PartnerAuthentication(authentication.BaseAuthentication):
             error = {'token' : ['Token is invalid.']}
             raise NotAuthenticated({'detail' :  error })
 
-        setattr(partner, 'is_authenticated', True)  # TODO change for an actual property
-
         return (partner, None)
