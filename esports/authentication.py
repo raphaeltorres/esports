@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework.authtoken.models import Token
-from rest_framework import authentication, exceptions 
+from rest_framework import authentication, exceptions
 from django.core.exceptions import ObjectDoesNotExist
 from partner.models import TokenExpiry
 import time, datetime, re
@@ -11,7 +11,7 @@ from partner.models import Partner,PartnerAccount
 class EsportsAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
         token = request.META.get('HTTP_AUTHORIZATION')
-        
+
         if not token:
         	return None
 
@@ -56,7 +56,7 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
         token_clean = token.replace(" ", "")
 
         uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-        
+
         if not uuid_patern.match(token_clean.replace("Token","")):
             error = {'token' : ['Token is invalid.']}
             raise NotAuthenticated({'detail' :  error })
@@ -66,13 +66,13 @@ class GameTokenAuthentication(authentication.BaseAuthentication):
         except ObjectDoesNotExist:
             error = {'token' : ['Token is invalid.']}
             raise NotAuthenticated({'detail' :  error })
-            
+
         return (partner, None)
 
 class PartnerAuthentication(authentication.BaseAuthentication):
     def authenticate(self, request):
         token = request.META.get('HTTP_AUTHORIZATION')
-        
+
         if not token or 'Token' not in token:
             error = {'token' : ['Token must be provided in HTTP_AUTHORIZATION.']}
             raise NotAuthenticated({'detail' :  error })
@@ -80,7 +80,7 @@ class PartnerAuthentication(authentication.BaseAuthentication):
         token_clean = token.replace(" ", "")
 
         uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-        
+
         if not uuid_patern.match(token_clean.replace("Token","")):
             error = {'token' : ['Token is invalid.']}
             raise NotAuthenticated({'detail' :  error })
@@ -90,5 +90,5 @@ class PartnerAuthentication(authentication.BaseAuthentication):
         except ObjectDoesNotExist:
             error = {'token' : ['Token is invalid.']}
             raise NotAuthenticated({'detail' :  error })
-            
+
         return (partner, None)
