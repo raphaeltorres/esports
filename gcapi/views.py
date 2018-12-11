@@ -972,12 +972,12 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
-                    'odds_id' : json_odds['odds_id'],
+                    # 'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
                     'max_bet_amount' : raw.get('max_bet') * json_odds['max_bet_weightage'],
                     'num_markets' : raw.get('num_markets'),
-                    'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
-                    'winner_scoreline' : raw.get('scoreline'),
+                    # 'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
+                    'scoreline' : raw.get('scoreline'),
                     'markets' : markets
                 }
 
