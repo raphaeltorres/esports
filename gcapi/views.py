@@ -984,7 +984,11 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 for k,v in enumerate(json_odds['odds']):
                     data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
 
-                events.append(data)
+                if market_name:
+                    if markets:
+                        events.append(data)
+                else:
+                    events.append(data)
      
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
@@ -2140,7 +2144,11 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                 for k,v in enumerate(json_odds['odds']):
                     data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
 
-                events.append(data)
+                if market_name:
+                    if markets:
+                        events.append(data)
+                else:
+                    events.append(data)
      
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
