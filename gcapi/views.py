@@ -2003,7 +2003,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                 mt_option = "and market_option='round' and game_market_name like '%{}%'".format(round_option.upper())
 
         if market_name:
-            mt_option = " and market_type_name like '%{}%'".format(market_name.upper())
+            mt_option = " and market_type_name like '{}'".format(market_name.upper())
             
         if ids:
             odds_id = 'AND competition_odds.id IN ({})'.format(ids)
