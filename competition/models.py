@@ -485,9 +485,6 @@ class Odds(ChangesMixin, models.Model):
 		return fe_data
 
 	def apply_market_rules(self, obj):
-		bet_amount_pause = obj.partner_account_data.bet_amount_pause
-		print("partner: {}".format(bet_amount_pause))
-		print("......................")
 		odds_id = obj.odds_id
 		odds = self.convert_to_float_3f(obj.odds)
 		bet_amount = self.convert_to_float_2f(obj.bet_amount)
@@ -579,8 +576,11 @@ class Odds(ChangesMixin, models.Model):
 
 		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
 
-		if bet_amount >= bet_amount_pause:
-			odds_id.status = 'pause'
+
+		bet_amount_pause = obj.partner_account_data.bet_amount_pause
+		if bet_amount_pause:
+			if bet_amount >= float(bet_amount_pause):
+				odds_id.status = 'pause'
 
 		if bet_amount >= auto_pause_amount_trigger:
 			odds_id.status = 'pause'
