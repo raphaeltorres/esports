@@ -1961,3 +1961,203 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
         return Response(res, status=status.HTTP_200_OK)
 
+class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+    model = PartnerAccountFavourite
+    serializer_class = PartnerFavouriteSerializer
+    authentication_classes = (PartnerAuthentication, )
+    queryset = PartnerAccountFavourite.objects.all()
+
+    def list(self, request):
+
+        partner_favourite = request.user.member_favourite.all()
+        ids = ','.join(map(str, partner_favourite.values_list('odds_id',flat=True)))
+
+        queryset = Event.objects.filter(
+            status=True,
+            odds_event__bet_type=1,
+            odds_event__status__in=["open","pause"],
+            odds_event__market_option="match").order_by('event_date').distinct()
+        
+        event_id = request.query_params.get('event_id')
+        game_id = request.query_params.get('game_id')
+        market_name = request.query_params.get('market_name')
+        market_option = request.query_params.get('market_option')
+        map_option = request.query_params.get('map_option')
+        round_option = request.query_params.get('round_option')
+        
+        if game_id:
+            queryset = queryset.filter(competition__game_type__id=game_id)
+
+        if event_id:
+            queryset = queryset.filter(pk=event_id)
+
+        mt_option = ''
+        odds_id = ''
+
+        if market_option:
+            if market_option.lower() == 'match':
+                mt_option = "and market_option='match'"
+            elif market_option.lower() == 'map':
+                mt_option = "and market_option='map' and game_market_name like '%{}%'".format(map_option.upper())
+            elif market_option.lower() == 'round':
+                mt_option = "and market_option='round' and game_market_name like '%{}%'".format(round_option.upper())
+
+        if market_name:
+            mt_option = " and market_type_name like '%{}%'".format(market_name.upper())
+            
+        if ids:
+            odds_id = 'AND competition_odds.id IN ({})'.format(ids)
+
+        events = []
+        ids = ','.join(map(str, queryset.values_list('id', flat=True)))
+
+        gs = general_settings()
+
+        if ids:
+            event = connection.cursor()
+            odds = connection.cursor()
+
+            sql = """SELECT ev.id,
+                            ev.live_stream,
+                            ev.name,
+                            ev.in_play,
+                            ev.event_date,
+                            ev.event_closed_date,
+                            ev.scoreline,
+                            ev.max_bet,
+                            gt.name AS game_type_name,
+                            gt.id AS game_type_id,
+                            cp.id AS competition_id,
+                            cp.name as competition_name,
+                            cp.short_name AS competition_short_name,
+                            cr.settlement_status as settlement_status,
+                            competition_logo,
+                            game_logo,
+                     (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                     (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                     (SELECT name FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                     (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
+                     (SELECT json_object(
+                                'odds_id', competition_odds.id, 
+                                'odds' , odds,
+                                'game_market_name', bet_type.name,
+                                'status', competition_odds.status,
+                                'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
+                        LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                        WHERE event_id = ev.id 
+                        AND competition_odds.bet_type_id=1 
+                        AND market_option = 'match' 
+                        AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
+                     FROM event AS ev 
+                     LEFT JOIN competition as cp ON cp.id = ev.competition_id
+                     LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
+                     LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
+                     WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""".format(ids)
+
+            event.execute(sql)
+            event_desc = event.description
+
+            odds_sql = """SELECT event_id,
+                            JSON_OBJECT(
+                                'event_id', event_id,
+                                'odds_id',competition_odds.id,
+                                'odds',odds,
+                                'market_option', market_option,
+                                'game_market_name', game_market_name,
+                                'market_type_name', market_type_name,
+                                'lock_bets', lock_bets,
+                                'handicap',handicap,
+                                'status',competition_odds.status,
+                                'order_number',order_number,
+                                'bet_type', competition_odds.bet_type_id,
+                                'bet_type_name', bet_type.name ,
+                                'bet_short_name' , bet_type.short_name ,
+                                'max_bet_weightage', bet_type.max_bet_weightage,
+                                'selection_won', competition_odds.bet_selection_won) as odds_json 
+                            FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                            WHERE event_id in ({})
+                            AND competition_odds.status IN ('open','pause') {} {}""".format(ids, mt_option, odds_id)
+
+            odds.execute(odds_sql)
+            odds_desc = odds.description
+            odds_map = {}
+
+            for rw in odds.fetchall():
+                odds_raw = dict(zip([col[0] for col in odds_desc], rw))
+                odds_event_id = odds_raw.get('event_id')
+
+                if odds_event_id not in odds_map:
+                    odds_map[odds_event_id] = []
+                odds_map[odds_event_id].append(json.loads(odds_raw.get('odds_json')))
+  
+            for row in event.fetchall():
+                raw = dict(zip([col[0] for col in event_desc], row))
+                event_id = raw.get('id')
+                settlement_status = raw.get('settlement_status')
+                json_odds = json.loads(raw.get('json_odds'))
+                participant_home_logo = formaturl(raw.get('participant_home_logo'))
+                participant_away_logo = formaturl(raw.get('participant_away_logo'))
+                markets = []
+
+                if event_id in odds_map:
+                    odds_markets = odds_map[event_id] if odds_map[event_id] else []
+                    
+                    for om in odds_markets:
+                        om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
+                        markets.append(om)
+
+                data  = {
+                    'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'competition_id' : raw.get('competition_id'),
+                    'competition_name' : raw.get('competition_name'),
+                    'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_short_name' : raw.get('competition_short_name'),
+                    'live_stream' : raw.get('live_stream'),
+                    'event_id' : raw.get('id'),
+                    'event_date' : raw.get('event_date').isoformat() + 'Z',
+                    'in_play' : True if raw.get('in_play') == 1 else False,
+                    'game_type_id' : raw.get('game_type_id'),
+                    'game_type_name' : raw.get('game_type_name'),
+                    'participant_home' : raw.get('participant_home'),
+                    'participant_home_logo' : participant_home_logo,
+                    'participant_away' : raw.get('participant_away'),
+                    'participant_away_logo' : participant_away_logo,
+                    'participant_home_short_name' : raw.get('participant_home_short_name'),
+                    'participant_away_short_name' : raw.get('participant_away_short_name'),
+                    'game_market_name' : json_odds['game_market_name'].upper(),
+                    'odds_id' : json_odds['odds_id'],
+                    'status' : json_odds['status'],
+                    'max_bet_amount' : raw.get('max_bet') * json_odds['max_bet_weightage'],
+                    'num_markets' : raw.get('num_markets'),
+                    'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
+                    'winner_scoreline' : raw.get('scoreline'),
+                    'markets' : markets
+                }
+
+                for k,v in enumerate(json_odds['odds']):
+                    data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
+
+                events.append(data)
+     
+        return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
+
+    def create(self, request):
+        response = {}
+
+        partner = request.user
+
+        request.data['member'] = partner.id
+        request.data['member_code'] = partner.member_code
+        request.data['partner_id'] = partner.partner_account.id
+        
+        serializer = PartnerFavouriteSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response['errors'] = serializer.errors
+        #return error if data didn't passed the serialization.
+        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
