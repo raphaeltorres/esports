@@ -850,8 +850,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 mt_option = "and market_option='round' and game_market_name like '%{}%'".format(round_option.upper())
 
         if market_name:
-            mt_option = " and market_type_name like '%{}%'".format(market_name.upper())
-            print(mt_option)
+            mt_option = " and market_type_name like '{}'".format(market_name.upper())
 
         events = []
         ids = ','.join(map(str, queryset.values_list('id', flat=True)))
@@ -973,11 +972,11 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
-                    # 'odds_id' : json_odds['odds_id'],
+                    'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
                     'max_bet_amount' : raw.get('max_bet') * json_odds['max_bet_weightage'],
                     'num_markets' : raw.get('num_markets'),
-                    # 'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
+                    'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
                     'winner_scoreline' : raw.get('scoreline'),
                     'markets' : markets
                 }
@@ -985,11 +984,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 for k,v in enumerate(json_odds['odds']):
                     data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
 
-                if market_name:
-                    if markets:
-                        events.append(data)
-                else:
-                    events.append(data)
+                events.append(data)
      
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
