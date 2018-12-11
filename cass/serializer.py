@@ -424,6 +424,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.event_id = odds_data.event.id
         bets.game_market_name = odds_data.game_market_name
         bets.competition_short_name = odds_data.event.competition.short_name
+        bets.partner_account_data = partner_account_data
 
         try:
             bets.account_category_name = partner_account_data.category.category_name

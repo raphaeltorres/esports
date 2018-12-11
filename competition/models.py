@@ -485,6 +485,9 @@ class Odds(ChangesMixin, models.Model):
 		return fe_data
 
 	def apply_market_rules(self, obj):
+		bet_amount_pause = obj.partner_account_data.bet_amount_pause
+		print("partner: {}".format(bet_amount_pause))
+		print("......................")
 		odds_id = obj.odds_id
 		odds = self.convert_to_float_3f(obj.odds)
 		bet_amount = self.convert_to_float_2f(obj.bet_amount)
@@ -575,6 +578,9 @@ class Odds(ChangesMixin, models.Model):
 			jump_point = round(bet_amount / jump_trigger)
 
 		auto_pause_amount_trigger = (auto_pause_percent_trigger / 100) * max_bet
+
+		if bet_amount >= bet_amount_pause:
+			odds_id.status = 'pause'
 
 		if bet_amount >= auto_pause_amount_trigger:
 			odds_id.status = 'pause'
@@ -718,7 +724,6 @@ class Odds(ChangesMixin, models.Model):
 			obj.base_spread = manual_basespread
 			b = float(manual_basespread) / 100
 		else:
-			print("SPREAD: {}".format(spread))
 			b = float(spread) / 100
 
 		h = new_odds1
@@ -727,11 +732,6 @@ class Odds(ChangesMixin, models.Model):
 		if new_odds2 < 0:
 			if new_odds2 <= -1.00:
 				new_odds2 = new_odds2 * new_odds2
-
-		print("jump_point: {}".format(jump_point))
-		print("new_odds1: {}".format(new_odds1))
-		print("new_odds2: {}".format(new_odds2))
-		print("bae_spread: {}".format(b))
 
 		# when odds 0.01 and goes below, it should be fixed at 0.00. That's the lowest it can go. Market will auto close
 		# print("(b-(1-h)): {}".format((b-(1-h))))

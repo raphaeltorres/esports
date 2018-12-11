@@ -96,6 +96,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     token = models.CharField(max_length=255, null=True, blank=True)
     freeze = models.BooleanField(default=False)
     max_ticket_count = models.IntegerField(null=True, blank=True, help_text="Max ticket count.")
+    bet_amount_pause = models.FloatField(default=None, null=True, blank=True, help_text="Bet amount pause")
     registered_ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=True, default="0.0.0.0")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
