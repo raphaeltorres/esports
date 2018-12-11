@@ -24,6 +24,7 @@ from competition.views import participant, competition, event, competition_api
 from bet.views import bet, bet_api
 from gameclient import views as gameclient
 from market.views import market, market_api
+from market.views.winner import WinnerMarketWithNotSettledEventAPI
 from role import views as role
 from partner import views as partner
 from report import views as report
@@ -47,7 +48,7 @@ router.register(r'game', game_api.GameViewSet,'game')
 router.register(r'game-profile', game_api.GameProfileViewSet,'game-profile')
 router.register(r'game-ads', game_api.GameAdsViewSet,'game-ads')
 router.register(r'game-bet-type', bet_api.GameBetTypeViewSet,'game-bet-type')
-router.register(r'authentication', role.AuthUserViewSet,'authentication') 
+router.register(r'authentication', role.AuthUserViewSet,'authentication')
 router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 # router.register(r'general-setting', game_api.GameSettingsViewSet,'general-setting')
 router.register(r'competition', competition_api.CompetitionViewSet,'competition')
@@ -65,7 +66,7 @@ router.register(r'market-keep', market_api.MarketKeepViewSet,'market-keep')
 router.register(r'market-odds', market_api.MarketOddsViewSet,'market-odds')
 router.register(r'event-odds', market_api.EventOddsViewSet,'event-odds')
 router.register(r'odds', competition_api.OddsViewSet,'odds')
-router.register(r'resulting', competition_api.EventResultingViewSet,'event-result') 
+router.register(r'resulting', competition_api.EventResultingViewSet,'event-result')
 
 router.register(r'user', role.UserViewSet,'user')
 router.register(r'user-pw', role.UserPasswordViewSet,'user-pw')
@@ -136,6 +137,7 @@ urlpatterns = [
     url(r'^api/setting-update/$', game_api.GameSettingUpdate.as_view()),
     url(r'^api-auth/', include('rest_framework.urls', namespace='rest_framework')),
     # url(r'^api/$', APIRoot.as_view()),
+    url(r'^api/thirdparty/winner_odds/$', WinnerMarketWithNotSettledEventAPI.as_view()),
     url(r'^api/', include(router.urls)),
 
     # url(r'^$', game.dashboard, name='dashboard'),
@@ -143,5 +145,4 @@ urlpatterns = [
     url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
     url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
     url(r'^gameclient/place-bet$', gameclient.place_bet, name='place-bet'),
-
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
