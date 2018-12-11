@@ -735,7 +735,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token','max_ticket_count')
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token','max_ticket_count', 'bet_amount_pause')
 
 	def to_representation(self, obj):
 
@@ -766,6 +766,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'token' : obj.token,
 			'wallet_balance' : obj.wallet_balance,
 			'max_ticket_count' : obj.max_ticket_count,
+			'bet_amount_pause' : obj.bet_amount_pause,
 			'last_action' : last_action,
 			'last_action_datetime' : last_action_datetime
 		}
@@ -795,6 +796,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.remarks = validated_data.get('remarks', instance.remarks)
 		instance.status = validated_data.get('status', instance.status)
 		instance.max_ticket_count = validated_data.get('max_ticket_count', instance.max_ticket_count)
+		instance.bet_amount_pause = validated_data.get('bet_amount_pause', instance.bet_amount_pause)
+		print(validated_data)
 		
 		validated_data['partner_account'] = instance.partner_account.id
 		validated_data['category'] = instance.category.id if instance.category else None

@@ -173,6 +173,7 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                     'total_stake' : raw.get('total_stake'),
                     'winloss' : raw.get('winloss'),
                     'margin' : raw.get('margin'),
+                    'bet_amount_pause' : raw.get('bet_amount_pause'),
                     'last_action' : raw.get('last_action'),
                     'date_created' : raw.get('join_date').isoformat() + 'Z',
                     'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
