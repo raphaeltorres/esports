@@ -118,6 +118,17 @@ def partner_account_category(sender, instance, created, *args, **kwargs):
             instance.category = AccountCategory.objects.get(pk=1)
             instance.save()
 
+class PartnerAccountFavourite(ChangesMixin, models.Model):
+    id = models.AutoField(primary_key=True)
+    member = models.ForeignKey(PartnerAccount, db_index=True, on_delete=models.CASCADE, related_name="member_favourite")
+    member_code = models.CharField(max_length=50, null=True, blank=True, help_text="Partner member code.")
+    partner_id = models.IntegerField(help_text="Partner id", null=True, blank=True)
+    odds = models.ForeignKey(Odds, on_delete=models.CASCADE, related_name="partner_odds_favourite", help_text="Odds Bets")
+    date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
+
+    class Meta:
+        db_table = "partner_account_favourite" 
+
 class PartnerMemberLog(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     token = models.CharField(max_length=255, help_text="Partners token.")
