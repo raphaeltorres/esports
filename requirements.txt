@@ -16,3 +16,6 @@ Pillow==5.1.0
 pyopenssl==18.0.0
 celery==4.2.1
 django-celery-beat==1.1.1
+django-cors-headers==2.4.0
+django-model-changes-py3==0.15.1
+django-currentuser==0.2.3
