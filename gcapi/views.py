@@ -1832,6 +1832,25 @@ class MemberCurrentViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     queryset = PartnerAccount.objects.all().order_by('id')
 
 class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    TRANSACTION_STATUS_QUERY_CURRENT = 'current'
+    TRANSACTION_STATUS_QUERY_HISTORY = 'history'
+    TRANSACTION_STATUS_QUERY_CHOICES = (
+        TRANSACTION_STATUS_QUERY_CURRENT,
+        TRANSACTION_STATUS_QUERY_HISTORY
+    )
+    TRANSACTION_TIMING_QUERY_TODAY = 'today'
+    TRANSACTION_TIMING_QUERY_YESTERDAY = 'yesterday'
+    TRANSACTION_TIMING_QUERY_REST = 'rest'
+    TRANSACTION_TIMING_QUERY_ALL = 'all'
+    TRANSACTION_TIMING_QUERY_INPLAY = 'inplay'
+    TRANSACTION_TIMING_QUERY_CHOICES = (
+        TRANSACTION_TIMING_QUERY_TODAY,
+        TRANSACTION_TIMING_QUERY_YESTERDAY,
+        TRANSACTION_TIMING_QUERY_REST,
+        TRANSACTION_TIMING_QUERY_ALL,
+        TRANSACTION_TIMING_QUERY_INPLAY
+    )
+
     """
     List all of transactions
     """
@@ -1848,13 +1867,31 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                              transaction.date_created as transaction_date,
                              competition.short_name as competition_short_name,
                              (SELECT short_name FROM participant WHERE id=event.home_participant_id) AS participant_home_short_name,
-                             (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name
+                             (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name,
+                             event.event_date as event_date
                       FROM transaction
                       LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
                       LEFT JOIN event ON event.id = competition_odds.event_id
                       LEFT JOIN competition ON competition.id = event.competition_id
-                      WHERE member_id={} and transaction_type IN ('deposit','withdraw','bet')
-                      ORDER BY transaction.date_created DESC""".format(request.user.id)
+                      WHERE member_id={user_id} and transaction_type IN ('deposit','withdraw','bet')
+                        {transaction_status_where_query}
+                        {transaction_timing_where_query}
+                      ORDER BY transaction.date_created DESC
+        """.format(
+            user_id=request.user.id,
+            transaction_status_where_query=(
+                self._get_transaction_status_where_query(
+                  'transaction',
+                  request.query_params.get('transaction_type')
+                )
+            ),
+            transaction_timing_where_query=(
+                self._get_transaction_timing_where_query(
+                  'event',
+                  request.query_params.get('timing')
+                )
+            )
+        )
 
         cursor.execute(queryset)
         desc = cursor.description
@@ -1862,11 +1899,16 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
             odds_handicap = {}
             raw = dict(zip([col[0] for col in desc], row))
 
+            event_date = raw.get('event_date')
             data = {
                 'transaction_type' : raw.get('transaction_type'),
                 'currency' : raw.get('currency'),
                 'amount' : raw.get('amount'),
-                'date_created' : raw.get('transaction_date').isoformat() + 'Z'
+                'date_created' : raw.get('transaction_date').isoformat() + 'Z',
+                'event_date': (
+                    (event_date.isoformat() + 'Z')
+                    if event_date else None
+                )
             }
 
             if raw.get('transaction_type') == 'deposit' or raw.get('transaction_type') == 'withdraw':
@@ -1907,6 +1949,82 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
             transactions.append(data)
 
         return Response(transactions, status=status.HTTP_200_OK)
+
+    def _get_transaction_status_where_query(
+            self,
+            table_name: str = "transaction",
+            param: Optional[str] = None
+    ) -> str:
+        if param not in self.TRANSACTION_STATUS_QUERY_CHOICES:
+            return ""
+
+        query = ""
+        if param == self.TRANSACTION_STATUS_QUERY_CURRENT:
+            query = "AND {table_name}.status not in ('settled', 'cancelled')"
+        if param == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            query = "AND {table_name}.status in ('settled', 'cancelled')"
+
+        return query.format(table_name=table_name)
+
+    def _get_transaction_timing_where_query(
+            self,
+            table_name: str = "event",
+            param: Optional[str] = None
+    ) -> str:
+        if param not in self.TRANSACTION_TIMING_QUERY_CHOICES:
+            return ""
+
+        if param == self.TRANSACTION_TIMING_QUERY_TODAY:
+            eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            return """
+                AND {table_name}.event_date BETWEEN
+                    "{now_dt}" AND "{eod_dt}"
+            """.format(
+                table_name=table_name,
+                now_dt=timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+                eod_dt=eod_dt.strftime("%Y-%m-%d %H:%M:%S")
+            )
+        if param == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
+            yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(hours=24)
+            yesterday_eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(seconds=1)
+
+            return """
+                AND {table_name}.event_date BETWEEN
+                    "{yesterday_sod_dt}" AND "{yesterday_eod_dt}"
+            """.format(
+                table_name=table_name,
+                yesterday_sod_dt=yesterday_sod_dt.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                yesterday_eod_dt=yesterday_eod_dt.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        if param == self.TRANSACTION_TIMING_QUERY_REST:
+            two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(hours=48)
+            return """
+                AND {table_name}.event_date <= "{two_days_before_dt}"
+            """.format(
+                table_name=table_name,
+                two_days_before_dt=two_days_before_dt.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        if param == self.TRANSACTION_TIMING_QUERY_INPLAY:
+            return 'AND {table_name}.event_date <= "{now_dt}"'.format(
+                table_name=table_name,
+                now_dt=timezone.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+
+        return ""
+
 
 class GameLaunchV2ViewSet(viewsets.GenericViewSet):
     model = Transaction
