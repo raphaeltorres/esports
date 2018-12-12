@@ -598,20 +598,20 @@ class PartnerFavouriteSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = PartnerAccountFavourite
-		fields = ('member','member_code','partner_id','odds')
+		fields = ('member','member_code','partner_id','odds_id')
 
 	def create(self, validated_data):
 		request = self.context['request']
 
 		partner_account = validated_data.get('member')
-		odds_id = validated_data.get('odds')
-		member_favourite = partner_account.member_favourite.filter(odds=odds_id.id)
+		odds_id = validated_data.get('odds_id')
+		member_favourite = partner_account.member_favourite.filter(odds_id=odds_id.id)
 
 		favourite = {
 			"member": partner_account,
 			"member_code": validated_data.get('member_code'),
 			"partner_id": partner_account.partner_account.id,
-			"odds": odds_id
+			"odds_id": odds_id
 		}
 		
 		if member_favourite.count() > 0:
