@@ -1872,31 +1872,37 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
             if raw.get('transaction_type') == 'deposit' or raw.get('transaction_type') == 'withdraw':
                 data.update({'reference_no' : raw.get('reference_no')})
             elif raw.get('transaction_type') == 'bet':
-                bet = BetPlacement.get(id=raw.get('reference_no'))
                 result = '-'
+                combo = False
+                try:
+                    bet = BetPlacement.get(id=raw.get('reference_no'))
+                except:
+                    bet = BetPlacement.filter(combo_bet_id=raw.get('reference_no')).first()
+                if bet:
+                    if bet.combo_status:
+                        combo = ComboBets.objects.filter(id=raw.get('reference_no')).first()
+                    if bet.result:
+                        result = round(bet.winnings,2) if bet.result == 'win' else -(bet.bet_amount)
 
-                if bet.result:
-                    result = round(bet.winnings,2) if bet.result == 'win' else -(bet.bet_amount)
-
-                data.update({
-                    'bet_id' : bet.id,
-                    'reference_no' : bet.id,
-                    'bet_selection': bet.bet_selection_type,
-                    'odds' : round(bet.odds,2),
-                    'handicap' : bet.handicap,
-                    'status' : bet.status,
-                    'earnings' : result,
-                    'game_type_name' : bet.game_type_name,
-                    'game_market_name' : bet.game_market_name,
-                    'competition_name' : bet.competition_name,
-                    'competition_short_name' : raw.get('competition_short_name'),
-                    'participant_home_short_name' : raw.get('participant_home_short_name'),
-                    'participant_away_short_name' : raw.get('participant_away_short_name'),
-                    'event_name' : bet.event_name,
-                    'currency' : bet.currency,
-                    'amount' : bet.bet_amount,
-                    'settlement_date' : bet.settlement_date_created.isoformat()+'Z' if bet.settlement_date_created else None
-                })
+                    data.update({
+                        'bet_id' : bet.id,
+                        'reference_no' : bet.id,
+                        'bet_selection': bet.bet_selection_type,
+                        'odds' : round(bet.odds,2) if not bet.combo_status else round(combo.combo_odds,2),
+                        'handicap' : bet.handicap,
+                        'status' : bet.status,
+                        'earnings' : result,
+                        'game_type_name' : bet.game_type_name,
+                        'game_market_name' : bet.game_market_name,
+                        'competition_name' : bet.competition_name,
+                        'competition_short_name' : raw.get('competition_short_name'),
+                        'participant_home_short_name' : raw.get('participant_home_short_name'),
+                        'participant_away_short_name' : raw.get('participant_away_short_name'),
+                        'event_name' : bet.event_name,
+                        'currency' : bet.currency,
+                        'amount' : bet.bet_amount if not bet.combo_status else combo.combo_amount,
+                        'settlement_date' : bet.settlement_date_created.isoformat()+'Z' if bet.settlement_date_created else None
+                    })
 
             transactions.append(data)
 
