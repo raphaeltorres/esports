@@ -2276,7 +2276,8 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
             event.execute(sql)
             event_desc = event.description
 
-            odds_sql = """SELECT event_id,
+            odds_sql = """
+                        SELECT event_id,
                             JSON_OBJECT(
                                 'event_id', event_id,
                                 'odds_id',competition_odds.id,
@@ -2293,9 +2294,19 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                                 'bet_short_name' , bet_type.short_name ,
                                 'max_bet_weightage', bet_type.max_bet_weightage,
                                 'selection_won', competition_odds.bet_selection_won) as odds_json
-                            FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                            WHERE event_id in ({})
-                            AND competition_odds.status IN ('open','pause') {} {}""".format(ids, mt_option, odds_id)
+                        FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
+                        WHERE event_id in ({event_ids})
+                        AND competition_odds.status IN ('open','pause')
+                            {mt_option} {odds_id} {game_type_id}
+            """.format(
+                event_ids=ids,
+                mt_option=mt_option,
+                odds_id=odds_id,
+                game_type_id=self._get_game_type_id_filter(
+                    'competition_odds',
+                    request.query_params.get('game_type_id')
+                )
+            )
 
             odds.execute(odds_sql)
             odds_desc = odds.description
@@ -2382,3 +2393,15 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
+    def _get_game_type_id_filter(
+            self,
+            table_name: str = 'competition_odds',
+            game_type_id: Optional[str] = None
+    ) -> str:
+        if not game_type_id:
+            return ""
+
+        return "AND {table_name}.game_type_id={game_type_id}".format(
+            table_name=table_name,
+            game_type_id=game_type_id
+        )
