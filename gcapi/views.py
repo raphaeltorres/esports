@@ -1,3 +1,5 @@
+from typing import Optional
+
 from django.shortcuts import render
 from esports.authentication import *
 from django.contrib.auth import authenticate
@@ -27,6 +29,9 @@ import logging
 from esports.utils import *
 from django.db import transaction
 
+from .utils import get_sgt_time_today_at_0hrs_in_utc
+
+
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
     model = Event
@@ -47,7 +52,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         odds = connection.cursor()
 
         if ids:
-            sql = """SELECT 
+            sql = """SELECT
                         ev.id,
                         competition_logo,
                         game_logo,
@@ -60,15 +65,15 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})""" .format(ids)
-        
+
             odds_sql = """SELECT *,co.id as odds_id, co.status as odds_status, (select max_bet from event WHERE id=co.event_id) as max_bet FROM competition_odds as co
-                          LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id 
+                          LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
                           WHERE bet_type_id=1 AND event_id IN ({}) and co.status='open' and market_option='match'""".format(ids)
-      
+
             odds.execute(odds_sql)
             event.execute(sql)
 
@@ -106,7 +111,7 @@ class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 participant_home_logo = formaturl(raw.get('participant_home_logo'))
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
-           
+
                 featured_event.append({
                     'event_id' : raw.get('id'),
                     'game_type_name' : raw.get('game_type_name'),
@@ -182,17 +187,17 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
-                                'odds_id', competition_odds.id, 
+                                'odds_id', competition_odds.id,
                                 'odds' , odds,
                                 'game_market_name', bet_type.name,
                                 'status', competition_odds.status,
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id 
-                        AND competition_odds.bet_type_id=1 
-                        AND market_option = 'match' 
+                        WHERE event_id = ev.id
+                        AND competition_odds.bet_type_id=1
+                        AND market_option = 'match'
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""" .format(ids)
@@ -239,7 +244,7 @@ class UpcomingEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 upcoming_event.append(data)
 
-     
+
         return Response(sorted(upcoming_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -277,7 +282,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
             partner_member_log(member_log_data)
         except:
             pass
-           
+
         if timing == 'upcoming':
             queryset = queryset.filter(event_date__gte=timezone_now)
         elif timing == 'inplay':
@@ -316,17 +321,17 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
                      (SELECT json_object(
-                                'odds_id', competition_odds.id, 
+                                'odds_id', competition_odds.id,
                                 'odds' , odds,
                                 'game_market_name', bet_type.name,
                                 'status', competition_odds.status,
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id 
-                        AND competition_odds.bet_type_id=1 
-                        AND market_option = 'match' 
+                        WHERE event_id = ev.id
+                        AND competition_odds.bet_type_id=1
+                        AND market_option = 'match'
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""".format(ids)
@@ -350,9 +355,9 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'bet_type', competition_odds.bet_type_id,
                                 'bet_type_name', bet_type.name ,
                                 'bet_short_name' , bet_type.short_name ,
-                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
+                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                            WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1 
+                            WHERE event_id in ({}) AND market_option = "match" AND bet_type_id != 1
                             AND competition_odds.status IN ('open','pause')""".format(ids, odds_limit)
 
             odds.execute(odds_sql)
@@ -365,7 +370,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                     'event_id' : odds_raw.get('event_id'),
                     'event_odds': json.loads(odds_raw.get('odds_json'))
                 })
-  
+
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 json_odds = json.loads(raw.get('json_odds'))
@@ -392,7 +397,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                                 'bet_type', competition_odds.bet_type_id,
                                 'bet_type_name', bet_type.name ,
                                 'bet_short_name' , bet_type.short_name ,
-                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
+                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id IN ('{}') AND market_option = "map"
                             AND competition_odds.status IN ('open','pause')
@@ -409,7 +414,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
                 participant_home_logo = formaturl(raw.get('participant_home_logo'))
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
-                
+
                 data  = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
@@ -479,7 +484,7 @@ class UpcomingMatchesViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
                             })
 
                 upcoming_event.append(data)
-     
+
         return Response(sorted(upcoming_event, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
 class LiveCheckerViewSet(viewsets.GenericViewSet):
@@ -502,8 +507,8 @@ class LiveCheckerViewSet(viewsets.GenericViewSet):
 
             live_stream.update({
                 'event_date' : {
-                  'condition' : 'now() > event_date', 
-                  'value' : '{} > {}'.format(timezone_now, event.event_date), 
+                  'condition' : 'now() > event_date',
+                  'value' : '{} > {}'.format(timezone_now, event.event_date),
                   'result' : timezone_now > event.event_date
                 },
                 'live_stream' : {
@@ -533,7 +538,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 
     model = Event
     permission_classes = [IsAuthenticated, ]
-    serializer_class = LiveEventSerializer    
+    serializer_class = LiveEventSerializer
     queryset = Event.objects.filter(
         status=True,
         live_stream__isnull=False,
@@ -549,7 +554,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
         if ids:
             datenow = datetime.datetime.now().strftime("%Y-%m-%d")
             logging.basicConfig(filename='{}/logs/live_stream_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-            
+
             for_log = """
             =================================
             {}
@@ -581,17 +586,17 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open')) AS num_markets,
                      (SELECT json_object(
-                                'odds_id', competition_odds.id, 
+                                'odds_id', competition_odds.id,
                                 'odds' , odds,
                                 'game_market_name', bet_type.name,
                                 'status', competition_odds.status,
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id 
-                        AND competition_odds.bet_type_id=1 
-                        AND market_option = 'match' 
+                        WHERE event_id = ev.id
+                        AND competition_odds.bet_type_id=1
+                        AND market_option = 'match'
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({}) and ev.live_stream is not null and ev.live_stream != '' """ .format(ids)
@@ -601,7 +606,7 @@ class LiveEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewset
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                
+
                 json_odds = json.loads(raw.get('json_odds'))
 
                 max_bet_amount = get_max_bet_amount(market_option, market_name, max_bet_weightage, gs, max_bet)
@@ -652,14 +657,14 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
         if self.queryset.count() == 0:
             raise Http404
         event =  self.list(request, True)
-        return Response(next(iter(event)), status=status.HTTP_200_OK) 
+        return Response(next(iter(event)), status=status.HTTP_200_OK)
 
     def list(self, request, callback=False):
         events = []
         ids = ','.join(map(str, self.queryset.values_list('id', flat=True)))
 
         gs = general_settings()
-        
+
         if ids:
             event = connection.cursor()
             event_odds = connection.cursor()
@@ -689,7 +694,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                      (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})""" .format(ids)
@@ -712,7 +717,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                                 'bet_type', competition_odds.bet_type_id,
                                 'bet_type_name', bet_type.name ,
                                 'bet_short_name' , bet_type.short_name ,
-                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json 
+                                'max_bet_weightage', bet_type.max_bet_weightage ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({}) and competition_odds.status IN ('open','pause')
                             ORDER BY event_id ASC""".format(ids)
@@ -728,7 +733,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     'event_id' : odds_raw.get('event_id'),
                     'event_odds': json.loads(odds_raw.get('odds_json'))
                 })
-            
+
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 score = raw.get('scoreline') if raw.get('scoreline') else '0:0'
@@ -768,11 +773,11 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                     },
                     'odds' : []
                 }
-                
+
                 if event_odds:
                     for odds in event_odds:
                         map_option = None
-                    
+
                         if odds['market_option'] == 'map' or odds['market_option'] == 'round':
                             map_market_name = str(odds['game_market_name'])
                             map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
@@ -807,13 +812,22 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
                         })
 
                 events.append(data)
-        
+
         if callback:
             return events
-        
+
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
+
 class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    TIMING_INPLAY = 'inplay'
+    TIMING_TODAY = 'today'
+    TIMING_EARLY = 'early'
+    TIMING_QUERY_PARAM_CHOICES = (
+        TIMING_INPLAY,
+        TIMING_TODAY,
+        TIMING_EARLY,
+    )
 
     model = Event
     authentication_classes = (EsportsAuthentication,)
@@ -832,7 +846,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         map_option = request.query_params.get('map_option')
         round_option = request.query_params.get('round_option')
         queryset = self.queryset
-        
+
         if game_id:
             queryset = queryset.filter(competition__game_type__id=game_id)
 
@@ -885,21 +899,27 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
                      (SELECT json_object(
-                                'odds_id', competition_odds.id, 
+                                'odds_id', competition_odds.id,
                                 'odds' , odds,
                                 'game_market_name', bet_type.name,
                                 'status', competition_odds.status,
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id 
-                        AND competition_odds.bet_type_id=1 
-                        AND market_option = 'match' 
+                        WHERE event_id = ev.id
+                        AND competition_odds.bet_type_id=1
+                        AND market_option = 'match'
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
-                     WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""".format(ids)
+                     WHERE ev.id IN ({event_ids}) {timing_where_query} ORDER BY ev.event_date ASC""".format(
+                        event_ids=ids,
+                        timing_where_query=self._get_timing_where_query(
+                            'ev',
+                            request.query_params.get('timing')
+                        )
+                    )
 
             event.execute(sql)
             event_desc = event.description
@@ -920,10 +940,10 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                                 'bet_type_name', bet_type.name ,
                                 'bet_short_name' , bet_type.short_name ,
                                 'max_bet_weightage', bet_type.max_bet_weightage,
-                                'selection_won', competition_odds.bet_selection_won) as odds_json 
+                                'selection_won', competition_odds.bet_selection_won) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
-                            AND competition_odds.status IN ('open','pause') {}""".format(ids, mt_option)
+                            AND competition_odds.status IN ('open','pause','resulting') {}""".format(ids, mt_option)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
@@ -936,7 +956,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 if odds_event_id not in odds_map:
                     odds_map[odds_event_id] = []
                 odds_map[odds_event_id].append(json.loads(odds_raw.get('odds_json')))
-  
+
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 event_id = raw.get('id')
@@ -948,7 +968,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
                 if event_id in odds_map:
                     odds_markets = odds_map[event_id] if odds_map[event_id] else []
-                    
+
                     for om in odds_markets:
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
                         markets.append(om)
@@ -990,8 +1010,44 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 else:
                     if len(markets) > 0:
                         events.append(data)
-     
+
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
+
+    def _get_timing_where_query(
+            self,
+            event_table_name: str = 'event',
+            timing_value: Optional[str] = None
+    ) -> str:
+        if timing_value not in self.TIMING_QUERY_PARAM_CHOICES:
+            return ""
+
+        if timing_value == self.TIMING_INPLAY:
+            return 'AND {event_table_name}.event_date <= "{now_dt}"'.format(
+                event_table_name=event_table_name,
+                now_dt=timezone.now().strftime("%Y-%m-%d %H:%M:%S")
+            )
+        elif timing_value == self.TIMING_TODAY:
+            eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    + datetime.timedelta(hours=24) \
+                    - datetime.timedelta(seconds=1)
+            return """AND
+                        {event_table_name}.event_date between
+                            "{now_dt}" AND "{eod_dt}"
+            """.format(
+                event_table_name=event_table_name,
+                now_dt=timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+                eod_dt=eod_dt.strftime("%Y-%m-%d %H:%M:%S")
+            )
+        elif timing_value == self.TIMING_EARLY:
+            tomorrow_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    + datetime.timedelta(days=1)
+            return 'AND {event_table_name}.event_date >= "{tomorrow_dt}"'.format(
+                event_table_name=event_table_name,
+                tomorrow_dt=tomorrow_dt.strftime("%Y-%m-%d %H:%M:%S")
+            )
+
+        return ""
+
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
@@ -1034,7 +1090,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             partner_member_log(member_log_data)
         except:
             pass
-        
+
         start_date = timezone.now() - datetime.timedelta(days=3)
         end_date = timezone.now()
 
@@ -1049,7 +1105,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
         if self.queryset.count() == 0:
             raise Http404
-        
+
         event = connection.cursor()
         odds_con = connection.cursor()
         map_con = connection.cursor()
@@ -1076,7 +1132,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                    FROM event AS ev 
+                    FROM event AS ev
                     LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
@@ -1086,17 +1142,17 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         event_desc = event.description
 
         odds_sql = """SELECT *,
-                        co.id as odds_id, 
-                        co.handicap as handicap, 
-                        co.bet_type_id as bet_type_id, 
+                        co.id as odds_id,
+                        co.handicap as handicap,
+                        co.bet_type_id as bet_type_id,
                         bt.name as bet_type_name,
-                        bt.short_name as bet_short_name, 
+                        bt.short_name as bet_short_name,
                         co.status as odds_status,
                         (SELECT result FROM competition_resultprocessing WHERE event_id = co.event_id) as results
                       FROM competition_odds as co
-                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id  
+                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
                       WHERE event_id = {} and bet_selection_won is not null""".format(pk)
-        
+
         odds_con.execute(odds_sql)
         odds_desc = odds_con.description
 
@@ -1159,7 +1215,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         h = ['home', 'odd', 'over', 'yes']
         a = ['away', 'even', 'under', 'no']
         d = ['draw']
-        
+
 
         result_header = {}
         for x in selection:
@@ -1251,7 +1307,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds, 'status' , status) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                    FROM event AS ev 
+                    FROM event AS ev
                     LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
@@ -1299,7 +1355,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 }
 
                 result_event.append(data)
-        
+
         return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
 
 class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -1342,7 +1398,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             partner_member_log(member_log_data)
         except:
             pass
-        
+
         start_date = timezone.now() - datetime.timedelta(days=3)
         end_date = timezone.now()
 
@@ -1357,7 +1413,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
         if self.queryset.count() == 0:
             raise Http404
-        
+
         event = connection.cursor()
         odds_con = connection.cursor()
         map_con = connection.cursor()
@@ -1384,7 +1440,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                    FROM event AS ev 
+                    FROM event AS ev
                     LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
@@ -1394,17 +1450,17 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         event_desc = event.description
 
         odds_sql = """SELECT *,
-                        co.id as odds_id, 
-                        co.handicap as handicap, 
-                        co.bet_type_id as bet_type_id, 
+                        co.id as odds_id,
+                        co.handicap as handicap,
+                        co.bet_type_id as bet_type_id,
                         bt.name as bet_type_name,
-                        bt.short_name as bet_short_name, 
+                        bt.short_name as bet_short_name,
                         co.status as odds_status,
                         (SELECT result FROM competition_resultprocessing WHERE event_id = co.event_id) as results
                       FROM competition_odds as co
-                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id  
+                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
                       WHERE event_id = {} and bet_selection_won is not null""".format(pk)
-        
+
         odds_con.execute(odds_sql)
         odds_desc = odds_con.description
 
@@ -1467,7 +1523,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         h = ['home', 'odd', 'over', 'yes']
         a = ['away', 'even', 'under', 'no']
         d = ['draw']
-        
+
         result_header = {}
         for x in selection:
             if x in h:
@@ -1581,25 +1637,25 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                     (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                     (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                    FROM event AS ev 
+                    FROM event AS ev
                     LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                     LEFT JOIN competition AS cp ON cp.id = ev.competition_id
                     LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
                     WHERE ev.id IN ({}) AND ev.status = 1 {}""" .format(ids, where)
-            
+
             odds_sql = """SELECT *,
                         co.id as odds_id,
-                        co.event_id as event_id, 
-                        co.handicap as handicap, 
-                        co.bet_type_id as bet_type_id, 
+                        co.event_id as event_id,
+                        co.handicap as handicap,
+                        co.bet_type_id as bet_type_id,
                         bt.name as bet_type_name,
-                        bt.short_name as bet_short_name, 
+                        bt.short_name as bet_short_name,
                         co.status as odds_status,
                         (SELECT result FROM competition_resultprocessing WHERE event_id = co.event_id) as results
                       FROM competition_odds as co
-                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id  
+                      LEFT JOIN bet_type AS bt ON bt.id = co.bet_type_id
                       WHERE event_id IN ({}) and bet_selection_won is not null {}""".format(ids, mt_option)
-            
+
             event.execute(sql)
             event_desc = event.description
             odds_con.execute(odds_sql)
@@ -1609,7 +1665,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
             for odds in odds_con.fetchall():
                 odds_raw = dict(zip([col[0] for col in odds_desc], odds))
-                
+
                 map_option = None
 
                 selection = [v for k,v in enumerate(json.loads(odds_raw.get('odds')))]
@@ -1666,14 +1722,14 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
                     data.update({'result_header' :  map_result_header})
-                
+
                 if odds_raw['event_id'] not in odds_map:
                     odds_map[odds_raw['event_id']] = []
                 odds_map[odds_raw['event_id']].append(data)
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                
+
                 event_id = raw.get('id')
                 score = raw.get('scoreline')
                 scoreline = [sc for sc in score.split(':')]
@@ -1682,7 +1738,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 h = ['home', 'odd', 'over', 'yes']
                 a = ['away', 'even', 'under', 'no']
                 d = ['draw']
-            
+
                 result_header = {}
                 for x in selection:
                     if x in h:
@@ -1723,7 +1779,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 }
 
                 result_event.append(data)
-    
+
         return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
 
 class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -1784,12 +1840,12 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
     serializer_class = GCTransactionSerializer
     queryset = Transaction.objects.all().order_by('-date_created')
 
-    def list(self, request):    
+    def list(self, request):
         transactions = []
 
         cursor = connection.cursor()
         queryset = """SELECT *,
-                             transaction.date_created as transaction_date, 
+                             transaction.date_created as transaction_date,
                              competition.short_name as competition_short_name,
                              (SELECT short_name FROM participant WHERE id=event.home_participant_id) AS participant_home_short_name,
                              (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name
@@ -1805,7 +1861,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         for row in cursor.fetchall():
             odds_handicap = {}
             raw = dict(zip([col[0] for col in desc], row))
-            
+
             data = {
                 'transaction_type' : raw.get('transaction_type'),
                 'currency' : raw.get('currency'),
@@ -1872,7 +1928,7 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
                 }
 
                 headers = {'Authorization': '9a49ee4977441b035b4f135804d610c62c05b359d9b388fd6ee15afcb81f5e9a'}
-                
+
                 r = requests.post(str(partner.callback), headers=headers, json={'token': partner_member_token})
 
                 if r.status_code == 200:
@@ -1963,7 +2019,7 @@ class BetAmountViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
             if isinstance(odds.odds, dict):
                 selection_list = [*odds.odds]
-                
+
                 if selection not in selection_list:
                     response = {'errors' : {'message': 'Invalid selection. Selections available: {}'.format(selection_list)}}
                     return Response(response, status=status.HTTP_400_BAD_REQUEST)
@@ -1988,14 +2044,14 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
             odds_event__bet_type=1,
             odds_event__status__in=["open","pause"],
             odds_event__market_option="match").order_by('event_date').distinct()
-        
+
         event_id = request.query_params.get('event_id')
         game_id = request.query_params.get('game_id')
         market_name = request.query_params.get('market_name')
         market_option = request.query_params.get('market_option')
         map_option = request.query_params.get('map_option')
         round_option = request.query_params.get('round_option')
-        
+
         if game_id:
             queryset = queryset.filter(competition__game_type__id=game_id)
 
@@ -2015,7 +2071,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
 
         if market_name:
             mt_option = " and market_type_name like '{}'".format(market_name.upper())
-            
+
         if odds_ids:
             odds_id = 'AND competition_odds.id IN ({})'.format(odds_ids)
 
@@ -2052,17 +2108,17 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
                      (SELECT json_object(
-                                'odds_id', competition_odds.id, 
+                                'odds_id', competition_odds.id,
                                 'odds' , odds,
                                 'game_market_name', bet_type.name,
                                 'status', competition_odds.status,
                                 'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
                         LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id 
-                        AND competition_odds.bet_type_id=1 
-                        AND market_option = 'match' 
+                        WHERE event_id = ev.id
+                        AND competition_odds.bet_type_id=1
+                        AND market_option = 'match'
                         AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
@@ -2087,7 +2143,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                                 'bet_type_name', bet_type.name ,
                                 'bet_short_name' , bet_type.short_name ,
                                 'max_bet_weightage', bet_type.max_bet_weightage,
-                                'selection_won', competition_odds.bet_selection_won) as odds_json 
+                                'selection_won', competition_odds.bet_selection_won) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             AND competition_odds.status IN ('open','pause') {} {}""".format(ids, mt_option, odds_id)
@@ -2103,7 +2159,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                 if odds_event_id not in odds_map:
                     odds_map[odds_event_id] = []
                 odds_map[odds_event_id].append(json.loads(odds_raw.get('odds_json')))
-  
+
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
                 event_id = raw.get('id')
@@ -2115,7 +2171,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
 
                 if event_id in odds_map:
                     odds_markets = odds_map[event_id] if odds_map[event_id] else []
-                    
+
                     for om in odds_markets:
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
                         markets.append(om)
@@ -2157,7 +2213,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                 else:
                     if len(markets) > 0 and partner_favourite.count() > 0:
                         events.append(data)
-     
+
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
     def create(self, request):
@@ -2168,7 +2224,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
         request.data['member'] = partner.id
         request.data['member_code'] = partner.member_code
         request.data['partner_id'] = partner.partner_account.id
-        
+
         serializer = PartnerFavouriteSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
             serializer.save()
