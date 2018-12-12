@@ -1851,6 +1851,17 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         TRANSACTION_TIMING_QUERY_INPLAY
     )
 
+    TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT = {
+        TRANSACTION_STATUS_QUERY_CURRENT: [
+            i for i in TRANSACTION_TIMING_QUERY_CHOICES
+        ],
+        TRANSACTION_STATUS_QUERY_HISTORY: [
+            TRANSACTION_TIMING_QUERY_TODAY,
+            TRANSACTION_TIMING_QUERY_YESTERDAY,
+            TRANSACTION_TIMING_QUERY_REST
+        ]
+    }
+
     """
     List all of transactions
     """
@@ -1892,6 +1903,26 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 )
             )
         )
+
+        q_timing = request.query_params.get('timing')
+        q_transaction_type = request.query_params.get('transaction_type')
+
+        if q_transaction_type and q_timing \
+                and q_timing not in \
+                self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
+                        q_transaction_type
+                ]:
+            return Response(
+                {
+                    'error': 'allowed timing for {0}: {1}'.format(
+                        q_transaction_type,
+                        self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
+                                q_transaction_type
+                        ]
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         cursor.execute(queryset)
         desc = cursor.description
