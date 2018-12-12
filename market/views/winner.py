@@ -69,7 +69,8 @@ class WinnerMarketWithNotSettledEventAPI(generics.ListAPIView):
             market_type_name='WINNER',
             market_option='match',
             event__event_date__gte=datetime(2018, 10, 20),
-            event__status=True
+            event__status=True,
+            status='open',
         )
 
         event_name = self.request.query_params.get('event_name')
