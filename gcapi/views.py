@@ -1975,7 +1975,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
     def list(self, request):
 
         partner_favourite = request.user.member_favourite.all()
-        ids = ','.join(map(str, partner_favourite.values_list('odds_id',flat=True)))
+        odds_ids = ','.join(map(str, partner_favourite.values_list('odds_id',flat=True)))
 
         queryset = Event.objects.filter(
             status=True,
@@ -2010,8 +2010,8 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
         if market_name:
             mt_option = " and market_type_name like '{}'".format(market_name.upper())
             
-        if ids:
-            odds_id = 'AND competition_odds.id IN ({})'.format(ids)
+        if odds_ids:
+            odds_id = 'AND competition_odds.id IN ({})'.format(odds_ids)
 
         events = []
         ids = ','.join(map(str, queryset.values_list('id', flat=True)))
@@ -2149,7 +2149,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                     if markets:
                         events.append(data)
                 else:
-                    if len(markets) > 0:
+                    if len(markets) > 0 and partner_favourite.count() > 0:
                         events.append(data)
      
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
