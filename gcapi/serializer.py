@@ -611,7 +611,7 @@ class PartnerFavouriteSerializer(serializers.ModelSerializer):
 			"member": partner_account,
 			"member_code": validated_data.get('member_code'),
 			"partner_id": partner_account.partner_account.id,
-			"odds": odds_id
+			"odds_id": odds_id
 		}
 		
 		if member_favourite.count() > 0:
