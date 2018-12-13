@@ -181,7 +181,7 @@ class GameSettingUpdate(APIView):
         response['errors'] = 'Expecting list as request.'
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+class GameSettingsViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a game profile.
     """
