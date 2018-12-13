@@ -54,13 +54,15 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
             combo_bets = ComboBets.objects.filter(id=pk)
 
             if bet:
-                queryset = BetPlacement.objects.get(id=pk)
-                serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
-                if serializer.is_valid():
-                    serializer.save()
-                    return Response(queryset, status=status.HTTP_200_OK)
-                #return error if data didn't passed the serialization.
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                queryset = bet.first()
+                if not queryset.combo_status:
+                    serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
+                    if serializer.is_valid():
+                        serializer.save()
+                        return Response(queryset, status=status.HTTP_200_OK)
+                    #return error if data didn't passed the serialization.
+                    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                return Response(queryset, status=status.HTTP_200_OK)
 
             if combo_bets:
                 combo_bet = combo_bets.first()
@@ -137,15 +139,6 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
             combo_bets = ComboBets()
             combo_bets.status = 'confirmed'
-
-            for data in request.data:
-                data['partner_account'] = request.user.id
-                data['combo_id'] = str(combo_bets.id)
-                serializer = PlaceBetSerializer(data=data, context={'request': request})
-                if serializer.is_valid():
-                    serializer.save()
-                    obj.append(serializer.data)
-
             combo_odds = validate_combo_odds
             combo_amount = bet_amount
             combo_winnings = combo_amount * combo_odds
@@ -153,8 +146,22 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
-            combo_bets.save()
 
+            for data in request.data:
+                data['partner_account'] = request.user.id
+                data['combo_id'] = str(combo_bets.id)
+                serializer = PlaceBetSerializer(data=data, context={'request': request})
+                if serializer.is_valid():
+                    serializer.save()
+                    srl = serializer.data
+                    srl.update({
+                        'combo_id' : str(combo_bets.id),
+                        'combo_odds' : combo_odds,
+                        'combo_amount' :  combo_amount
+                    })
+                    obj.append(srl)
+
+            combo_bets.save()
             combo_bets.deduct_wallet(request.user.id)
 
             for row in obj:
@@ -172,7 +179,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 bet_push = requests.post(url, json=bet_data)
 
                 print('====================BET ROOM========================')
-                print(bet_push.json())
+                print(row)
 
             return Response(obj, status=status.HTTP_201_CREATED)
 

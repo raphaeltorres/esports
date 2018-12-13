@@ -50,11 +50,12 @@ class ComboBetsSerializer(serializers.BaseSerializer):
             instance.settlement_date_created = now
             instance.cancel_date = now
 
-            bets = BetPlacement.objects.filter(combo_bet_id=instance.id, status='confirmed').allow_filtering()
+            bets = BetPlacement.objects.filter(combo_bet_id=instance.id).allow_filtering()
             partner_account_id =dict(bets.first())['partner_account']
             partner_account = PartnerAccount.objects.get(pk=partner_account_id)
 
             for bt in bets:
+                bt.result = None
                 bt.status = 'cancelled'
                 bt.settlement_date_created = now
                 bt.cancel_date = now

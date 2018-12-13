@@ -368,9 +368,16 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 														reference_no=combo_dict['id'])
 									bulk_transaction.append(combo_trans)
 								elif 'loss' in combo_bets_result:
+									combo_bets = BetPlacement.objects.filter(combo_bet_id=bt.combo_bet_id).allow_filtering()
 									combo_bet.status = 'settled'
 									combo_bet.result = 'loss'
 									combo_bet.settlement_date_created = now
+									
+									for cb in combo_bets:
+										cb.status = 'settled'
+										cb.result = 'loss'
+										cb.settlement_date_created = now
+										cb.save()
 
 								combo_bet.save()
 
