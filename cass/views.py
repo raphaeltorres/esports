@@ -51,27 +51,25 @@ class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
         if uuid_patern.match(pk):
             bet = BetPlacement.objects.filter(id=pk)
-            combo_bets = ComboBets.objects.filter(id=pk)
+            # combo_bets = ComboBets.objects.filter(id=pk)
 
             if bet:
                 queryset = bet.first()
-                if not queryset.combo_status:
-                    serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
-                    if serializer.is_valid():
-                        serializer.save()
-                        return Response(queryset, status=status.HTTP_200_OK)
-                    #return error if data didn't passed the serialization.
-                    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                return Response(queryset, status=status.HTTP_200_OK)
-
-            if combo_bets:
-                combo_bet = combo_bets.first()
-                serializer = ComboBetsSerializer(combo_bet, data=request.data, context={'request': request})
+                serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
                 if serializer.is_valid():
                     serializer.save()
-                    return Response(combo_bet, status=status.HTTP_200_OK)
+                    return Response(queryset, status=status.HTTP_200_OK)
                 #return error if data didn't passed the serialization.
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            # if combo_bets:
+            #     combo_bet = combo_bets.first()
+            #     serializer = ComboBetsSerializer(combo_bet, data=request.data, context={'request': request})
+            #     if serializer.is_valid():
+            #         serializer.save()
+            #         return Response(combo_bet, status=status.HTTP_200_OK)
+            #     #return error if data didn't passed the serialization.
+            #     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
@@ -342,20 +340,20 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             data = [dict(row) for row in queryset if row.status in bet_status]
         else:
             queryset = queryset.filter(status__in=bet_status).allow_filtering()
-            data = [dict(row) for row in queryset if not row.combo_status]
+            data = [dict(row) for row in queryset]
 
         combo_data = []
-        combo_bets = [str(row.combo_bet_id) for row in queryset.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
-        for cb in list(set(combo_bets)):
-            combo = ComboBets.objects.get(id=cb)
-            combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
+        # combo_bets = [str(row.combo_bet_id) for row in queryset.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
+        # for cb in list(set(combo_bets)):
+        #     combo = ComboBets.objects.get(id=cb)
+        #     combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
 
-            combo_dict = dict(combo_bt.first())
-            combo_bet = dict(combo)
-            combo_data.append({**combo_dict, **combo_bet})
+        #     combo_dict = dict(combo_bt.first())
+        #     combo_bet = dict(combo)
+        #     combo_data.append({**combo_dict, **combo_bet})
 
-        if qstatus == 'cancelled':
-            combo_data = [item for item in combo_data if item['status'] == 'cancelled']
+        # if qstatus == 'cancelled':
+        #     combo_data = [item for item in combo_data if item['status'] == 'cancelled']
 
         serializer = CancelBetsSerializer([*data, *combo_data])
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -4,7 +4,7 @@ from competition.models import Odds, ResultProcessing, Event
 from game.models import GameSettings
 from partner.models import PartnerAccount
 from bet.models import BetSelectionTypeDetail
-from cass.models import BetPlacement, BetsTotalNumber
+from cass.models import BetPlacement, BetsTotalNumber, ComboBets
 from competition.models import Odds
 from django.core.exceptions import ObjectDoesNotExist
 from esports.geoip import EsportsGeoIP
@@ -18,6 +18,8 @@ from django.utils import timezone
 from django.db import connection
 from esports.utils import *
 import ipaddress
+import operator
+import functools
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -97,24 +99,48 @@ class BetsSerializer(serializers.BaseSerializer):
         status = validated_data.get('status', False)
 
         if instance.status == 'confirmed':
+            now = timezone.now()
             odds = Odds.objects.get(pk=instance.odds_id)
             instance.status = validated_data.get('status', instance.status)
-            # instance.settlement_date_created = timezone.now()
-            instance.cancel_date = timezone.now()
+            instance.cancel_date = now
+            instance.save()
+
             if not instance.combo_status:
                 instance.return_balance(odds)
+                
+                total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
+                tbn = total_bet_number.first()
+                tbn.deduct_totals(instance.bet_amount)
 
-            total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
-            tbn = total_bet_number.first()
-            tbn.deduct_totals(instance.bet_amount)
+            if instance.combo_status:
+                combo = ComboBets.objects.get(id=instance.combo_bet_id)
+                combo_bets = instance.filter(combo_bet_id=instance.combo_bet_id)
+                combo_status = list(combo_bets.values_list('status', flat=True))
+                combo_odds = 1           
+                
+                for row in combo_bets:
+                    if row.status == 'cancelled':
+                        combo_odds *= 1
+                    else:
+                        combo_odds *= round(row.other_odds,2)
 
+                combo.combo_odds = math.floor(combo_odds*100)/100
+
+                if 'confirmed' not in combo_status or 'settled' not in combo_status:
+                    instance.return_balance(odds)
+                    combo.result = None
+                    combo.status = 'cancelled'
+                    combo.settlement_date_created = now
+                    combo.cancel_date = now
+
+                combo.save()
+                
             request = self.context['request']
             audit = CassAuditLogs.esport_audit_logs(str(instance.id), 'Cancel', 'Bets', ' Cancel Bets', validated_data, request.user.username)
 
         if errors:
             raise serializers.ValidationError({'errors' : errors})
-
-        instance.save()
+        
         return instance
 
     def to_representation(self, obj):
@@ -555,6 +581,15 @@ class CancelBetsSerializer(serializers.BaseSerializer):
         partner_account = []
         counter = 1
 
+        combo_bets = {}
+
+        for cb in obj:
+            combo_bet_id = str(cb['combo_bet_id'])
+            if cb['combo_status']:
+                if combo_bet_id not in combo_bets:
+                    combo_bets[combo_bet_id] = []
+                combo_bets[combo_bet_id].append(cb)
+
         for rw in obj:
             if rw['event_id'] not in events:
                 event_ids.append(rw['event_id'])
@@ -643,9 +678,13 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                 combo_amount = None
 
                 if row['combo_status']:
-                    combo_odds = round(row['combo_odds'],2)
-                    combo_amount = row['combo_amount']
-                    winnings = row['winnings']
+                    combo_bet_id = str(row['combo_bet_id'])
+                    if combo_bet_id in combo_bets:
+                        combo = combo_bets[combo_bet_id]
+                        other_odds = [round(cb['other_odds'],2) for cb in combo if cb['status'] == 'confirmed']
+                        combo_odds = math.floor(functools.reduce(operator.mul, other_odds)*100)/100
+                        combo_amount = row['bet_amount']
+                        winnings = combo_odds * combo_amount
 
                 data.append({
                     'id' : counter,
@@ -680,7 +719,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
                     'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
                     'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
-                    'combo_id' : row['id'],
+                    'combo_id' : row['combo_bet_id'],
                     'combo_odds' : combo_odds,
                     'combo_amount' : combo_amount,
                     'combo' : row['combo_status']
