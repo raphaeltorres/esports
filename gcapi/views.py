@@ -1991,17 +1991,10 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                       LEFT JOIN event ON event.id = competition_odds.event_id
                       LEFT JOIN competition ON competition.id = event.competition_id
                       WHERE member_id={user_id} and transaction_type IN ('deposit','withdraw','bet')
-                        {transaction_status_where_query}
                         {transaction_timing_where_query}
                       ORDER BY transaction.date_created DESC
         """.format(
             user_id=request.user.id,
-            transaction_status_where_query=(
-                self._get_transaction_status_where_query(
-                  'transaction',
-                  request.query_params.get('transaction_type')
-                )
-            ),
             transaction_timing_where_query=(
                 self._get_transaction_timing_where_query(
                   'event',
@@ -2063,6 +2056,14 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                     if bet.result:
                         result = round(bet.winnings,2) if bet.result == 'win' else -(bet.bet_amount)
 
+                    if q_transaction_type \
+                        and not self._is_status_good_for_transaction_type(
+                                q_transaction_type,
+                                bet.status
+                            ):
+                        continue
+
+
                     data.update({
                         'bet_id' : bet.id,
                         'reference_no' : bet.id,
@@ -2087,21 +2088,21 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
 
         return Response(transactions, status=status.HTTP_200_OK)
 
-    def _get_transaction_status_where_query(
+    def _is_status_good_for_transaction_type(
             self,
-            table_name: str = "transaction",
-            param: Optional[str] = None
-    ) -> str:
-        if param not in self.TRANSACTION_STATUS_QUERY_CHOICES:
-            return ""
+            transaction_type: str,
+            bet_status: str
+    ) -> bool:
+        if transaction_type not in self.TRANSACTION_STATUS_QUERY_CHOICES:
+            return False
 
-        query = ""
-        if param == self.TRANSACTION_STATUS_QUERY_CURRENT:
-            query = "AND {table_name}.status not in ('settled', 'cancelled')"
-        if param == self.TRANSACTION_STATUS_QUERY_HISTORY:
-            query = "AND {table_name}.status in ('settled', 'cancelled')"
+        status_list = ['settled', 'cancelled']
+        if transaction_type == self.TRANSACTION_STATUS_QUERY_CURRENT:
+            return bet_status not in status_list
+        if transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            return bet_status in status_list
 
-        return query.format(table_name=table_name)
+        return False
 
     def _get_transaction_timing_where_query(
             self,
