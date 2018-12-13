@@ -24,7 +24,7 @@ class FeautedEventSerializer(serializers.ModelSerializer):
 
 		participant_home_logo = formaturl(obj.home_participant.participant_logo)
 		participant_away_logo = formaturl(obj.away_participant.participant_logo)
-		
+
 		if winner_odds:
 			odds = {
 				'game_type_name' : obj.competition.game_type.name,
@@ -169,11 +169,11 @@ class EventSerializer(serializers.ModelSerializer):
 				map_option = "".join(map_number)
 
 			odds_data = {}
-			
+
 			for i,j in enumerate(odds.odds):
 				handicap_odds = odds.odds[j]
 				odds_data.update({j : math.floor(handicap_odds*100)/100})
-				
+
 				# if odds.bet_type.category == 'WS' and handicap_odds != 0:
 				# 	if handicap_odds < 0:
 				# 		euro = 1+(1/abs(handicap_odds))
@@ -183,7 +183,7 @@ class EventSerializer(serializers.ModelSerializer):
 				# 		odds_data.update({j : math.floor(euro*100)/100 })
 				# else:
 				# 	odds_data.update({j : math.floor(handicap_odds*100)/100})
-	
+
 			odds = {
 				'odds_id' : odds.id,
 				'market_option' : odds.market_option,
@@ -199,7 +199,7 @@ class EventSerializer(serializers.ModelSerializer):
 				'order_number' : obj.order_number
 			}
 
-			event_data['odds'].append(odds)		
+			event_data['odds'].append(odds)
 
 		return event_data
 
@@ -289,7 +289,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 
 		for odds in event_odds:
 			selection = [sel.bet_selection_type_details.name.lower() for sel in odds.bet_type.bet_selection_type.filter(selected=True)]
-			
+
 			map_option = None
 
 			if odds.market_option == 'map' or odds.market_option == 'round':
@@ -310,7 +310,7 @@ class ResultEventSerializer(serializers.ModelSerializer):
 				}
 			}
 
-			event_data['odds'].append(odds_data)		
+			event_data['odds'].append(odds_data)
 
 		return event_data
 
@@ -354,7 +354,7 @@ class GameV2Serializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		all_games = 0
 		event_data = []
-		event_count = 0 
+		event_count = 0
 		now = timezone.now().strftime("%Y-%m-%d %H:%M:%S")
 
 		request = self.context.get('request')
@@ -373,7 +373,7 @@ class GameV2Serializer(serializers.ModelSerializer):
 			ymd = '{}-{}-{}'.format(end_date.year, end_date.month, end_date.day)
 			end = (end_date.strptime('{} 23:59:59'.format(ymd), '%Y-%m-%d %H:%M:%S') + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
 			timing_filter = "AND event_date between '{}' AND '{}'".format(now, end)
-			
+
 		cursor = connection.cursor()
 		cursor.execute("""SELECT *,event.id as event_id, event.name as event_name,competition.id as competition_id, competition.name as competition_name,
 						  game_type.id as game_type_id,
@@ -383,7 +383,7 @@ class GameV2Serializer(serializers.ModelSerializer):
                 		  (SELECT `name` FROM participant WHERE id=event.away_participant_id) AS participant_away,
 						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status IN ('open','pause') LIMIT 1) as json_odds,
 						  (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
-						  FROM event LEFT JOIN competition ON competition.id = event.competition_id 
+						  FROM event LEFT JOIN competition ON competition.id = event.competition_id
 						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} {}
 						  ORDER BY event.id ASC""".format(obj.id, timing_filter))
 		desc = cursor.description
@@ -433,6 +433,7 @@ class GameV2Serializer(serializers.ModelSerializer):
 			market = connection.cursor()
 			market.execute("""SELECT market_type_name, count(market_type_name) as market_count
 							   FROM competition_odds where event_id in ({}) AND settlement_status IS NULL
+							   AND status IN ('open', 'pause')
 							   GROUP BY market_type_name""".format(ids))
 
 			market_desc = market.description
@@ -461,7 +462,7 @@ class GameSerializer(serializers.ModelSerializer):
 	def to_representation(self, obj):
 		all_games = 0
 		event_data = []
-		event_count = 0 
+		event_count = 0
 		now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 		cursor = connection.cursor()
@@ -473,7 +474,7 @@ class GameSerializer(serializers.ModelSerializer):
                 		  (SELECT `name` FROM participant WHERE id=event.away_participant_id) AS participant_away,
 						  (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status IN ('open','pause') LIMIT 1) as json_odds,
 						  (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
-						  FROM event LEFT JOIN competition ON competition.id = event.competition_id 
+						  FROM event LEFT JOIN competition ON competition.id = event.competition_id
 						  LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} and event_date >= '{}'
 						  ORDER BY event.id ASC""".format(obj.id, now))
 		desc = cursor.description
@@ -555,7 +556,7 @@ class MemberSerializer(serializers.ModelSerializer):
 				'stake' : bet.bet_amount,
 				'status' : bet.status
 			})
-		
+
 		return {
 			'member_balance' : balance[0]['balances'] if balance else float(0.0),
 			'member_bets' : bets
@@ -590,7 +591,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
 					'odds' : round(bet.odds,2),
 					'handicap' : obj.odd.odds_handicap[bet.bet_selection_type] if obj.odd.odds_handicap else None,
 					'status' : bet.status,
-					'earnings' : result 
+					'earnings' : result
 				})
 		return data
 
@@ -613,7 +614,7 @@ class PartnerFavouriteSerializer(serializers.ModelSerializer):
 			"partner_id": partner_account.partner_account.id,
 			"odds_id": odds_id
 		}
-		
+
 		if member_favourite.count() > 0:
 			member_favourite.delete()
 		else:
