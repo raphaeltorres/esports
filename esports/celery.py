@@ -6,10 +6,9 @@ from celery import Celery
 # set the default Django settings module for the 'celery' program.
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'esports.settings')
 
-app = Celery('esports',
-		broker='redis://localhost:6379/0',
-        backend='redis://localhost:6379/0',
-        include=['competition.tasks'])
+INCLUDE_MODULES = ['competition.tasks']
+
+app = Celery('esports', include=INCLUDE_MODULES)
 
 # Using a string here means the worker doesn't have to serialize
 # the configuration object to child processes.

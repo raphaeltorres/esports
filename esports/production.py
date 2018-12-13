@@ -47,7 +47,7 @@ ALLOWED_HOSTS = [
         'api.r4espt.com',
         'espine.r4espt.com',
         'stress.r4espt.com',
-        'stress2.r4espt.com', 
+        'stress2.r4espt.com',
         '13.251.112.122',
         '104.19.249.23',
         '104.19.250.23'
@@ -242,3 +242,6 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+
+CELERY_BROKER_URL = SECRETS['celery']['broker_url']
+CELERY_RESULT_BACKEND = SECRETS['celery']['result_backend']
