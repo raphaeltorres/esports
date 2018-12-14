@@ -294,9 +294,12 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_bet.pop('settlement_date_created')
                     combo_data.append({**combo_dict, **combo_bet})
             else:
-                combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
-                combo_dict = dict(combo_bt.first())
                 combo_bet = dict(combo)
+                combo_bt = queryset.filter(combo_bet_id=cb,).allow_filtering()
+                if combo_bet['result']:
+                    combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
+                combo_dict = dict(combo_bt.first())
+                
                 combo_data.append({**combo_dict, **combo_bet})
         
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
