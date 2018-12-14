@@ -1,3 +1,5 @@
+from typing import Optional
+
 from rest_framework import serializers
 from game.models import GameType, GameAds
 from competition.models import Event
@@ -11,6 +13,8 @@ from datetime import timedelta
 from django.utils import timezone
 from django.db import connection
 from esports.utils import *
+
+from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 
 
 class FeautedEventSerializer(serializers.ModelSerializer):
@@ -346,7 +350,19 @@ class ListGameSerializer(serializers.ModelSerializer):
 
         return game
 
+
 class GameV2Serializer(serializers.ModelSerializer):
+    # TODO: create mixin for these. Same algo with some in gcapi.views
+    TIMING_QUERY_TODAY = 'today'
+    TIMING_QUERY_INPLAY = 'inplay'
+    TIMING_QUERY_EARLY = 'early'
+    TIMING_QUERY_REST = 'rest'
+    TIMING_QUERY_CHOICES = (
+        TIMING_QUERY_TODAY,
+        TIMING_QUERY_INPLAY,
+        TIMING_QUERY_EARLY,
+        TIMING_QUERY_REST,
+    )
 
     class Meta:
         model = GameType
@@ -356,37 +372,71 @@ class GameV2Serializer(serializers.ModelSerializer):
         all_games = 0
         event_data = []
         event_count = 0
-        now = timezone.now().strftime("%Y-%m-%d %H:%M:%S")
 
         request = self.context.get('request')
-        timing = request.query_params.get('timing')
-        timing_filter = "and event_date >= '{}'".format(now)
 
-        if timing == 'inplay':
-            timing_filter = "AND event_date >= '{}'".format(now)
-        elif timing == 'early':
-            now = timezone.now()
-            early = (now + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-            now = now.strftime("%Y-%m-%d %H:%M:%S")
-            timing_filter = "AND event_date BETWEEN '{}' AND '{}'".format(now,early)
-        elif timing == 'today':
-            end_date = timezone.now()
-            ymd = '{}-{}-{}'.format(end_date.year, end_date.month, end_date.day)
-            end = (end_date.strptime('{} 23:59:59'.format(ymd), '%Y-%m-%d %H:%M:%S') + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S")
-            timing_filter = "AND event_date between '{}' AND '{}'".format(now, end)
+        sql_query = """
+                SELECT
+                    *,
+                    event.id as event_id,
+                    event.name as event_name,
+                    competition.id as competition_id,
+                    competition.name as competition_name,
+                    game_type.id as game_type_id,
+                    (
+                        SELECT participant_logo
+                        FROM participant
+                        WHERE id=event.home_participant_id
+                    ) AS participant_home_logo,
+                    (
+                        SELECT participant_logo
+                        FROM participant
+                        WHERE id=event.away_participant_id
+                    ) AS participant_away_logo,
+                    (
+                        SELECT `name`
+                        FROM participant
+                        WHERE id=event.home_participant_id
+                    ) AS participant_home,
+                    (
+                        SELECT `name`
+                        FROM participant
+                        WHERE id=event.away_participant_id
+                    ) AS participant_away,
+                    (
+                        SELECT json_object('odd_id', id, 'odds' , odds)
+                        FROM competition_odds
+                        WHERE event_id = event.id
+                            AND bet_type_id=1
+                            AND market_option = 'match'
+                            AND status IN ('open','pause')
+                        LIMIT 1
+                    ) as json_odds,
+                    (
+                        SELECT count(id)
+                        FROM competition_odds
+                        WHERE event_id = event.id
+                    ) as num_markets
+                FROM event
+                    LEFT JOIN competition
+                        ON competition.id = event.competition_id
+                    LEFT JOIN game_type
+                        ON game_type.id = competition.game_type_id
+                WHERE
+                    event.status = 1
+                    AND game_type.id = {}
+                    {}
+                ORDER BY event.id ASC
+        """.format(
+            obj.id,
+            self._get_timing_where_query(
+                'event',
+                request.query_params.get('timing')
+            )
+        )
 
         cursor = connection.cursor()
-        cursor.execute("""SELECT *,event.id as event_id, event.name as event_name,competition.id as competition_id, competition.name as competition_name,
-                          game_type.id as game_type_id,
-                          (SELECT participant_logo FROM participant WHERE id=event.home_participant_id) AS participant_home_logo,
-                          (SELECT participant_logo FROM participant WHERE id=event.away_participant_id) AS participant_away_logo,
-                          (SELECT `name` FROM participant WHERE id=event.home_participant_id) AS participant_home,
-                          (SELECT `name` FROM participant WHERE id=event.away_participant_id) AS participant_away,
-                          (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds where event_id = event.id and bet_type_id=1 and market_option = 'match' and status IN ('open','pause') LIMIT 1) as json_odds,
-                          (SELECT count(id) FROM competition_odds where event_id = event.id) as num_markets
-                          FROM event LEFT JOIN competition ON competition.id = event.competition_id
-                          LEFT JOIN game_type ON game_type.id = competition.game_type_id WHERE event.status = 1 and game_type.id = {} {}
-                          ORDER BY event.id ASC""".format(obj.id, timing_filter))
+        cursor.execute(sql_query)
         desc = cursor.description
 
         event_ids = []
@@ -453,6 +503,75 @@ class GameV2Serializer(serializers.ModelSerializer):
             'event_count' : event_count,
             'markets' : sorted(markets, key=lambda k: k['market_count'], reverse=True) if markets else markets
         }
+
+    def _get_timing_where_query(
+            self,
+            table_name: str = 'event',
+            timing: Optional[str] = None
+    ) -> str:
+        if timing not in self.TIMING_QUERY_CHOICES:
+            return ""
+
+        if timing == self.TIMING_QUERY_TODAY:
+            start_date = timezone.now()
+            end_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + timedelta(hours=24) \
+                - timedelta(seconds=1)
+            return """
+                AND {table_name}.event_date
+                    BETWEEN '{start_date}' AND '{end_date}'
+            """.format(
+                table_name=table_name,
+                start_date=start_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                end_date=end_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        if timing == self.TIMING_QUERY_INPLAY:
+            start_date = timezone.now()
+            return """
+                AND {table_name}.event_date <= '{start_date}'
+            """.format(
+                table_name=table_name,
+                start_date=start_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        if timing == self.TIMING_QUERY_EARLY:
+            start_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + timedelta(hours=24)
+            return """
+                AND {table_name}.event_date >= '{start_date}'
+            """.format(
+                table_name=table_name,
+                start_date=start_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+        if timing == self.TIMING_QUERY_REST:
+            start_date = get_sgt_time_today_at_0hrs_in_utc() \
+                - timedelta(hours=72)
+            end_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + timedelta(hours=24) \
+                - timedelta(seconds=1)
+            return """
+                AND {table_name}.event_date
+                    BETWEEN '{start_date}' AND '{end_date}'
+            """.format(
+                table_name=table_name,
+                start_date=start_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                end_date=end_date.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+
+        return ""
+
+
 
 class GameSerializer(serializers.ModelSerializer):
 
