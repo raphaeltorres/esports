@@ -119,9 +119,7 @@ class BetsSerializer(serializers.BaseSerializer):
                 combo_status = list(combo_bets.values_list('status', flat=True))
                 combo_counter = Counter(combo_status)
                 combo_odds = 1           
-                
-                print(combo_status)
-
+    
                 for row in combo_bets:
                     if row.status == 'cancelled':
                         combo_odds *= 1
@@ -129,15 +127,16 @@ class BetsSerializer(serializers.BaseSerializer):
                         combo_odds *= round(row.other_odds,2)
 
                 combo.combo_odds = math.floor(combo_odds*100)/100
-                combo.result = None
-                combo.status = 'cancelled'
-                combo.settlement_date_created = now
-                combo.cancel_date = now
-                
+                combo.winnings = combo.combo_amount * combo.combo_odds
+
                 if 'cancelled' in combo_counter:
                     if combo_counter['cancelled'] == len(combo_status):
                         instance.return_balance(odds)
-                        
+                        combo.result = None
+                        combo.status = 'cancelled'
+                        combo.settlement_date_created = now
+                        combo.cancel_date = now
+
                 combo.save()
                 
             request = self.context['request']

@@ -351,8 +351,10 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							combo_bet = ComboBets.objects.get(id=bt.combo_bet_id)
 							combo_dict = dict(combo_bet)
 							combo_transaction = BetPlacement.objects.filter(combo_bet_id=bt.combo_bet_id).allow_filtering()
-							combo_bets_result = list(combo_transaction.values_list('result', flat=True))
+							combo_bets_result = [cb_status.result for cb_status in combo_transaction if cb_status.status != 'cancelled']
+
 							if combo_dict['status'] == 'confirmed':
+								print(combo_bets_result)
 								if 'win' in combo_bets_result and 'loss' not in combo_bets_result and None not in combo_bets_result:
 									combo_bet.status = 'settled'
 									combo_bet.result = 'win'
@@ -372,13 +374,13 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									combo_bet.status = 'settled'
 									combo_bet.result = 'loss'
 									combo_bet.settlement_date_created = now
-									
-									for cb in combo_bets:
-										if cb.status == 'confirmed' or cb.status =='settled':
-											cb.status = 'settled'
-											cb.result = 'loss'
-											cb.settlement_date_created = now
-											cb.save()
+
+									# for cb in combo_bets:
+									# 	if cb.status == 'confirmed' or cb.status =='settled':
+									# 		cb.status = 'settled'
+									# 		cb.result = 'loss'
+									# 		cb.settlement_date_created = now
+									# 		cb.save()
 											
 								combo_bet.save()
 
