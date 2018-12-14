@@ -295,7 +295,11 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_data.append({**combo_dict, **combo_bet})
             else:
                 combo_bet = dict(combo)
-                combo_bt = queryset.filter(combo_bet_id=cb,).allow_filtering()
+                combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
+
+                if combo_bet['status'] == 'cancelled':
+                    combo_bt = queryset.filter(combo_bet_id=cb, status='cancelled').allow_filtering()
+
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
                 combo_dict = dict(combo_bt.first())
