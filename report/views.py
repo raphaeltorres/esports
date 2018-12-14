@@ -283,8 +283,15 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
         for cb in combo_bets:
             combo = ComboBets.objects.get(id=cb)
-
-            if combo.settlement_date_created:
+            if 'wager-report-transaction' not in request.build_absolute_uri():
+                for rw in  combo_bets[cb]:
+                    combo_dict = dict(rw)
+                    combo_bet = dict(combo)
+                    combo_bet.pop('status')
+                    combo_bet.pop('cancel_date')
+                    combo_bet.pop('settlement_date_created')
+                    combo_data.append({**combo_dict, **combo_bet})
+            else:
                 combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
                 combo_dict = dict(combo_bt.first())
                 combo_bet = dict(combo)

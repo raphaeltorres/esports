@@ -126,7 +126,7 @@ class BetsSerializer(serializers.BaseSerializer):
 
                 combo.combo_odds = math.floor(combo_odds*100)/100
 
-                if 'confirmed' not in combo_status or 'settled' not in combo_status:
+                if 'confirmed' not in combo_status:
                     instance.return_balance(odds)
                     combo.result = None
                     combo.status = 'cancelled'

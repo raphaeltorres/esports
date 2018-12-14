@@ -374,11 +374,12 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									combo_bet.settlement_date_created = now
 									
 									for cb in combo_bets:
-										cb.status = 'settled'
-										cb.result = 'loss'
-										cb.settlement_date_created = now
-										cb.save()
-
+										if cb.status == 'confirmed' or cb.status =='settled':
+											cb.status = 'settled'
+											cb.result = 'loss'
+											cb.settlement_date_created = now
+											cb.save()
+											
 								combo_bet.save()
 
 			with transaction.atomic():
