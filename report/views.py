@@ -290,6 +290,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_bet.pop('id')
                     combo_bet.pop('status')
                     combo_bet.pop('cancel_date')
+                    combo_bet.pop('result')
                     combo_bet.pop('settlement_date_created')
                     combo_data.append({**combo_dict, **combo_bet})
             else:
