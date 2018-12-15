@@ -2478,7 +2478,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                     if markets:
                         events.append(data)
                 else:
-                    if len(markets) > 0 and partner_favourite.count() > 0:
+                    if len(markets) > 0 or odds_ids:
                         events.append(data)
 
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
