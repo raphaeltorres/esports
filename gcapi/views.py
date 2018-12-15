@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 
 from django.shortcuts import render
@@ -973,7 +974,30 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
                         markets.append(om)
 
-                data  = {
+                # for now don't use mysql regex based string matching
+                # unless we require optimization here
+                # this is to avoid being tied with mysql
+                matcher = re.compile(r'^MAP \d+ ')
+                raw_event_market_tabs = (
+                    v['game_market_name'][:5] for v in
+                    Odds.objects.filter(
+                        event__id=event_id,
+                        status__in=['open', 'pause', 'resulting'],
+                        game_market_name__startswith='MAP '
+                    ).values(
+                        'game_market_name'
+                    ).order_by(
+                        'game_market_name'
+                    ).distinct()
+                    if matcher.match(v['game_market_name'])
+                )
+
+                market_tabs = ['MATCH']
+                for market in raw_event_market_tabs:
+                    if market not in market_tabs:
+                        market_tabs.append(market)
+
+                data = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
@@ -998,6 +1022,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                     'num_markets' : raw.get('num_markets'),
                     # 'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
                     'scoreline' : raw.get('scoreline'),
+                    'market_tabs': market_tabs,
                     'markets' : markets
                 }
 
