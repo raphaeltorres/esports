@@ -1,4 +1,5 @@
-from typing import Optional
+import re
+from typing import List, Optional
 
 from django.shortcuts import render
 from esports.authentication import *
@@ -30,6 +31,33 @@ from esports.utils import *
 from django.db import transaction
 
 from .utils import get_sgt_time_today_at_0hrs_in_utc
+
+
+def get_market_tabs_for_event(event_id: int) -> List[str]:
+    # for now don't use mysql regex based string matching
+    # unless we require optimization here
+    # this is to avoid being tied with mysql
+    matcher = re.compile(r'^MAP \d+ ')
+    raw_event_market_tabs = (
+        v['game_market_name'][:5] for v in
+        Odds.objects.filter(
+            event__id=event_id,
+            status__in=['open', 'pause', 'resulting'],
+            game_market_name__startswith='MAP '
+        ).values(
+            'game_market_name'
+        ).order_by(
+            'game_market_name'
+        ).distinct()
+        if matcher.match(v['game_market_name'])
+    )
+
+    market_tabs = ['MATCH']
+    for market in raw_event_market_tabs:
+        if market not in market_tabs:
+            market_tabs.append(market)
+
+    return market_tabs
 
 
 class FeaturedEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -973,7 +1001,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
                         markets.append(om)
 
-                data  = {
+                data = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
@@ -998,6 +1026,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                     'num_markets' : raw.get('num_markets'),
                     # 'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
                     'scoreline' : raw.get('scoreline'),
+                    'market_tabs': get_market_tabs_for_event(event_id),
                     'markets' : markets
                 }
 
@@ -1507,17 +1536,17 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         }
 
             data = {
-                'odds_id' : odds_raw['odds_id'],
-                'game_market_name' : odds_raw['game_market_name'],
-                'market_option' : odds_raw['market_option'],
-                'market_name' : odds_raw['bet_type_name'] if odds_raw['bet_type_id'] else odds_raw['market_type_name'],
-                'handicap' : odds_raw['handicap'],
-                'selection' : reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
-                'map_option' : map_option,
-                'result' : {
-                    'winner' : odds_raw['bet_selection_won']
-                    }
+                'odds_id': odds_raw['odds_id'],
+                'game_market_name': odds_raw['game_market_name'],
+                'market_option': odds_raw['market_option'],
+                'market_name': odds_raw['bet_type_name'] if odds_raw['bet_type_id'] else odds_raw['market_type_name'],
+                'handicap': odds_raw['handicap'],
+                'selection': reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
+                'map_option': map_option,
+                'result': {
+                    'winner': odds_raw['bet_selection_won']
                 }
+            }
 
             if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
                 data.update({'result_header' :  map_result_header})
@@ -1550,27 +1579,29 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         if settlement_status == 'Processed':
             settlement = 'settled'
 
+        event_id = raw.get('id')
         data = {
-                'event_id' : raw.get('id'),
-                'event_name' : raw.get('name'),
-                'event_date' : raw.get('event_date').isoformat() + 'Z',
-                'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z',
-                'game_type_id' : raw.get('game_type_id'),
-                'game_type_name' : raw.get('game_type_name'),
-                'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
-                'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
-                'competition_id' : raw.get('competition_id'),
-                'competition_name' : raw.get('competition_name'),
-                'competition_short_name' : raw.get('competition_short_name'),
-                'participant_home' : raw.get('participant_home'),
-                'participant_home_logo' : participant_home_logo,
-                'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : participant_away_logo,
-                'participant_home_short_name' : raw.get('participant_home_short_name'),
-                'participant_away_short_name' : raw.get('participant_away_short_name'),
-                'result_header' : result_header,
-                'status' : settlement,
-                'odds' : odds_data
+            'event_id': event_id,
+            'event_name': raw.get('name'),
+            'event_date': raw.get('event_date').isoformat() + 'Z',
+            'event_closed_date': raw.get('event_closed_date').isoformat() + 'Z',
+            'game_type_id': raw.get('game_type_id'),
+            'game_type_name': raw.get('game_type_name'),
+            'game_logo': settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+            'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+            'competition_id': raw.get('competition_id'),
+            'competition_name': raw.get('competition_name'),
+            'competition_short_name': raw.get('competition_short_name'),
+            'participant_home': raw.get('participant_home'),
+            'participant_home_logo': participant_home_logo,
+            'participant_away': raw.get('participant_away'),
+            'participant_away_logo': participant_away_logo,
+            'participant_home_short_name': raw.get('participant_home_short_name'),
+            'participant_away_short_name': raw.get('participant_away_short_name'),
+            'result_header': result_header,
+            'status': settlement,
+            'odds': odds_data,
+            'market_tabs': get_market_tabs_for_event(event_id)
         }
 
         return Response(data, status=status.HTTP_200_OK)
@@ -1785,27 +1816,29 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 if settlement_status == 'Processed':
                     settlement = 'settled'
 
+                event_id = raw.get('id')
                 data = {
-                        'event_id' : raw.get('id'),
-                        'event_name' : raw.get('name'),
-                        'event_date' : raw.get('event_date').isoformat() + 'Z',
-                        'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z',
-                        'game_type_id' : raw.get('game_type_id'),
-                        'game_type_name' : raw.get('game_type_name'),
-                        'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
-                        'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
-                        'competition_id' : raw.get('competition_id'),
-                        'competition_name' : raw.get('competition_name'),
-                        'competition_short_name' : raw.get('competition_short_name'),
-                        'participant_home' : raw.get('participant_home'),
-                        'participant_home_logo' : participant_home_logo,
-                        'participant_away' : raw.get('participant_away'),
-                        'participant_away_logo' : participant_away_logo,
-                        'participant_home_short_name' : raw.get('participant_home_short_name'),
-                        'participant_away_short_name' : raw.get('participant_away_short_name'),
-                        'result_header' : result_header,
-                        'status' : settlement,
-                        'odds' : odds_map[event_id] if event_id in odds_map else []
+                    'event_id': event_id,
+                    'event_name': raw.get('name'),
+                    'event_date': raw.get('event_date').isoformat() + 'Z',
+                    'event_closed_date': raw.get('event_closed_date').isoformat() + 'Z',
+                    'game_type_id': raw.get('game_type_id'),
+                    'game_type_name': raw.get('game_type_name'),
+                    'game_logo': settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
+                    'competition_id': raw.get('competition_id'),
+                    'competition_name': raw.get('competition_name'),
+                    'competition_short_name': raw.get('competition_short_name'),
+                    'participant_home': raw.get('participant_home'),
+                    'participant_home_logo': participant_home_logo,
+                    'participant_away': raw.get('participant_away'),
+                    'participant_away_logo': participant_away_logo,
+                    'participant_home_short_name': raw.get('participant_home_short_name'),
+                    'participant_away_short_name': raw.get('participant_away_short_name'),
+                    'result_header': result_header,
+                    'status': settlement,
+                    'odds': odds_map[event_id] if event_id in odds_map else [],
+                    'market_tabs': get_market_tabs_for_event(event_id)
                 }
 
                 result_event.append(data)
