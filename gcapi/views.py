@@ -1005,21 +1005,30 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 data = {
                     'game_logo' :  settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
                     'competition_id' : raw.get('competition_id'),
-                    'competition_name' : raw.get('competition_name'),
+                    'competition_name': (
+                        raw.get('competition_short_name')
+                        if raw.get('competition_short_name')
+                        else raw.get('competition_name')
+                    ),
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
-                    'competition_short_name' : raw.get('competition_short_name'),
                     'live_stream' : raw.get('live_stream'),
                     'event_id' : raw.get('id'),
                     'event_date' : raw.get('event_date').isoformat() + 'Z',
                     'in_play' : True if raw.get('in_play') == 1 else False,
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
-                    'participant_home' : raw.get('participant_home'),
+                    'participant_home_name': (
+                        raw.get('participant_home_short_name')
+                        if raw.get('participant_home_short_name')
+                        else raw.get('participant_home')
+                    ),
                     'participant_home_logo' : participant_home_logo,
-                    'participant_away' : raw.get('participant_away'),
+                    'participant_away_name': (
+                        raw.get('participant_away_short_name')
+                        if raw.get('participant_away_short_name')
+                        else raw.get('participant_away')
+                    ),
                     'participant_away_logo' : participant_away_logo,
-                    'participant_home_short_name' : raw.get('participant_home_short_name'),
-                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'game_market_name' : json_odds['game_market_name'].upper(),
                     # 'odds_id' : json_odds['odds_id'],
                     'status' : json_odds['status'],
@@ -2016,9 +2025,12 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         cursor = connection.cursor()
         queryset = """SELECT *,
                              transaction.date_created as transaction_date,
+                             competition.name as competition_name,
                              competition.short_name as competition_short_name,
-                             (SELECT short_name FROM participant WHERE id=event.home_participant_id) AS participant_home_short_name,
-                             (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name,
+                             p_home.name AS participant_home_name,
+                             p_away.name AS participant_away_name,
+                             p_home.short_name AS participant_home_short_name,
+                             p_away.short_name AS participant_away_short_name,
                              event.event_date as event_date,
                              game_type.game_logo as game_logo
                       FROM transaction
@@ -2026,6 +2038,8 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                       LEFT JOIN event ON event.id = competition_odds.event_id
                       LEFT JOIN competition ON competition.id = event.competition_id
                       LEFT JOIN game_type ON game_type.id=competition.game_type_id
+                      LEFT JOIN participant p_home ON p_home.id = event.home_participant_id
+                      LEFT JOIN participant p_away ON p_away.id = event.away_participant_id
                       WHERE member_id={user_id} and transaction_type = 'bet'
                         {transaction_timing_where_query}
                       ORDER BY transaction.date_created DESC
@@ -2115,10 +2129,21 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                         'earnings' : result,
                         'game_type_name' : bet.game_type_name,
                         'game_market_name' : bet.game_market_name,
-                        'competition_name' : bet.competition_name,
-                        'competition_short_name' : raw.get('competition_short_name'),
-                        'participant_home_short_name' : raw.get('participant_home_short_name'),
-                        'participant_away_short_name' : raw.get('participant_away_short_name'),
+                        'competition_name': (
+                            raw.get('competition_short_name')
+                            if raw.get('competition_short_name')
+                            else bet.competition_name
+                        ),
+                        'participant_home_name': (
+                            raw.get('participant_home_short_name')
+                            if raw.get('participant_home_short_name')
+                            else raw.get('participant_home_name')
+                        ),
+                        'participant_away_name': (
+                            raw.get('participant_away_short_name')
+                            if raw.get('participant_away_short_name')
+                            else raw.get('participant_away_name')
+                        ),
                         'event_name' : bet.event_name,
                         'currency' : bet.currency,
                         'amount' : bet.bet_amount if not bet.combo_status else combo.combo_amount,
