@@ -2023,27 +2023,28 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                       LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
                       LEFT JOIN event ON event.id = competition_odds.event_id
                       LEFT JOIN competition ON competition.id = event.competition_id
-                      WHERE member_id={user_id} and transaction_type IN ('deposit','withdraw','bet')
+                      WHERE member_id={user_id} and transaction_type = 'bet'
                         {transaction_timing_where_query}
                       ORDER BY transaction.date_created DESC
         """.format(
             user_id=request.user.id,
             transaction_timing_where_query=(
                 self._get_transaction_timing_where_query(
-                  'event',
-                  request.query_params.get('timing')
+                    'event',
+                    request.query_params.get('timing')
                 )
             )
         )
 
         q_timing = request.query_params.get('timing')
         q_transaction_type = request.query_params.get('transaction_type')
+        timing_constraint = self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
+            q_transaction_type
+        ]
 
-        if q_transaction_type and q_timing \
-                and q_timing not in \
-                self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
-                        q_transaction_type
-                ]:
+        if q_transaction_type \
+                and q_timing \
+                and q_timing not in timing_constraint:
             return Response(
                 {
                     'error': 'allowed timing for {0}: {1}'.format(
