@@ -1,36 +1,37 @@
+import datetime
+import json
+import logging
 import re
+import requests
+from math import floor
 from typing import List, Optional
 
-from django.shortcuts import render
-from esports.authentication import *
+from django.conf import settings
 from django.contrib.auth import authenticate
+from django.db import connection, transaction
+from django.http import Http404
+from django.shortcuts import render
+from django.utils import timezone
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
-from game.models import GameType
-from competition.models import Event, Odds
-from partner.models import *
-from transaction.models import *
-from cass.models import *
-from .serializer import *
-from partner.serializer import *
-import datetime, requests,json
-from math import floor
-from django.db import connection
-from django.utils import timezone
-from collections import OrderedDict
-import datetime
-import logging
-from esports.utils import *
-from django.db import transaction
 
+from .serializer import *
 from .utils import get_sgt_time_today_at_0hrs_in_utc
+from cass.models import *
+from collections import OrderedDict
+from competition.models import Event, Odds
+from esports.authentication import *
+from esports.utils import *
+from game.models import GameType
+from partner.models import *
+from partner.serializer import *
+from transaction.models import *
 
 
 def get_market_tabs_for_event(event_id: int) -> List[str]:
@@ -2018,11 +2019,13 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                              competition.short_name as competition_short_name,
                              (SELECT short_name FROM participant WHERE id=event.home_participant_id) AS participant_home_short_name,
                              (SELECT short_name FROM participant WHERE id=event.away_participant_id) AS participant_away_short_name,
-                             event.event_date as event_date
+                             event.event_date as event_date,
+                             game_type.game_logo as game_logo
                       FROM transaction
                       LEFT JOIN competition_odds ON competition_odds.id = transaction.odd_id
                       LEFT JOIN event ON event.id = competition_odds.event_id
                       LEFT JOIN competition ON competition.id = event.competition_id
+                      LEFT JOIN game_type ON game_type.id=competition.game_type_id
                       WHERE member_id={user_id} and transaction_type = 'bet'
                         {transaction_timing_where_query}
                       ORDER BY transaction.date_created DESC
@@ -2072,7 +2075,11 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 'event_date': (
                     (event_date.isoformat() + 'Z')
                     if event_date else None
-                )
+                ),
+                'game_logo': (
+                    (settings.S3_URL + raw.get('game_logo'))
+                    if raw.get('game_logo') else None
+                ),
             }
 
             if raw.get('transaction_type') == 'deposit' or raw.get('transaction_type') == 'withdraw':
@@ -2115,7 +2122,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                         'event_name' : bet.event_name,
                         'currency' : bet.currency,
                         'amount' : bet.bet_amount if not bet.combo_status else combo.combo_amount,
-                        'settlement_date' : bet.settlement_date_created.isoformat()+'Z' if bet.settlement_date_created else None
+                        'settlement_date' : bet.settlement_date_created.isoformat()+'Z' if bet.settlement_date_created else None,
                     })
 
             transactions.append(data)
