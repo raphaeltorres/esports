@@ -2040,7 +2040,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
         q_transaction_type = request.query_params.get('transaction_type')
         timing_constraint = self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
             q_transaction_type
-        ]
+        ] if q_transaction_type is not None else []
 
         if q_transaction_type \
                 and q_timing \
