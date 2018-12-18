@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, tzinfo
 from math import floor
 
@@ -136,9 +137,30 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_amount' : combo_amount,
                 'combo': row['combo_status'],
                 'selection_won': odds_object.bet_selection_won if (odds_object and odds_object.bet_selection_won) else "",
+                'result_detail': self._get_result_detail(
+                    row['event_id'],
+                    row['odds_id']
+                )
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
+
+    def _get_result_detail(self, event_id: int, odds_id: int) -> str:
+        result_processing_list = list(
+            ResultProcessing.objects.filter(
+                event_id=event_id
+            )[:1]  # Just to be safe, not sure if possible to have multi rows
+        )
+        if not result_processing_list:
+            return ''
+
+        result_processing = result_processing_list[0]
+        results = result_processing.result
+        for result in results:
+            if result['odds_id'] == odds_id:
+                return result['value']
+
+        return ""
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
