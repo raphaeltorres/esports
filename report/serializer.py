@@ -66,7 +66,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     		exchange_amount = round((original_amount * row['exchange_rate']),2)
     		stakef = original_amount
     		stakel = exchange_amount
-    		status = row['status'] 
+    		status = row['status']
 
     		if row['result']:
     			settlement = row['result']
@@ -86,7 +86,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     			settlement = 'pending settlement'
     			winlossf = None
     			winlossl = None
-    		
+
     		counter = counter + 1
 
     		if status == 'cancelled':
@@ -94,13 +94,14 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
     		settlement_date = str(row['settlement_date_created'].isoformat() + 'Z') if row['settlement_date_created'] else row['settlement_date_created']
 
-    		combo_odds = None 
+    		combo_odds = None
     		combo_amount = None
 
     		if row['combo_status']:
     			combo_odds = round(row['combo_odds'],2)
     			combo_amount = row['combo_amount']
 
+    		odds_object = Odds.objects.get(id=row['odds_id'])
     		data.append({
     			'id' : counter,
     			'bet_id' : row['id'],
@@ -131,10 +132,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 				'combo_id' : row['id'],
 				'combo_odds' : combo_odds,
 				'combo_amount' : combo_amount,
-				'combo' : row['combo_status']
+                'combo': row['combo_status'],
+                'selection_won': odds_object.bet_selection_won if (odds_object and odds_object.bet_selection_won) else ""
 			})
 
-    	return sorted(data, key=lambda k: k['datetime'], reverse=True) 
+    	return sorted(data, key=lambda k: k['datetime'], reverse=True)
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
@@ -192,14 +194,14 @@ class WagerReportSerializer(serializers.ModelSerializer):
 					pass
 				elif status == 'settled':
 					account_bets = account_bets.filter(status__in=['settled']).allow_filtering()
-				elif status == 'unsettle': 
+				elif status == 'unsettle':
 					account_bets = account_bets.filter(status__in=['confirmed']).allow_filtering()
 
 			# combo_bets = [str(row.combo_bet_id) for row in account_bets.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
-			
+
 			# for cb in list(set(combo_bets)):
 			# 	combo = ComboBets.objects.get(id=cb)
-				
+
 			# 	if combo.status == 'confirmed' or combo.status == 'settled':
 			# 		total_bet_amount.append(float(combo.combo_amount))
 			# 		confirm.append(float(combo.combo_amount))
@@ -210,14 +212,14 @@ class WagerReportSerializer(serializers.ModelSerializer):
 
 			# 	if combo.result:
 			# 		settlement = combo.result
-			
+
 			# 		if combo.result == 'win':
 			# 			stakef = combo.combo_amount
 			# 			stakel = combo.combo_amount
 			# 			winlossf = round(combo.winnings,2)
 			# 			winlossl = round(combo.winnings,2)
 			# 			user_win.append(float(winlossl))
-						
+
 			# 		elif settlement == 'loss':
 			# 			stakef = combo.combo_amount
 			# 			stakel = combo.combo_amount
@@ -244,14 +246,14 @@ class WagerReportSerializer(serializers.ModelSerializer):
 
 				if bets.result:
 					settlement = bets.result
-			
+
 					if bets.result == 'win':
 						stakef = original_amount
 						stakel = exchange_amount
 						winlossf = round((bets.winnings / bets.exchange_rate),2)
 						winlossl = bets.winnings
 						user_win.append(float(winlossl))
-						
+
 					elif settlement == 'loss':
 						stakef = original_amount
 						stakel = exchange_amount
@@ -292,7 +294,7 @@ class WagerReportSerializer(serializers.ModelSerializer):
 
 			# partner_accounts.append(account)
 
-		return { 
+		return {
 			'id' : obj.id,
 			'partner_code' : obj.partner_code,
 			# 'accounts' : partner_accounts,
