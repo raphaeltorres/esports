@@ -1952,7 +1952,7 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
         data = (
             row
             for row in serializer.data
-            if row['event_count'] == 0
+            if row['event_count'] != 0
         )
         return Response(sorted(data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
 
