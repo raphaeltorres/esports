@@ -1,26 +1,26 @@
-from django.shortcuts import render
+import datetime
+from datetime import datetime, tzinfo, timedelta
+from functools import reduce
+
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django.contrib.auth import authenticate
-from rest_framework.parsers import JSONParser
-from rest_framework import filters
+from django.db import connection
+from django.http import Http404
+from django.shortcuts import render
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
-from partner.models import Partner, Bets
-from .serializer import WagerReportSerializer, WagerEnquirySerializer
+
 from .filters import WagerReportFilter, WagerEnquiryFilter
+from .serializer import WagerReportSerializer, WagerEnquirySerializer
+from bet.models import BetType
 from cass.models import BetPlacement, ComboBets
-from partner.models import Partner
-import datetime
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from django.db import connection
-from functools import reduce
-from datetime import datetime,tzinfo,timedelta
+from partner.models import Partner, Bets
 
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -45,6 +45,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         ticket_type = request.query_params.get('ticket_type')
         partner_id = request.query_params.get('partner_id')
         game_type_id = request.query_params.get('game_type_id')
+        bet_type = request.query_params.get('bet_type')
 
         if eventid:
             try:
@@ -78,6 +79,17 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         # method if there are huge number of them.
         partner_account_bet_list = {}
         combo_partner_account_bet_list = {}
+
+        if bet_type:
+            bets = (
+                bet
+                for bet in bets
+                if (
+                    BetType.objects.filter(
+                        odds_bet_type__id=bet.odds_id
+                    )[:1][0].short_name == bet_type
+                )
+            )
 
         for bet in bets:
             pa_id = bet['partner_account']
