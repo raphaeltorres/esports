@@ -44,6 +44,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         eventid = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
         partner_id = request.query_params.get('partner_id')
+        game_type_id = request.query_params.get('game_type_id')
 
         if eventid:
             try:
@@ -68,13 +69,16 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             if ticket_type in ['live', 'db']:
                 bets = bets.filter(ticket_type=ticket_type).allow_filtering().limit(None)
 
+        if game_type_id:
+            bets = bets.filter(game_type_id=game_type_id)
+
         # TODO: this should be modified to allow moving inside
         # Partner.objects.all() loop so we don't need to load into
         # memory all bets which can slow down this
         # method if there are huge number of them.
         partner_account_bet_list = {}
         combo_partner_account_bet_list = {}
-        
+
         for bet in bets:
             pa_id = bet['partner_account']
             if not bet.combo_status:
@@ -126,7 +130,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             if row.id in partner_accounts_map:
                 for pa in partner_accounts_map[row.id]:
-                    
+
                     if pa['id'] in partner_account_bet_list:
                         summary = self._get_partner_account_bets_summary(
                             partner_account_bet_list[pa['id']]
@@ -303,9 +307,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
                 combo_dict = dict(combo_bt.first())
-                
+
                 combo_data.append({**combo_dict, **combo_bet})
-        
+
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
 
         return Response(serializer.data, status=status.HTTP_200_OK)
