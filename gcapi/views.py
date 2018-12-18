@@ -1553,9 +1553,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 'handicap': odds_raw['handicap'],
                 'selection': reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
                 'map_option': map_option,
-                'result': {
-                    'winner': odds_raw['bet_selection_won']
-                }
+                'selection_won': odds_raw['bet_selection_won']
             }
 
             if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
@@ -1610,7 +1608,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             'participant_away_short_name': raw.get('participant_away_short_name'),
             'result_header': result_header,
             'status': settlement,
-            'odds': odds_data,
+            'markets': odds_data,
             'market_tabs': get_market_tabs_for_event(event_id)
         }
 
@@ -1786,10 +1784,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'selection' : reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
                     'map_option' : map_option,
                     'scoreline' : scoreline,
-                    'result' : {
-                        'winner' : odds_raw['bet_selection_won']
-                        }
-                    }
+                    'selection_won': odds_raw['bet_selection_won']
+                }
 
                 if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
                     data.update({'result_header' :  map_result_header})
@@ -1847,7 +1843,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_away_short_name': raw.get('participant_away_short_name'),
                     'result_header': result_header,
                     'status': settlement,
-                    'odds': odds_map[event_id] if event_id in odds_map else [],
+                    'markets': odds_map[event_id] if event_id in odds_map else [],
                     'market_tabs': get_market_tabs_for_event(event_id)
                 }
 
