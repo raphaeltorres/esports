@@ -1,26 +1,26 @@
-from django.shortcuts import render
+import datetime
+from datetime import datetime, tzinfo, timedelta
+from functools import reduce
+
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django.contrib.auth import authenticate
-from rest_framework.parsers import JSONParser
-from rest_framework import filters
+from django.db import connection
+from django.http import Http404
+from django.shortcuts import render
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
-from partner.models import Partner, Bets
-from .serializer import WagerReportSerializer, WagerEnquirySerializer
+
 from .filters import WagerReportFilter, WagerEnquiryFilter
+from .serializer import WagerReportSerializer, WagerEnquirySerializer
+from bet.models import BetType
 from cass.models import BetPlacement, ComboBets
-from partner.models import Partner
-import datetime
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from django.db import connection
-from functools import reduce
-from datetime import datetime,tzinfo,timedelta
+from partner.models import Partner, Bets
 
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -44,6 +44,8 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         eventid = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
         partner_id = request.query_params.get('partner_id')
+        game_type_id = request.query_params.get('game_type_id')
+        bet_type = request.query_params.get('bet_type')
 
         if eventid:
             try:
@@ -68,13 +70,27 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             if ticket_type in ['live', 'db']:
                 bets = bets.filter(ticket_type=ticket_type).allow_filtering().limit(None)
 
+        if game_type_id:
+            bets = bets.filter(game_type_id=game_type_id)
+
         # TODO: this should be modified to allow moving inside
         # Partner.objects.all() loop so we don't need to load into
         # memory all bets which can slow down this
         # method if there are huge number of them.
         partner_account_bet_list = {}
         combo_partner_account_bet_list = {}
-        
+
+        if bet_type:
+            bets = (
+                bet
+                for bet in bets
+                if (
+                    BetType.objects.filter(
+                        odds_bet_type__id=bet.odds_id
+                    )[:1][0].short_name == bet_type
+                )
+            )
+
         for bet in bets:
             pa_id = bet['partner_account']
             if not bet.combo_status:
@@ -126,7 +142,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             if row.id in partner_accounts_map:
                 for pa in partner_accounts_map[row.id]:
-                    
+
                     if pa['id'] in partner_account_bet_list:
                         summary = self._get_partner_account_bets_summary(
                             partner_account_bet_list[pa['id']]
@@ -303,9 +319,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
                 combo_dict = dict(combo_bt.first())
-                
+
                 combo_data.append({**combo_dict, **combo_bet})
-        
+
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
 
         return Response(serializer.data, status=status.HTTP_200_OK)
