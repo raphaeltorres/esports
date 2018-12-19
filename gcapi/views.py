@@ -2245,7 +2245,10 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
             two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
                 - datetime.timedelta(hours=48)
             return """
-                AND {table_name}.event_date <= "{two_days_before_dt}"
+                AND (
+                    {table_name}.event_date <= "{two_days_before_dt}"
+                    OR {table_name}.event_date IS NULL
+                )
             """.format(
                 table_name=table_name,
                 two_days_before_dt=two_days_before_dt.strftime(
