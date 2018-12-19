@@ -987,11 +987,10 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
                 odds_dict_json = json.loads(odds_raw.get('odds_json'))
                 if 'odds' in odds_dict_json:
+                    selection = [k for k in odds_dict_json['odds']]
                     odds_dict_json['selection'] = sorted(
-                        [
-                            k for k in odds_dict_json['odds']
-                        ],
-                        reverse=True
+                        selection,
+                        reverse=('over' not in selection)
                     )
 
                 odds_map[odds_event_id].append(odds_dict_json)
