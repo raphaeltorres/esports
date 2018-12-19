@@ -482,17 +482,31 @@ class GameV2Serializer(serializers.ModelSerializer):
         if event_ids:
             ids = ','.join(map(str, event_ids))
             market = connection.cursor()
-            market.execute("""SELECT market_type_name, count(market_type_name) as market_count
-                               FROM competition_odds where event_id in ({}) AND settlement_status IS NULL
-                               AND status IN ('open', 'pause')
-                               GROUP BY market_type_name""".format(ids))
+            market.execute("""
+                SELECT
+                    co.market_type_name AS market_type_name,
+                    bt.short_name AS bet_short_name,
+                    count(co.market_type_name) AS market_count
+                FROM
+                    competition_odds co
+                LEFT JOIN bet_type bt ON
+                    bt.id = co.bet_type_id
+                WHERE
+                    co.event_id in ({})
+                    AND co.settlement_status IS NULL
+                    AND co.status IN ('open', 'pause')
+                GROUP BY
+                    co.market_type_name,
+                    bt.short_name
+            """.format(ids))
 
             market_desc = market.description
             for mt in market.fetchall():
                 mt_raw = dict(zip([col[0] for col in market_desc], mt))
                 markets.append({
-                    'market_name' : mt_raw.get('market_type_name'),
-                    'market_count' : mt_raw.get('market_count')
+                    'market_name': mt_raw.get('market_type_name'),
+                    'bet_short_name': mt_raw.get('bet_short_name'),
+                    'market_count': mt_raw.get('market_count')
                 })
 
         return {

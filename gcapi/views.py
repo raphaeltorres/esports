@@ -1813,7 +1813,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'selection' : reversed(sorted(selection)) if 'ou' not in odds_raw['bet_short_name'].lower() else sorted(selection),
                     'map_option' : map_option,
                     'scoreline' : scoreline,
-                    'selection_won': odds_raw['bet_selection_won']
+                    'selection_won': odds_raw['bet_selection_won'],
+                    'bet_short_name': odds_raw['bet_short_name'],
                 }
 
                 if odds_raw['market_option'] == 'map' and odds_raw['bet_type_name'].lower() == 'winner':
