@@ -303,7 +303,11 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
-                combo_dict = dict(combo_bt.first())
+
+                combo_bt_first = combo_bt.first()
+                if not combo_bt_first:
+                    continue
+                combo_dict = dict(combo_bt_first)
 
                 combo_data.append({**combo_dict, **combo_bet})
 
