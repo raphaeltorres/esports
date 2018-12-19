@@ -1664,33 +1664,53 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             odds_con = connection.cursor()
             map_con = connection.cursor()
 
-            sql = """SELECT ev.id,
-                            ev.name,
-                            ev.event_date,
-                            ev.event_closed_date,
-                            cr.settlement_status,
-                            competition_logo,
-                            game_logo,
-                            gt.name AS game_type_name,
-                            gt.id AS game_type_id,
-                            cp.id AS competition_id,
-                            cp.name as competition_name,
-                            cp.short_name AS competition_short_name,
-                            ev.scoreline,
-                            SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
-                            SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
-                    (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
-                    (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                    (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                    (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                    (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
-                    (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
-                    (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
-                    FROM event AS ev
-                    LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
-                    LEFT JOIN competition AS cp ON cp.id = ev.competition_id
-                    LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
-                    WHERE ev.id IN ({}) AND ev.status = 1 {}""" .format(ids, where)
+            sql = """
+                SELECT ev.id,
+                    ev.name,
+                    ev.event_date,
+                    ev.event_closed_date,
+                    cr.settlement_status,
+                    competition_logo,
+                    game_logo,
+                    gt.name AS game_type_name,
+                    gt.id AS game_type_id,
+                    cp.id AS competition_id,
+                    cp.name as competition_name,
+                    cp.short_name AS competition_short_name,
+                    ev.scoreline,
+                    SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
+                    SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
+                (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
+                (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
+                FROM event AS ev
+                LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
+                LEFT JOIN competition AS cp ON cp.id = ev.competition_id
+                LEFT JOIN game_type AS gt ON gt.id = cp.game_type_id
+                WHERE
+                    ev.id IN ({event_ids})
+                    AND ev.status = 1
+                    {where}
+                    {timing_where_query}
+                    {without_event_id_prev_3days_where_query}
+            """.format(
+                event_ids=ids,
+                where=where,
+                timing_where_query=self._get_timing_where_query(
+                    'ev',
+                    request.query_params.get('timing')
+                ),
+                without_event_id_prev_3days_where_query=(
+                    self._get_prev_3days_where_query(
+                        'ev',
+                        request.query_params.get('event_id')
+                    )
+                )
+            )
 
             odds_sql = """
                     SELECT *,
