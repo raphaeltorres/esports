@@ -1689,13 +1689,13 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     ev.scoreline,
                     SUBSTRING_INDEX(scoreline, ':', 1) as scoreline_home,
                     SUBSTRING_INDEX(scoreline, ':', -1) as scoreline_away,
-                (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
-                (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
-                (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
-                (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
-                (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
+                    (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
+                    (SELECT participant_logo FROM participant WHERE id=ev.away_participant_id) AS participant_away_logo,
+                    (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
+                    (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
+                    (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
+                    (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
+                    (SELECT json_object('odd_id', id, 'odds' , odds) FROM competition_odds WHERE event_id = ev.id AND bet_type_id=1 AND market_option = 'match' AND status='resulting' LIMIT 1) AS json_odds
                 FROM event AS ev
                 LEFT JOIN competition_resultprocessing cr ON cr.event_id = ev.id
                 LEFT JOIN competition AS cp ON cp.id = ev.competition_id
