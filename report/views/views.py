@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from partner.models import Partner, Bets
-from report.serializer import WagerReportSerializer, WagerEnquirySerializer
+from report.serializers import WagerReportSerializer, WagerEnquirySerializer
 from report.filters import WagerReportFilter, WagerEnquiryFilter
 from cass.models import BetPlacement, ComboBets
 from partner.models import Partner
