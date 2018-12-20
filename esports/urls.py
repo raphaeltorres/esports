@@ -92,6 +92,8 @@ router.register(r'result-processing', competition_api.ResultProcessingViewSet,'r
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
 router.register(r'wager-report-transaction', report.WagerEnquiryViewSet,'wager-report-transaction')
 router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
+router.register(r'wager-report-transaction-test', report.WagerReportTransactionViewSet,'wager-report-transaction-test')
+router.register(r'wager-enquiry-test', report.WagerReportTransactionViewSet,'wager-enquiry-test')
 
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
 router.register(r'market-odd-logs', cass.MarketOddsLogsViewSet,'market-odd-logs')
