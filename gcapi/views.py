@@ -809,7 +809,7 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.Ge
 
                         if odds['market_option'] == 'map' or odds['market_option'] == 'round':
                             map_market_name = str(odds['game_market_name'])
-                            map_number = re.findall(r"^MAP [1-9]+", map_market_name.lstrip())
+                            map_number = re.findall(r"^MAP [0-9]+", map_market_name.lstrip())
                             map_option = "".join(map_number)
 
                         selection = []
