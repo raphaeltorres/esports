@@ -23,6 +23,7 @@ class WagerReportTransactionViewSet(
 ):
     permission_classes = [IsAuthenticated, IsAdminUser]
     serializer_class = WagerEnquirySerializer
+    FETCH_SIZE = 100
 
     def get_queryset(self) -> Union[QuerySet, Iterator]:
         queryset = self._get_filtered_queryset()
@@ -84,93 +85,112 @@ class WagerReportTransactionViewSet(
                 status=status_dict[query_params['enquiry_status']]
             )
 
-        return queryset.allow_filtering().limit(None)
+        return queryset.\
+            allow_filtering().\
+            fetch_size(self.FETCH_SIZE).\
+            limit(None)
 
     def _get_iterator_for_list(self, queryset: QuerySet) -> Iterator:
         counter = 1
-        for bet in self._get_bets(queryset):
-            odds = Odds.objects.values(
+        bet_buffer = []
+        bet_buffer_length = self.FETCH_SIZE
+
+        for raw_bet in self._get_bets(queryset):
+            bet_buffer.append(raw_bet)
+            if len(bet_buffer) < bet_buffer_length:
+                continue
+
+            odds_map = {}
+            odds_queryset = Odds.objects.values(
+                'id',
                 'bet_type_name',
                 'bet_selection_won',
                 'event__name',
                 'event__event_date',
                 'event__resultprocessing_event__result'
-            ).get(id=bet['odds_id'])
-            original_amount = bet['bet_amount'] / bet['exchange_rate']
-            exchange_amount = original_amount * bet['exchange_rate']
-            stakef = original_amount
-            stakel = exchange_amount
+            ).filter(id__in=[bet['odds_id'] for bet in bet_buffer])
+            for odds in odds_queryset:
+                odds_map[odds['id']] = odds
 
-            if bet['result']:
-                settlement = bet['result']
-                if settlement == 'win':
-                    winlossf = bet['winnings'] / bet['exchange_rate']
-                    winlossl = bet['winnings']
-                elif settlement == 'loss':
-                    winlossf = original_amount
-                    winlossl = exchange_amount
-                elif settlement == 'draw':
-                    winlossf = 0
-                    winlossl = 0
-            else:
-                settlement = 'pending settlement'
-                winlossf = None
-                winlossl = None
+            for bet in bet_buffer:
+                odds = odds_map[bet['odds_id']]
+                original_amount = bet['bet_amount'] / bet['exchange_rate']
+                exchange_amount = original_amount *  bet['exchange_rate']
+                stakef = original_amount
+                stakel = exchange_amount
 
-            settlement = (
-                settlement if bet['status'] != 'cancelled' else 'cancelled'
-            )
-            combo_odds = None
-            combo_amount = None
-            if bet['combo_status']:  # TODO not sure if check needed..?
-                combo_odds = bet['combo_odds']
-                combo_amount = bet['combo_amount']
+                if bet['result']:
+                    settlement = bet['result']
+                    if settlement == 'win':
+                        winlossf = bet['winnings'] / bet['exchange_rate']
+                        winlossl = bet['winnings']
+                    elif settlement == 'loss':
+                        winlossf = original_amount
+                        winlossl = exchange_amount
+                    elif settlement == 'draw':
+                        winlossf = 0
+                        winlossl = 0
+                else:
+                    settlement = 'pending settlement'
+                    winlossf = None
+                    winlossl = None
 
-            data = {
-                'id': counter,
-                'bet_id': bet['id'],
-                'partner': bet['partner_name'],
-                'member_code': bet['member_code'],
-                'ip_address': bet['ip_address'],
-                'event_name': odds['event__name'],
-                'competition_name': bet['competition_name'],
-                'game_type_name': bet['game_type_name'],
-                'stake-f': stakef,
-                'stake-l': '{0:.2f} {1}'.format(stakel, bet['currency']),
-                'earnings-f': winlossf,
-                'earnings-l': (
-                    '{0:.2f} {1}'.format(winlossl, bet['currency'])
-                    if winlossl else winlossl
-                ),
-                'datetime': bet['date_created'],
-                'settlement_date': bet['settlement_date_created'],
-                'result': settlement,
-                'game_market_name': bet['game_market_name'],
-                'competition_short_name': bet['competition_short_name'],
-                'bet_selection': bet['bet_selection_type'],
-                'bet_type_name': odds['bet_type_name'],
-                'country': bet['country'],
-                'handicap_value': bet['handicap'],
-                'event_id': bet['event_id'],
-                'event_start_date': odds['event__event_date'],
-                'cancel_datetime': bet['cancel_date'],
-                'odds': bet['odds'],
-                'euro_odds': bet['other_odds'],
-                'combo_id': bet['id'],
-                'combo_odds': combo_odds,
-                'combo_amount': combo_amount,
-                'combo': bet['combo_status'],
-                'selection_won': (
-                    odds['bet_selection_won']
-                    if odds['bet_selection_won'] else ""
-                ),
-                'result_detail': self._get_result_detail(
-                    bet['odds_id'],
-                    odds['event__resultprocessing_event__result']
+                settlement = (
+                    settlement if bet['status'] != 'cancelled' else 'cancelled'
                 )
-            }
-            counter += 1
-            yield data
+                combo_odds = None
+                combo_amount = None
+                if bet['combo_status']:  # TODO not sure if check needed..?
+                    combo_odds = bet['combo_odds']
+                    combo_amount = bet['combo_amount']
+
+                data = {
+                    'id': counter,
+                    'bet_id': bet['id'],
+                    'partner': bet['partner_name'],
+                    'member_code': bet['member_code'],
+                    'ip_address': bet['ip_address'],
+                    'event_name': odds['event__name'],
+                    'competition_name': bet['competition_name'],
+                    'game_type_name': bet['game_type_name'],
+                    'stake-f': stakef,
+                    'stake-l': '{0:.2f} {1}'.format(stakel, bet['currency']),
+                    'earnings-f': winlossf,
+                    'earnings-l': (
+                        '{0:.2f} {1}'.format(winlossl, bet['currency'])
+                        if winlossl else winlossl
+                    ),
+                    'datetime': bet['date_created'],
+                    'settlement_date': bet['settlement_date_created'],
+                    'result': settlement,
+                    'game_market_name': bet['game_market_name'],
+                    'competition_short_name': bet['competition_short_name'],
+                    'bet_selection': bet['bet_selection_type'],
+                    'bet_type_name': odds['bet_type_name'],
+                    'country': bet['country'],
+                    'handicap_value': bet['handicap'],
+                    'event_id': bet['event_id'],
+                    'event_start_date': odds['event__event_date'],
+                    'cancel_datetime': bet['cancel_date'],
+                    'odds': bet['odds'],
+                    'euro_odds': bet['other_odds'],
+                    'combo_id': bet['id'],
+                    'combo_odds': combo_odds,
+                    'combo_amount': combo_amount,
+                    'combo': bet['combo_status'],
+                    'selection_won': (
+                        odds['bet_selection_won']
+                        if odds['bet_selection_won'] else ""
+                    ),
+                    'result_detail': self._get_result_detail(
+                        bet['odds_id'],
+                        odds['event__resultprocessing_event__result']
+                    )
+                }
+                counter += 1
+                yield data
+
+            bet_buffer = []
 
     def _get_result_detail(
             self,
