@@ -21,8 +21,8 @@ from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializer import *
-from .utils import get_sgt_time_today_at_0hrs_in_utc
+from gcapi.serializers import *
+from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from cass.models import *
 from collections import OrderedDict
 from competition.models import Event, Odds
