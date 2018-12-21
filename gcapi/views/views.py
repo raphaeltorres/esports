@@ -2401,9 +2401,6 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
 
         queryset = Event.objects.filter(
             status=True,
-            odds_event__bet_type=1,
-            odds_event__status__in=["open", "pause"],
-            odds_event__market_option="match",
             odds_event__id__in=odds_ids_queryset
         ).order_by('event_date').distinct()
 
