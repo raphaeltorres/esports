@@ -8,8 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from cass.models import BetPlacement, ComboBets
-from competition.models import Event, Odds, ResultProcessing
-from report.serializers import WagerEnquirySerializer
+from competition.models import Odds
 from report.serializers.wager_report_transaction import \
         WagerReportTransactionSerializer
 from report.serializers.wager_report_transaction_query_param import \
@@ -17,12 +16,11 @@ from report.serializers.wager_report_transaction_query_param import \
 
 
 class WagerReportTransactionViewSet(
-        mixins.RetrieveModelMixin,
         mixins.ListModelMixin,
         viewsets.GenericViewSet
 ):
     permission_classes = [IsAuthenticated, IsAdminUser]
-    serializer_class = WagerEnquirySerializer
+
     FETCH_SIZE = 100
 
     def get_queryset(self) -> Union[QuerySet, Iterator]:
@@ -115,7 +113,7 @@ class WagerReportTransactionViewSet(
             for bet in bet_buffer:
                 odds = odds_map[bet['odds_id']]
                 original_amount = bet['bet_amount'] / bet['exchange_rate']
-                exchange_amount = original_amount *  bet['exchange_rate']
+                exchange_amount = original_amount * bet['exchange_rate']
                 stakef = original_amount
                 stakel = exchange_amount
 

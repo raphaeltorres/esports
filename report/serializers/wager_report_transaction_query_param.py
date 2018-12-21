@@ -49,9 +49,11 @@ class WagerReportTransactionQueryParamSerializer(serializers.Serializer):
     )
 
     def validate(self, data: Dict[Any, Any]) -> Dict[Any, Any]:
+        from_date = data.get('from_date')
+        to_date = data.get('to_date')
         if (
-            (data['from_date'] and not data['to_date'])
-            or (not data['from_date'] and data['to_date'])
+            (from_date and not to_date)
+            or (not from_date and to_date)
         ):
             raise serializers.ValidationError(
                 'Both from_date & to_date must be provided if either one '

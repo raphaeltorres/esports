@@ -17,7 +17,6 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
-from report.serializers import WagerEnquirySerializer
 from transaction.serializer import TransferStatusSerializer
 from competition.models import ResultProcessing
 from partner.models import PartnerAccount
