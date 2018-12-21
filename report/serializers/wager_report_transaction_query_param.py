@@ -63,8 +63,10 @@ class WagerReportTransactionQueryParamSerializer(serializers.Serializer):
         return data
 
     def validate_ticket_type(self, data: str) -> str:
+        if not data:
+            return data
         data = data.lower()
-        if data not in ['live', 'db']:
+        if data not in ['live', 'db', 'all']:
             raise serializers.ValidationError(
                 "Invalid ticket_type query param value. "
                 "Must be one of ['live', 'db']"
@@ -72,6 +74,9 @@ class WagerReportTransactionQueryParamSerializer(serializers.Serializer):
         return data
 
     def validate_enquiry_status(self, data: str) -> str:
+        if not data:
+            return data
+
         data = data.lower()
         if data not in ['unsettled', 'settled']:
             raise serializers.ValidationError(

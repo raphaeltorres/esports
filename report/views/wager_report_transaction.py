@@ -41,13 +41,15 @@ class WagerReportTransactionViewSet(
 
         query_params_serializer.is_valid(raise_exception=True)
         query_params = query_params_serializer.validated_data
-        if 'wager_no' in query_params:
+        if query_params.get('wager_no'):
             queryset = queryset.filter(id=query_params['wager_no'])
-        if 'bet_id' in query_params:
+        if query_params.get('bet_id'):
             queryset = queryset.filter(id=query_params['bet_id'])
-        if 'ticket_type' in query_params:
+        if (query_params.get('ticket_type')
+                and query_params['ticket_type'] != 'all'):
             queryset = queryset.filter(ticket_type=query_params['ticket_type'])
-        if 'from_date' in query_params and 'to_date' in query_params:
+        if (query_params.get('from_date')
+                and query_params.get('to_date')):
             from_date_utc = datetime.combine(
                 query_params['from_date'],
                 datetime.min.time()
@@ -67,17 +69,17 @@ class WagerReportTransactionViewSet(
                     date_created__gte=from_date_utc,
                     date_created__lte=to_date_utc
                 )
-        if 'partner_id' in query_params:
+        if query_params.get('partner_id'):
             queryset = queryset.filter(partner_id=query_params['partner_id'])
-        if 'game_type_id' in query_params:
+        if query_params.get('game_type_id'):
             queryset = queryset.filter(
                 game_type_id=query_params['game_type_id']
             )
-        if 'member_code' in query_params:
+        if query_params.get('member_code'):
             queryset = queryset.filter(member_code=query_params['member_code'])
-        if 'event_id' in query_params:
+        if query_params.get('event_id'):
             queryset = queryset.filter(event_id=query_params['event_id'])
-        if 'enquiry_status' in query_params:
+        if query_params.get('enquiry_status'):
             status_dict = {'unsettled': 'confirmed', 'settled': 'settled'}
             queryset = queryset.filter(
                 status=status_dict[query_params['enquiry_status']]
