@@ -1,3 +1,5 @@
+import json
+from typing import Any, Dict, List
 from datetime import datetime, tzinfo, timedelta
 from math import floor
 
@@ -62,11 +64,14 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
             with connection.cursor() as cursor:
                 sql = """
                     SELECT
-                        id,
-                        name,
-                        event_date
-                    FROM event
-                    WHERE id IN ({})
+                        e.id as id,
+                        e.name as name,
+                        e.event_date as event_date,
+                        rp.result as result
+                    FROM event e
+                    LEFT JOIN competition_resultprocessing rp ON
+                        e.id = rp.event_id
+                    WHERE e.id IN ({})
                 """ .format(ids)
                 cursor.execute(sql)
                 event_desc = cursor.description
@@ -76,7 +81,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                     events.append({
                         'event_id': raw.get('id'),
                         'event_name': raw.get('name'),
-                        'event_date': raw.get('event_date')
+                        'event_date': raw.get('event_date'),
+                        'result': (
+                            json.loads(raw.get('result'))
+                            if raw.get('result') else None
+                        )
                     })
 
         for row in obj:
@@ -152,10 +161,29 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_odds': combo_odds,
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
-                'selection_won': odds_search['bet_selection_won']
+                'selection_won': odds_search['bet_selection_won'],
+                'result_detail': self._get_result_detail(
+                    event_search['result'],
+                    row['odds_id']
+                )
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
+
+    @staticmethod
+    def _get_result_detail(results: List[Dict[Any, Any]], odds_id: int) -> str:
+        if not results:
+            return ''
+
+        return next(
+            (
+                result['value']
+                for result in results
+                if result['odds_id'] == odds_id
+            ),
+            ''
+        )
+
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
