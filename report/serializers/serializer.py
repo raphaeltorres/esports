@@ -39,7 +39,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 query = """
                     SELECT
                         id,
-                        bet_type_name
+                        bet_type_name,
+                        bet_selection_won
                     FROM competition_odds
                     WHERE id IN ({})
                 """ .format(odd_ids)
@@ -50,7 +51,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                     od_raw = dict(zip([col[0] for col in desc], od))
                     odds.append({
                         'odds_id': od_raw.get('id'),
-                        'bet_type_name': od_raw.get('bet_type_name')
+                        'bet_type_name': od_raw.get('bet_type_name'),
+                        'bet_selection_won': (
+                            od_raw.get('bet_selection_won')
+                            if od_raw.get('bet_selection_won') else ""
+                        )
                     })
 
         if ids:
@@ -146,7 +151,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_id': row['id'],
                 'combo_odds': combo_odds,
                 'combo_amount': combo_amount,
-                'combo': row['combo_status']
+                'combo': row['combo_status'],
+                'selection_won': odds_search['bet_selection_won']
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
