@@ -12,8 +12,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from partner.models import Partner, Bets
-from report.serializers import WagerReportSerializer
-from report.filters import WagerReportFilter, WagerEnquiryFilter
+from .serializer import WagerReportSerializer, WagerEnquirySerializer
+from .filters import WagerReportFilter, WagerEnquiryFilter
 from cass.models import BetPlacement, ComboBets
 from partner.models import Partner
 import datetime
@@ -74,7 +74,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         # method if there are huge number of them.
         partner_account_bet_list = {}
         combo_partner_account_bet_list = {}
-
+        
         for bet in bets:
             pa_id = bet['partner_account']
             if not bet.combo_status:
@@ -126,7 +126,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             if row.id in partner_accounts_map:
                 for pa in partner_accounts_map[row.id]:
-
+                    
                     if pa['id'] in partner_account_bet_list:
                         summary = self._get_partner_account_bets_summary(
                             partner_account_bet_list[pa['id']]
@@ -204,3 +204,108 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 summary['draw_amount'] += bet.bet_amount
 
         return summary
+
+
+class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    queryset = BetPlacement.objects.all()
+
+    def list(self, request):
+        response = {}
+        from_date = request.query_params.get('from_date')
+        to_date = request.query_params.get('to_date')
+        partner_id = request.query_params.get('partner_id')
+        member_code = request.query_params.get('member_code')
+        bet_id = request.query_params.get('bet_id')
+        game_type_id = request.query_params.get('game_type_id')
+        wager_no = request.query_params.get('wager_no')
+        event_id = request.query_params.get('event_id', False)
+        enquiry_status = request.query_params.get('status')
+        ticket_type = request.query_params.get('ticket_type')
+
+        queryset = BetPlacement.objects.all()
+        combo_bets = ComboBets.objects.all()
+
+        if wager_no:
+            queryset = queryset.filter(id=wager_no)
+
+        if bet_id:
+            queryset = queryset.filter(id=bet_id)
+
+        if ticket_type:
+            if ticket_type in ['live', 'db']:
+                queryset = queryset.filter(ticket_type=ticket_type).allow_filtering()
+
+        if from_date and to_date:
+            start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+
+            if 'wager-report-transaction' in request.build_absolute_uri():
+                queryset = queryset.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering()
+            else:
+                queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
+
+        if partner_id:
+            queryset = queryset.filter(partner_id=partner_id).allow_filtering()
+
+        if game_type_id:
+            queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
+
+        if member_code:
+            queryset = queryset.filter(member_code=member_code).allow_filtering()
+
+        if event_id:
+            try:
+                int(event_id)
+            except ValueError:
+                raise ParseError('Event id is invalid.')
+
+            queryset = queryset.filter(event_id=event_id).allow_filtering()
+
+        if enquiry_status:
+            if enquiry_status == 'unsettled':
+                queryset = queryset.filter(status='confirmed').allow_filtering()
+            if enquiry_status == 'settled':
+                queryset = queryset.filter(status='settled').allow_filtering()
+
+        bet_data = []
+        combo_data = []
+        combo_bets = {}
+
+        for row in queryset.limit(None):
+            if not row.combo_status:
+                bet_data.append(dict(row))
+            elif row.combo_status:
+                combo_bet_id = str(row.combo_bet_id)
+                if combo_bet_id not in combo_bets:
+                    combo_bets[combo_bet_id] = []
+                combo_bets[combo_bet_id].append(row)
+
+        for cb in combo_bets:
+            combo = ComboBets.objects.get(id=cb)
+            if 'wager-report-transaction' not in request.build_absolute_uri():
+                for rw in  combo_bets[cb]:
+                    combo_dict = dict(rw)
+                    combo_bet = dict(combo)
+                    combo_bet.pop('id')
+                    combo_bet.pop('status')
+                    combo_bet.pop('cancel_date')
+                    combo_bet.pop('result')
+                    combo_bet.pop('settlement_date_created')
+                    combo_data.append({**combo_dict, **combo_bet})
+            else:
+                combo_bet = dict(combo)
+                combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
+
+                if combo_bet['status'] == 'cancelled':
+                    combo_bt = queryset.filter(combo_bet_id=cb, status='cancelled').allow_filtering()
+
+                if combo_bet['result']:
+                    combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
+                combo_dict = dict(combo_bt.first())
+                
+                combo_data.append({**combo_dict, **combo_bet})
+        
+        serializer = WagerEnquirySerializer([*bet_data, *combo_data])
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

@@ -17,6 +17,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
+from report.serializer import WagerEnquirySerializer
 from transaction.serializer import TransferStatusSerializer
 from competition.models import ResultProcessing
 from partner.models import PartnerAccount
@@ -34,7 +35,7 @@ class SPIBetTransactionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, m
     authentication_classes = (GameTokenAuthentication, )
     serializer_class = FreezeSerializer
     queryset = PartnerAccount.objects.all()
-
+    
     def list(self, request):
         member_id = request.query_params.get('member', False)
         queryset = PartnerAccount.objects.filter(partner_account__id=request.user.id)
@@ -47,7 +48,7 @@ class SPIBetTransactionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, m
                 bets = bets.filter(partner_account=member.id).allow_filtering()
             except ObjectDoesNotExist:
                 return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
-
+        
         serializer = BetTransactionSerializer([dict(row) for row in bets], many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -91,13 +92,13 @@ class FreezePartnerAccountViewSet(mixins.CreateModelMixin, viewsets.GenericViewS
             operator_id = request.data.get('operator_id')
             print(member)
             print(operator_id)
-
+            
             if operator_id:
                 if int(operator_id) != request.user.id:
                     return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
             else:
                 return Response({'errors' : {'operator_id' : ['This field is required.']}}, status=status.HTTP_400_BAD_REQUEST)
-
+            
             partner_account = PartnerAccount.objects.get(partner_account__id=request.user.id, member_code=member)
             serializer = FreezeSerializer(partner_account, data=request.data)
             if serializer.is_valid():
@@ -118,7 +119,7 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
         try:
             member = request.data.get('member')
             operator_id = request.data.get('operator_id')
-
+            
             if operator_id:
                 if int(operator_id) != request.user.id:
                     return Response({'errors' : {'operator_id' : ['Invalid operator id.']}}, status=status.HTTP_400_BAD_REQUEST)
@@ -132,4 +133,4 @@ class LogoutPartnerAccountViewSet(viewsets.GenericViewSet):
             return Response({'errors' : {'member' : ['Member not found.']}}, status=status.HTTP_404_NOT_FOUND)
 
 
-
+        
