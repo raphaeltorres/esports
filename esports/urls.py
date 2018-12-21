@@ -90,16 +90,8 @@ router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'market-settlement', partner.MarketSettlementViewSet,'market-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
-router.register(
-    r'wager-report-transaction',
-    report.WagerReportTransactionViewSet,
-    'wager-report-transaction'
-)
-router.register(
-    r'wager-enquiry',
-    report.WagerReportTransactionViewSet,
-    'wager-enquiry'
-)
+router.register(r'wager-report-transaction', report.WagerEnquiryViewSet,'wager-report-transaction')
+router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
 
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
 router.register(r'market-odd-logs', cass.MarketOddsLogsViewSet,'market-odd-logs')
