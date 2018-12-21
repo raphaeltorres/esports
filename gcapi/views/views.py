@@ -2396,6 +2396,9 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
     def list(self, request):
 
         partner_favourite = request.user.member_favourite.all()
+        partner_favourite = partner_favourite.exclude(
+            odds_id__settlement_status='settled'
+        )
         odds_ids_queryset = partner_favourite.values_list('odds_id', flat=True)
         odds_ids = ','.join(map(str, odds_ids_queryset))
 
