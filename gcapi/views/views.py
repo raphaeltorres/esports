@@ -2494,7 +2494,6 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                                 'selection_won', competition_odds.bet_selection_won) as odds_json
                         FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                         WHERE event_id in ({event_ids})
-                        AND competition_odds.status IN ('open','pause')
                             {mt_option} {odds_id} {game_type_id}
             """.format(
                 event_ids=ids,
@@ -2531,6 +2530,9 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
 
                     for om in odds_markets:
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
+                        om['max_bet_amount'] = (
+                            raw.get('max_bet') * om.pop('max_bet_weightage')
+                        )
                         markets.append(om)
 
                 data  = {
