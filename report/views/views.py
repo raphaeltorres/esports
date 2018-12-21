@@ -12,8 +12,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.http import Http404
 from partner.models import Partner, Bets
-from .serializer import WagerReportSerializer, WagerEnquirySerializer
-from .filters import WagerReportFilter, WagerEnquiryFilter
+from report.serializers import WagerReportSerializer, WagerEnquirySerializer
+from report.filters import WagerReportFilter, WagerEnquiryFilter
 from cass.models import BetPlacement, ComboBets
 from partner.models import Partner
 import datetime
@@ -74,7 +74,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         # method if there are huge number of them.
         partner_account_bet_list = {}
         combo_partner_account_bet_list = {}
-        
+
         for bet in bets:
             pa_id = bet['partner_account']
             if not bet.combo_status:
@@ -126,7 +126,7 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
 
             if row.id in partner_accounts_map:
                 for pa in partner_accounts_map[row.id]:
-                    
+
                     if pa['id'] in partner_account_bet_list:
                         summary = self._get_partner_account_bets_summary(
                             partner_account_bet_list[pa['id']]
@@ -303,9 +303,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
                 combo_dict = dict(combo_bt.first())
-                
+
                 combo_data.append({**combo_dict, **combo_bet})
-        
+
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
 
         return Response(serializer.data, status=status.HTTP_200_OK)
