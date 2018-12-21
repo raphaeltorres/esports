@@ -17,7 +17,7 @@ from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from partner.filters import PartnerAccountFilter, CancelBetsFilter
-from report.serializer import WagerEnquirySerializer
+from report.serializers import WagerEnquirySerializer
 from competition.models import ResultProcessing
 from esports.authentication import *
 from cass.models import *
@@ -54,7 +54,7 @@ class TokenValidateViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
     def retrieve(self, request, pk):
         UUID_PATTERN = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-        
+
         if UUID_PATTERN.match(pk):
             try:
                 partner = Partner.objects.get(auth_token=pk)
@@ -89,7 +89,7 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
         if self.queryset.count() == 0:
             raise Http404
         partner_account = self.list(request, True)
-        return Response(next(iter(partner_account)), status=status.HTTP_200_OK) 
+        return Response(next(iter(partner_account)), status=status.HTTP_200_OK)
 
     def list(self, request, callback=False):
         partner_account = []
@@ -112,27 +112,27 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
         if ids:
             cursor = connection.cursor()
 
-            sql = """SELECT * , 
+            sql = """SELECT * ,
                         pa.id as partner_account_id,
                         pa.date_created as join_date,
                         (SELECT transaction_type FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
                          ORDER BY transaction_id DESC LIMIT 1) as last_action,
                         (SELECT date_created FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
                          ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
-                        (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id 
+                        (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id
                          GROUP by member_id) as wallet_balance,
                         ifnull(pending_ticket,0) as total_pending_tickets,
-                        ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket, 
-                        ifnull(b.bet_amount,0) as total_stake, 
-                        ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,  
+                        ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket,
+                        ifnull(b.bet_amount,0) as total_stake,
+                        ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,
                         ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as margin
                     FROM partner_account pa
                     LEFT JOIN partner pt ON pt.id = pa.partner_account_id
                     LEFT JOIN account_category ac ON ac.id = pa.category_id
                     LEFT JOIN (
-                        SELECT member_id, count(reference_no) as pending_ticket 
-                        FROM (  SELECT member_id, reference_no 
-                                FROM transaction t, competition_odds co 
+                        SELECT member_id, count(reference_no) as pending_ticket
+                        FROM (  SELECT member_id, reference_no
+                                FROM transaction t, competition_odds co
                                 WHERE t.odd_id = co.id AND settlement_status IS NULL
                                 GROUP BY member_id, reference_no HAVING count(reference_no) = 1) p
                         GROUP BY member_id) p
@@ -156,7 +156,7 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
 
             for row in cursor.fetchall():
                 raw = dict(zip([col[0] for col in desc], row))
-                
+
                 partner_account.append({
                     'id' : raw.get('partner_account_id'),
                     'partner_account' : raw.get('name'),
@@ -197,10 +197,10 @@ class MemberAccountViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         if operator_id and loginName:
 
-            try: 
+            try:
                 partner = Partner.objects.get(id=operator_id)
                 partner_account = PartnerAccount.objects.filter(partner_account__id=operator_id,member_code=loginName).first()
-                
+
                 if partner_account:
                     partner_token = PartnerToken.objects.create(**{'partner_account' : partner_account})
                     serializer = MemberAccountSerializer(partner_account, many=False)
@@ -325,11 +325,11 @@ class CancelledBetsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
-            
+
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S')
             queryset = queryset.filter(date_created__range=[start_date, end_date])
-        
+
         serializer = WagerEnquirySerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -339,14 +339,14 @@ class MarketSettlementViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = MarketSettlementSerializer
     queryset = Odds.objects.filter(status='resulting')
-  
+
 class BetSettlement(mixins.RetrieveModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = ResultProcessing
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = BetSettlementSerializer
     queryset = ResultProcessing.objects.all()
-    
+
 class PartnerAccountSettingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
 
     model = PartnerAccountSetting
@@ -406,7 +406,7 @@ class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     'partner_name' : raw.get('name'),
                     'partner_id' : raw.get('partner_id'),
                     'channel': raw.get('channel'),
-                    'channel_count' : raw.get('channel_count')               
+                    'channel_count' : raw.get('channel_count')
                 })
 
             partners = []
