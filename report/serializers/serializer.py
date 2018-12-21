@@ -1,5 +1,6 @@
 import json
-from datetime import datetime, timedelta, tzinfo
+from typing import Any, Dict, List
+from datetime import datetime, tzinfo, timedelta
 from math import floor
 
 from cassandra.util import datetime_from_uuid1, uuid_from_time
@@ -36,31 +37,56 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
         odd_ids = ','.join(map(str, odd_id))
 
         if odd_ids:
-            query = """SELECT id,bet_type_name FROM competition_odds WHERE id IN ({})""" .format(odd_ids)
-            cursor = connection.cursor()
-            cursor.execute(query)
-            desc = cursor.description
+            with connection.cursor() as cursor:
+                query = """
+                    SELECT
+                        id,
+                        bet_type_name,
+                        bet_selection_won
+                    FROM competition_odds
+                    WHERE id IN ({})
+                """ .format(odd_ids)
+                cursor.execute(query)
+                desc = cursor.description
 
-            for od in cursor.fetchall():
-                od_raw = dict(zip([col[0] for col in desc], od))
-                odds.append({
-                    'odds_id' : od_raw.get('id'),
-                    'bet_type_name' : od_raw.get('bet_type_name')
-                })
+                for od in cursor.fetchall():
+                    od_raw = dict(zip([col[0] for col in desc], od))
+                    odds.append({
+                        'odds_id': od_raw.get('id'),
+                        'bet_type_name': od_raw.get('bet_type_name'),
+                        'bet_selection_won': (
+                            od_raw.get('bet_selection_won')
+                            if od_raw.get('bet_selection_won') else ""
+                        )
+                    })
 
         if ids:
-            sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
-            event = connection.cursor()
-            event.execute(sql)
-            event_desc = event.description
+            with connection.cursor() as cursor:
+                sql = """
+                    SELECT
+                        e.id as id,
+                        e.name as name,
+                        e.event_date as event_date,
+                        rp.result as result
+                    FROM event e
+                    LEFT JOIN competition_resultprocessing rp ON
+                        e.id = rp.event_id
+                    WHERE e.id IN ({})
+                """ .format(ids)
+                cursor.execute(sql)
+                event_desc = cursor.description
 
-            for ev in event.fetchall():
-                raw = dict(zip([col[0] for col in event_desc], ev))
-                events.append({
-                    'event_id' : raw.get('id'),
-                    'event_name' : raw.get('name'),
-                    'event_date' : raw.get('event_date')
-                })
+                for ev in cursor.fetchall():
+                    raw = dict(zip([col[0] for col in event_desc], ev))
+                    events.append({
+                        'event_id': raw.get('id'),
+                        'event_name': raw.get('name'),
+                        'event_date': raw.get('event_date'),
+                        'result': (
+                            json.loads(raw.get('result'))
+                            if raw.get('result') else None
+                        )
+                    })
 
         for row in obj:
             event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
@@ -104,63 +130,60 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 combo_odds = round(row['combo_odds'],2)
                 combo_amount = row['combo_amount']
 
-            odds_object = Odds.objects.get(id=row['odds_id'])
             data.append({
-                'id' : counter,
-                'bet_id' : row['id'],
-                'partner' : row['partner_name'],
-                'member_code' : row['member_code'],
-                'ip_address' : row['ip_address'],
-                'event_name' : event_search['event_name'],
-                'competition_name' :row['competition_name'],
-                'game_type_name' : row['game_type_name'],
-                'stake-f' : stakef,
-                'stake-l' : '{} {}'.format(stakel, row['currency']),
-                'earnings-f' : winlossf,
-                'earnings-l' : '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
-                'datetime' : str(row['date_created'].isoformat() + 'Z') ,
-                'settlement_date' : settlement_date,
-                'result' : settlement,
-                'game_market_name' : row['game_market_name'],
-                'competition_short_name' : row['competition_short_name'],
-                'bet_selection' : row['bet_selection_type'],
-                'bet_type_name' : odds_search['bet_type_name'],
-                'country' : row['country'],
+                'id': counter,
+                'bet_id': row['id'],
+                'partner': row['partner_name'],
+                'member_code': row['member_code'],
+                'ip_address': row['ip_address'],
+                'event_name': event_search['event_name'],
+                'competition_name':row['competition_name'],
+                'game_type_name': row['game_type_name'],
+                'stake-f': stakef,
+                'stake-l': '{} {}'.format(stakel, row['currency']),
+                'earnings-f': winlossf,
+                'earnings-l': '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
+                'datetime': str(row['date_created'].isoformat() + 'Z') ,
+                'settlement_date': settlement_date,
+                'result': settlement,
+                'game_market_name': row['game_market_name'],
+                'competition_short_name': row['competition_short_name'],
+                'bet_selection': row['bet_selection_type'],
+                'bet_type_name': odds_search['bet_type_name'],
+                'country': row['country'],
                 'handicap_value': row['handicap'],
-                'event_id' : row['event_id'],
-                'event_start_date' : str(event_search['event_date'].isoformat() + 'Z'),
-                'cancel_datetime' : row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
-                'odds' :  round(row['odds'],2),
-                'euro_odds' : round(row['other_odds'],2),
-                'combo_id' : row['id'],
-                'combo_odds' : combo_odds,
-                'combo_amount' : combo_amount,
+                'event_id': row['event_id'],
+                'event_start_date': str(event_search['event_date'].isoformat() + 'Z'),
+                'cancel_datetime': row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
+                'odds':  round(row['odds'],2),
+                'euro_odds': round(row['other_odds'],2),
+                'combo_id': row['id'],
+                'combo_odds': combo_odds,
+                'combo_amount': combo_amount,
                 'combo': row['combo_status'],
-                'selection_won': odds_object.bet_selection_won if (odds_object and odds_object.bet_selection_won) else "",
+                'selection_won': odds_search['bet_selection_won'],
                 'result_detail': self._get_result_detail(
-                    row['event_id'],
+                    event_search['result'],
                     row['odds_id']
                 )
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
 
-    def _get_result_detail(self, event_id: int, odds_id: int) -> str:
-        result_processing_list = list(
-            ResultProcessing.objects.filter(
-                event_id=event_id
-            )[:1]  # Just to be safe, not sure if possible to have multi rows
-        )
-        if not result_processing_list:
+    @staticmethod
+    def _get_result_detail(results: List[Dict[Any, Any]], odds_id: int) -> str:
+        if not results:
             return ''
 
-        result_processing = result_processing_list[0]
-        results = result_processing.result
-        for result in results:
-            if result['odds_id'] == odds_id:
-                return result['value']
+        return next(
+            (
+                result['value']
+                for result in results
+                if result['odds_id'] == odds_id
+            ),
+            ''
+        )
 
-        return ""
 
 class InstantBetSerializer(serializers.ModelSerializer):
 
