@@ -35,31 +35,44 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
         odd_ids = ','.join(map(str, odd_id))
 
         if odd_ids:
-            query = """SELECT id,bet_type_name FROM competition_odds WHERE id IN ({})""" .format(odd_ids)
-            cursor = connection.cursor()
-            cursor.execute(query)
-            desc = cursor.description
+            with connection.cursor() as cursor:
+                query = """
+                    SELECT
+                        id,
+                        bet_type_name
+                    FROM competition_odds
+                    WHERE id IN ({})
+                """ .format(odd_ids)
+                cursor.execute(query)
+                desc = cursor.description
 
-            for od in cursor.fetchall():
-                od_raw = dict(zip([col[0] for col in desc], od))
-                odds.append({
-                    'odds_id': od_raw.get('id'),
-                    'bet_type_name': od_raw.get('bet_type_name')
-                })
+                for od in cursor.fetchall():
+                    od_raw = dict(zip([col[0] for col in desc], od))
+                    odds.append({
+                        'odds_id': od_raw.get('id'),
+                        'bet_type_name': od_raw.get('bet_type_name')
+                    })
 
         if ids:
-            sql = """SELECT id,name,event_date FROM event WHERE id IN ({})""" .format(ids)
-            event = connection.cursor()
-            event.execute(sql)
-            event_desc = event.description
+            with connection.cursor() as cursor:
+                sql = """
+                    SELECT
+                        id,
+                        name,
+                        event_date
+                    FROM event
+                    WHERE id IN ({})
+                """ .format(ids)
+                cursor.execute(sql)
+                event_desc = cursor.description
 
-            for ev in event.fetchall():
-                raw = dict(zip([col[0] for col in event_desc], ev))
-                events.append({
-                    'event_id': raw.get('id'),
-                    'event_name': raw.get('name'),
-                    'event_date': raw.get('event_date')
-                })
+                for ev in cursor.fetchall():
+                    raw = dict(zip([col[0] for col in event_desc], ev))
+                    events.append({
+                        'event_id': raw.get('id'),
+                        'event_name': raw.get('name'),
+                        'event_date': raw.get('event_date')
+                    })
 
         for row in obj:
             event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
