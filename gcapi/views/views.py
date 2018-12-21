@@ -2464,18 +2464,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                      (SELECT name FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT short_name FROM participant WHERE id=ev.home_participant_id) AS participant_home_short_name,
                      (SELECT short_name FROM participant WHERE id=ev.away_participant_id) AS participant_away_short_name,
-                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets,
-                     (SELECT json_object(
-                                'odds_id', competition_odds.id,
-                                'odds' , odds,
-                                'game_market_name', bet_type.name,
-                                'status', competition_odds.status,
-                                'max_bet_weightage',  bet_type.max_bet_weightage) FROM competition_odds
-                        LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
-                        WHERE event_id = ev.id
-                        AND competition_odds.bet_type_id=1
-                        AND market_option = 'match'
-                        AND competition_odds.status IN ('open','pause') LIMIT 1) AS json_odds
+                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id AND competition_odds.status IN ('open', 'pause')) AS num_markets
                      FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
@@ -2533,7 +2522,6 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                 raw = dict(zip([col[0] for col in event_desc], row))
                 event_id = raw.get('id')
                 settlement_status = raw.get('settlement_status')
-                json_odds = json.loads(raw.get('json_odds'))
                 participant_home_logo = formaturl(raw.get('participant_home_logo'))
                 participant_away_logo = formaturl(raw.get('participant_away_logo'))
                 markets = []
@@ -2563,18 +2551,10 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                     'participant_away_logo' : participant_away_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
-                    'game_market_name' : json_odds['game_market_name'].upper(),
-                    # 'odds_id' : json_odds['odds_id'],
-                    'status' : json_odds['status'],
-                    'max_bet_amount' : raw.get('max_bet') * json_odds['max_bet_weightage'],
                     'num_markets' : raw.get('num_markets'),
-                    # 'selection' : reversed(sorted([v for k,v in enumerate(json_odds['odds'])])),
                     'winner_scoreline' : raw.get('scoreline'),
                     'markets' : markets
                 }
-
-                for k,v in enumerate(json_odds['odds']):
-                    data.update({v : "%.2f" % round(json_odds['odds'][v],2) })
 
                 if market_name:
                     if markets:
