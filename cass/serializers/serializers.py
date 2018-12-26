@@ -392,7 +392,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         if not odd:
             errors.update({'odds': ['This field is required.'] })
 
-        if bet_amount or bet_amount == 0:
+        if (
+                bet_amount or
+                (self.context.get('version', 1) == 2 and bet_amount == 0)
+        ):
             # if odds:
             #   max_bet = odds.event.max_bet
             #   max_payout = odds.event.max_payout
