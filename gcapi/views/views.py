@@ -1865,12 +1865,18 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'competition_id': raw.get('competition_id'),
                     'competition_name': raw.get('competition_name'),
                     'competition_short_name': raw.get('competition_short_name'),
-                    'participant_home': raw.get('participant_home'),
+                    'participant_home_name': (
+                        raw.get('participant_home_short_name')
+                        if raw.get('participant_home_short_name')
+                        else raw.get('participant_home')
+                    ),
                     'participant_home_logo': participant_home_logo,
-                    'participant_away': raw.get('participant_away'),
+                    'participant_away_name': (
+                        raw.get('participant_away_short_name')
+                        if raw.get('participant_away_short_name')
+                        else raw.get('participant_away')
+                    ),
                     'participant_away_logo': participant_away_logo,
-                    'participant_home_short_name': raw.get('participant_home_short_name'),
-                    'participant_away_short_name': raw.get('participant_away_short_name'),
                     'result_header': result_header,
                     'status': settlement,
                     'markets': odds_map[event_id] if event_id in odds_map else [],
