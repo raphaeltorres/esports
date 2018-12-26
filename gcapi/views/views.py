@@ -1976,7 +1976,7 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
         queryset = self.queryset
 
         serializer = GameV2Serializer(queryset, many=True, context={'request': request})
-        return Response(sorted(data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
+        return Response(sorted(serializer.data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 
