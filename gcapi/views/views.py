@@ -2554,7 +2554,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                             raw.get('max_bet') * om.pop('max_bet_weightage')
                         )
                         selection = [sel_key for sel_key in om['odds']]
-                        selected = sorted(
+                        selection = sorted(
                             selection,
                             reverse=('over' not in selection)
                         )
