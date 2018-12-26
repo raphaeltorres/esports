@@ -196,7 +196,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         bulk = isinstance(request.data, list)
 
         if bulk:
-            has_errors = False
+            errors = []
             for data in request.data:
                 data['partner_account'] = request.user.id
                 serializer = PlaceBetSerializer(data=data, context={'request': request})
@@ -204,27 +204,18 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                     try:
                         serializer.save()
                     except InsufficientWalletBalance:
-                        obj.append({
-                            'odds_id': serializer.initial_data.get('odds_id'),
-                            'errors': {
-                                'partner_account': ['钱包余额不足']
-                            },
-                        })
-                        has_errors = True
-                        continue
-
+                        response['errors'] = {
+                            'partner_account': ['钱包余额不足']
+                        }
+                        return Response(response, status=status.HTTP_400_BAD_REQUEST)
                     obj.append(serializer.data)
                 else:
-                    has_errors = True
-                    obj.append({
-                        'odds_id': serializer.initial_data.get('odds_id'),
-                        'errors': serializer.errors,
-                    })
+                    response['errors'] = serializer.errors
+                    errors.append(serializer.errors)
+                    #return error if data didn't passed the serialization.
+                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             for row in obj:
-                if 'errors' in row:
-                    continue
-
                 bet_handicap = row['odds'].pop('bet_handicap_value')
                 handicap_value = row['odds'].pop('handicap_value')
 
@@ -241,14 +232,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 print('====================BET ROOM========================')
                 print(bet_push.json())
 
-            return Response(
-                obj,
-                status=(
-                    status.HTTP_201_CREATED
-                    if not has_errors
-                    else status.HTTP_400_BAD_REQUEST
-                )
-            )
+            return Response(obj, status=status.HTTP_201_CREATED)
         else:
             request.data['partner_account'] = request.user.id
             serializer = PlaceBetSerializer(data=request.data, context={'request': request})
