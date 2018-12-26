@@ -70,7 +70,7 @@ class MarketStraightDetailSerializer(serializers.ModelSerializer):
 		}
 
 class MarketOddSerializer(serializers.ModelSerializer):
-	
+
 	class Meta:
 		model = Odds
 		fields = ('id', )
@@ -84,7 +84,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 		h = ['home', 'odd', 'over', 'yes']
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
-		
+
 		handicap = False
 
 		if obj.interval !='NA' and (obj.handicap_from != 0 and obj.handicap_to != 0):
@@ -134,7 +134,7 @@ class MarketOddSerializer(serializers.ModelSerializer):
 
 			if selection_type_name in a:
 				total_bets = obj.total_bets_away
-			
+
 			if selection_type_name in d:
 				total_bets_draw = obj.total_bets_draw
 			try:
@@ -168,7 +168,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		game_profile = obj.competition.game_profile.profilemarket.filter(selected=True)
-		
+
 		odd_data = obj.event_odds(['match'])
 
 		return {
@@ -191,7 +191,7 @@ class MarketStraightSerializer(serializers.ModelSerializer):
 		}
 
 class MarketTypeSerializer(serializers.ModelSerializer):
-	
+
 	class Meta:
 		model = MarketType
 		fields = ('id','name','short_name', 'game_type','bet_type','handicap_from','handicap_to','interval','status')
@@ -206,7 +206,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 					handicap_from = data.get('handicap_from', False)
 					handicap_to = data.get('handicap_to', False)
 					interval = data.get('interval', False)
-					
+
 					if interval and interval == 'NA':
 						raise serializers.ValidationError({'interval': 'Allow handicap is enabled, interval is required'})
 
@@ -218,13 +218,13 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 
 					if (handicap_from > handicap_to) or (handicap_from == handicap_to):
 						raise serializers.ValidationError({'handicap': 'Invalid handicap_from and handicap_to range.'})
-		
+
 		if request.method == 'PUT' or request.method == 'PATCH':
 			path_info = request.META['PATH_INFO']
 			pk = "".join(re.findall(r'\b\d+\b', path_info))
-			
+
 			market_type = MarketType.objects.get(pk=pk)
-			
+
 			if market_type.bet_type.allow_handicap == True:
 				handicap_from = data.get('handicap_from', False)
 				handicap_to = data.get('handicap_to', False)
@@ -249,7 +249,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 
 		validated_data['bet_type'] = market.bet_type.id
 		validated_data['game_type'] = market.game_type.id
-		
+
 		audit = AuditLogs.esport_audit_logs(market.name, 'Create', 'market', 'market', validated_data)
 
 		return market
@@ -263,10 +263,10 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 		instance.handicap_to = validated_data.get('handicap_to', instance.handicap_to)
 		instance.interval = validated_data.get('interval', instance.interval)
 		instance.status = validated_data.get('status', instance.status)
-		
+
 		validated_data['bet_type'] = instance.bet_type.id
 		validated_data['game_type'] = instance.game_type.id
-		
+
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'market', 'market', validated_data)
 
 		if instance.changes():
@@ -276,7 +276,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 				old_value = changes[row][0]
 				new_value = changes[row][1]
 				AuditChanges.data_changes(audit, field_name, old_value, new_value)
-		
+
 		instance.save()
 
 		return instance
@@ -292,7 +292,7 @@ class MarketTypeSerializer(serializers.ModelSerializer):
 					})
 		except:
 			pass
-		
+
 		result_type = 'Scoreline' if obj.bet_type.result_type == 'S' else 'Proposition'
 		return {
 			"id": obj.id,
@@ -370,7 +370,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 
 
 	def update(self, instance, validated_data):
-		
+
 		mtsp = validated_data.get('mtsp', False)
 		with_spread = mtsp.get('with_spread')
 		without_spread = mtsp.get('without_spread')
@@ -405,9 +405,9 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 		instance.game_type = validated_data.get('game_type', instance.game_type)
 		instance.game_bet_type = validated_data.get('game_bet_type', instance.game_bet_type)
 		instance.status = validated_data.get('status', instance.status)
-		
+
 		validated_data['game_type'] = instance.game_type.id
-		
+
 		if validated_data.get('game_bet_type', False):
 			validated_data['game_bet_type'] = instance.game_bet_type.id
 
@@ -420,7 +420,7 @@ class MarketProfileSerializer(serializers.ModelSerializer):
 				old_value = changes[row][0]
 				new_value = changes[row][1]
 				AuditChanges.data_changes(audit, field_name, old_value, new_value)
-		
+
 		instance.save()
 
 		return instance
@@ -450,6 +450,7 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 	bet_type = serializers.PrimaryKeyRelatedField(required=True, queryset=BetType.objects.all())
 	market_type_name = serializers.CharField(required=True)
 	market_type_short_name = serializers.CharField(required=True)
+	game_market_name = serializers.CharField(required=True)
 
 	class Meta:
 		model = Odds
@@ -465,7 +466,7 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 					handicap_from = data.get('handicap_from', False)
 					handicap_to = data.get('handicap_to', False)
 					interval = data.get('interval', False)
-					
+
 					if not interval or interval == 'NA':
 						raise serializers.ValidationError({'interval': 'Allow handicap is enabled, interval is required'})
 
@@ -489,9 +490,8 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 			odds_data[row.bet_selection_type_details.name.lower()] = float(0.00)
 
 		validated_data['base_spread'] = bet_type.base_spread
-		validated_data['game_market_name'] = validated_data.get('market_type_name')
 		validated_data['odds'] = odds_data
-		
+
 		odds = Odds.objects.create(**validated_data)
 
 		validated_data['event'] = odds.event.id
