@@ -15,7 +15,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.decorators import detail_route, list_route
+from rest_framework.decorators import action, detail_route, list_route
 from rest_framework.exceptions import ParseError
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
@@ -889,6 +889,18 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             )
 
         return queryset
+
+    @action(detail=False, methods=['get'])
+    def dates(self, request):
+        queryset = self.get_queryset()
+        queryset = queryset.values_list('event_date', flat=True).distinct()
+        dates = []
+        for date in queryset:
+            str_date = date.date()
+            if str_date not in dates:
+                dates.append(str_date)
+
+        return Response(dates)
 
     def list(self, request):
         map_option = request.query_params.get('map_option')
