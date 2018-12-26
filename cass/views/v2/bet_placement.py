@@ -62,7 +62,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         data['partner_account'] = self.request.user.id
         serializer = PlaceBetSerializer(
             data=data,
-            context={'request': self.request}
+            context={'request': self.request, 'version': 2}
         )
         if not serializer.is_valid():
             return False, {'errors': serializer.errors}
