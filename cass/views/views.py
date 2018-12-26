@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.models import User
 from game.models import GameSettings
-from .serializer import *
+from cass.serializers import *
 from role.serializer import UserSerializer, AuditLogsSerializer
 from esports.authentication import *
 from cassandra.util import datetime_from_uuid1, uuid_from_time
@@ -24,7 +24,7 @@ from cassandra.query import SimpleStatement
 from cassandra.cluster import Cluster
 from functools import reduce
 import math
-from .exceptions import InsufficientWalletBalance
+from cass.exceptions import InsufficientWalletBalance
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
