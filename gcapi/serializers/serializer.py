@@ -374,6 +374,20 @@ class GameV2Serializer(serializers.ModelSerializer):
         event_count = 0
 
         request = self.context.get('request')
+        q_date = request.query_params.get('date')
+
+        event_date_filter = ''
+        if q_date:
+            date_filter = datetime.datetime.strptime(
+                q_date,
+                "%Y-%m-%d"
+            ).date()
+
+            event_date_filter = """
+                AND DATE(event.event_date) = '{date_filter}'
+            """.format(
+                date_filter=date_filter.strftime("%Y-%m-%d")
+            )
 
         sql_query = """
                 SELECT
@@ -426,18 +440,23 @@ class GameV2Serializer(serializers.ModelSerializer):
                     event.status = 1
                     AND game_type.id = {}
                     {}
+                    {}
                 ORDER BY event.id ASC
         """.format(
             obj.id,
             self._get_timing_where_query(
                 'event',
                 request.query_params.get('timing')
-            )
+            ),
+            event_date_filter
         )
 
         cursor = connection.cursor()
         cursor.execute(sql_query)
         desc = cursor.description
+
+        import logging
+        logging.getLogger().error(sql_query)
 
         event_ids = []
 
