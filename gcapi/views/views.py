@@ -2553,12 +2553,18 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                     'in_play' : True if raw.get('in_play') == 1 else False,
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
-                    'participant_home' : raw.get('participant_home'),
+                    'participant_home_name': (
+                        raw.get('participant_home_short_name')
+                        if raw.get('participant_home_short_name')
+                        else raw.get('participant_home')
+                    ),
                     'participant_home_logo' : participant_home_logo,
-                    'participant_away' : raw.get('participant_away'),
+                    'participant_away_name': (
+                        raw.get('participant_away_short_name')
+                        if raw.get('participant_away_short_name')
+                        else raw.get('participant_away')
+                    ),
                     'participant_away_logo' : participant_away_logo,
-                    'participant_home_short_name' : raw.get('participant_home_short_name'),
-                    'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'num_markets' : raw.get('num_markets'),
                     'winner_scoreline' : raw.get('scoreline'),
                     'markets' : markets
