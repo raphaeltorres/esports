@@ -108,7 +108,7 @@ class BetsSerializer(serializers.BaseSerializer):
 
             if not instance.combo_status:
                 instance.return_balance(odds)
-                
+
                 total_bet_number = BetsTotalNumber.objects.filter(odds_id=instance.odds_id, bet_selection_type=instance.bet_selection_type).allow_filtering()
                 tbn = total_bet_number.first()
                 tbn.deduct_totals(instance.bet_amount)
@@ -118,8 +118,8 @@ class BetsSerializer(serializers.BaseSerializer):
                 combo_bets = instance.filter(combo_bet_id=instance.combo_bet_id)
                 combo_status = list(combo_bets.values_list('status', flat=True))
                 combo_counter = Counter(combo_status)
-                combo_odds = 1           
-    
+                combo_odds = 1
+
                 for row in combo_bets:
                     if row.status == 'cancelled':
                         combo_odds *= 1
@@ -138,13 +138,13 @@ class BetsSerializer(serializers.BaseSerializer):
                         combo.cancel_date = now
 
                 combo.save()
-                
+
             request = self.context['request']
             audit = CassAuditLogs.esport_audit_logs(str(instance.id), 'Cancel', 'Bets', ' Cancel Bets', validated_data, request.user.username)
 
         if errors:
             raise serializers.ValidationError({'errors' : errors})
-        
+
         return instance
 
     def to_representation(self, obj):
@@ -200,7 +200,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         max_payout = obj.event.max_payout
         event_id = obj.event.id
         odds = kwargs.get('odd') if kwargs.get('odd') else None
-        bet_amount = kwargs.get('bet_amount') if kwargs.get('bet_amount') else None
+        bet_amount = kwargs.get('bet_amount')
         partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
         category_multiplier = partner_account.category.multiplier if partner_account else None
 
@@ -392,7 +392,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         if not odd:
             errors.update({'odds': ['This field is required.'] })
 
-        if bet_amount:
+        if bet_amount or bet_amount == 0:
             # if odds:
             #   max_bet = odds.event.max_bet
             #   max_payout = odds.event.max_payout
