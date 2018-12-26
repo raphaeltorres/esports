@@ -872,21 +872,24 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             odds_event__market_option="match"
         ).order_by('event_date').distinct()
 
-        event_id = request.query_params.get('event_id')
-        game_id = request.query_params.get('game_id')
-        timing = request.query_params.get('timing')
+        q_event_id = request.query_params.get('event_id')
+        q_game_id = request.query_params.get('game_id')
+        q_timing = request.query_params.get('timing')
+        q_date = request.query_params.get('date')
 
-        if game_id:
-            queryset = queryset.filter(competition__game_type__id=game_id)
+        if q_game_id:
+            queryset = queryset.filter(competition__game_type__id=q_game_id)
 
-        if event_id:
-            queryset = queryset.filter(pk=event_id)
+        if q_event_id:
+            queryset = queryset.filter(pk=q_event_id)
 
-        if timing:
+        if q_timing:
             queryset = self._get_timing_queryset(
                 queryset,
-                timing
+                q_timing
             )
+        if q_date:
+            queryset = queryset.filter(event_date__date=q_date)
 
         return queryset
 
