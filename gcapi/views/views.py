@@ -9,6 +9,7 @@ from typing import List, Optional
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.db import connection, transaction
+from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
@@ -861,26 +862,40 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
     model = Event
     authentication_classes = (EsportsAuthentication,)
     serializer_class = UpcomingEventSerializer
-    queryset = Event.objects.filter(
-        status=True,
-        odds_event__bet_type=1,
-        odds_event__status__in=["open","pause"],
-        odds_event__market_option="match").order_by('event_date').distinct()
 
-    def list(self, request):
+    def get_queryset(self) -> QuerySet:
+        request = self.request
+        queryset = Event.objects.filter(
+            status=True,
+            odds_event__bet_type=1,
+            odds_event__status__in=["open", "pause"],
+            odds_event__market_option="match"
+        ).order_by('event_date').distinct()
+
         event_id = request.query_params.get('event_id')
         game_id = request.query_params.get('game_id')
-        market_name = request.query_params.get('market_name')
-        market_option = request.query_params.get('market_option')
-        map_option = request.query_params.get('map_option')
-        round_option = request.query_params.get('round_option')
-        queryset = self.queryset
+        timing = request.query_params.get('timing')
 
         if game_id:
             queryset = queryset.filter(competition__game_type__id=game_id)
 
         if event_id:
             queryset = queryset.filter(pk=event_id)
+
+        if timing:
+            queryset = self._get_timing_queryset(
+                queryset,
+                timing
+            )
+
+        return queryset
+
+    def list(self, request):
+        map_option = request.query_params.get('map_option')
+        market_name = request.query_params.get('market_name')
+        market_option = request.query_params.get('market_option')
+        round_option = request.query_params.get('round_option')
+        queryset = self.get_queryset()
 
         mt_option = ''
 
@@ -942,12 +957,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
-                     WHERE ev.id IN ({event_ids}) {timing_where_query} ORDER BY ev.event_date ASC""".format(
-                        event_ids=ids,
-                        timing_where_query=self._get_timing_where_query(
-                            'ev',
-                            request.query_params.get('timing')
-                        )
+                     WHERE ev.id IN ({event_ids}) ORDER BY ev.event_date ASC""".format(
+                        event_ids=ids
                     )
 
             event.execute(sql)
@@ -1061,40 +1072,33 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
-    def _get_timing_where_query(
+    def _get_timing_queryset(
             self,
-            event_table_name: str = 'event',
+            queryset: QuerySet,
             timing_value: Optional[str] = None
     ) -> str:
         if timing_value not in self.TIMING_QUERY_PARAM_CHOICES:
-            return ""
+            return queryset
 
         if timing_value == self.TIMING_INPLAY:
-            return 'AND {event_table_name}.event_date <= "{now_dt}"'.format(
-                event_table_name=event_table_name,
-                now_dt=timezone.now().strftime("%Y-%m-%d %H:%M:%S")
+            return queryset.filter(
+                event_date__lte=timezone.now()
             )
         elif timing_value == self.TIMING_TODAY:
             eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
                     + datetime.timedelta(hours=24) \
                     - datetime.timedelta(seconds=1)
-            return """AND
-                        {event_table_name}.event_date between
-                            "{now_dt}" AND "{eod_dt}"
-            """.format(
-                event_table_name=event_table_name,
-                now_dt=timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
-                eod_dt=eod_dt.strftime("%Y-%m-%d %H:%M:%S")
+            return queryset.filter(
+                event_date__range=(timezone.now(), eod_dt)
             )
         elif timing_value == self.TIMING_EARLY:
             tomorrow_dt = get_sgt_time_today_at_0hrs_in_utc() \
                     + datetime.timedelta(days=1)
-            return 'AND {event_table_name}.event_date >= "{tomorrow_dt}"'.format(
-                event_table_name=event_table_name,
-                tomorrow_dt=tomorrow_dt.strftime("%Y-%m-%d %H:%M:%S")
+            return queryset.filter(
+                event_date__gte=tomorrow_dt
             )
 
-        return ""
+        return queryset
 
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
