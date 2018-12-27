@@ -1,0 +1,277 @@
+from typing import Any, Dict, Iterator
+import datetime
+import logging
+
+from django.conf import settings
+from django.db.models import QuerySet
+from django.utils import timezone
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.response import Response
+from rest_framework.exceptions import ParseError
+
+from esports.authentication import PartnerAuthentication
+from cass.models import BetPlacement, ComboBets
+from gcapi.serializers import GCTransactionSerializer
+from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
+from transaction.models import Transaction
+
+LOGGER = logging.getLogger(__name__)
+
+C_REFERENCE_NO = 'reference_no'
+C_TRANSACTION_TYPE = 'transaction_type'
+C_CURRENCY = 'currency'
+C_AMOUNT = 'amount'
+C_TRANSACTION_DATE = 'date_created'
+C_EVENT_DATE = 'odd__event__event_date'
+C_GAME_LOGO = 'odd__event__competition__game_type__game_logo'
+C_COMPETITION_SHORT_NAME = 'odd__event__competition__short_name'
+C_COMPETITION_NAME = 'odd__event__competition__name'
+C_HOME_SHORT_NAME = 'odd__event__home_participant__short_name'
+C_HOME_NAME = 'odd__event__home_participant__name'
+C_AWAY_SHORT_NAME = 'odd__event__away_participant__short_name'
+C_AWAY_NAME = 'odd__event__away_participant__name'
+
+
+class TransactionViewSet(
+        mixins.CreateModelMixin,
+        mixins.RetrieveModelMixin,
+        mixins.ListModelMixin,
+        mixins.UpdateModelMixin,
+        viewsets.GenericViewSet
+):
+    model = Transaction
+    authentication_classes = (PartnerAuthentication,)
+    serializer_class = GCTransactionSerializer
+
+    TRANSACTION_STATUS_QUERY_CURRENT = 'current'
+    TRANSACTION_STATUS_QUERY_HISTORY = 'history'
+    TRANSACTION_STATUS_QUERY_CHOICES = (
+        TRANSACTION_STATUS_QUERY_CURRENT,
+        TRANSACTION_STATUS_QUERY_HISTORY
+    )
+    TRANSACTION_TIMING_QUERY_TODAY = 'today'
+    TRANSACTION_TIMING_QUERY_YESTERDAY = 'yesterday'
+    TRANSACTION_TIMING_QUERY_REST = 'rest'
+    TRANSACTION_TIMING_QUERY_ALL = 'all'
+    TRANSACTION_TIMING_QUERY_INPLAY = 'inplay'
+    TRANSACTION_TIMING_QUERY_CHOICES = (
+        TRANSACTION_TIMING_QUERY_TODAY,
+        TRANSACTION_TIMING_QUERY_YESTERDAY,
+        TRANSACTION_TIMING_QUERY_REST,
+        TRANSACTION_TIMING_QUERY_ALL,
+        TRANSACTION_TIMING_QUERY_INPLAY
+    )
+
+    TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT = {
+        TRANSACTION_STATUS_QUERY_CURRENT: [
+            i for i in TRANSACTION_TIMING_QUERY_CHOICES
+        ],
+        TRANSACTION_STATUS_QUERY_HISTORY: [
+            TRANSACTION_TIMING_QUERY_TODAY,
+            TRANSACTION_TIMING_QUERY_YESTERDAY,
+            TRANSACTION_TIMING_QUERY_REST
+        ]
+    }
+
+    def get_queryset(self) -> QuerySet:
+        request = self.request
+
+        queryset = Transaction.objects.filter(member__id=request.user.id)
+        queryset = queryset.order_by('-date_created')
+        queryset = queryset.filter(transaction_type='bet')
+
+        q_timing = request.query_params.get('timing')
+        q_transaction_type = request.query_params.get('transaction_type')
+        timing_constraint = self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
+                q_transaction_type
+        ] if q_transaction_type is not None else []
+
+        if q_transaction_type and q_timing \
+                and q_timing not in timing_constraint:
+            raise ParseError(
+                'allowed timing for {0}: {1}'.format(
+                    q_transaction_type,
+                    timing_constraint
+                )
+            )
+        queryset = self._get_timing_queryset(queryset, q_timing)
+
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        return Response(self._get_data_from_queryset(queryset))
+
+    def _get_data_from_queryset(
+            self,
+            queryset: QuerySet
+    ) -> Iterator[Dict[Any, Any]]:
+        queryset = queryset.values(
+            C_REFERENCE_NO,
+            C_TRANSACTION_TYPE,
+            C_CURRENCY,
+            C_AMOUNT,
+            C_TRANSACTION_DATE,
+            C_EVENT_DATE,
+            C_GAME_LOGO,
+            C_COMPETITION_SHORT_NAME,
+            C_COMPETITION_NAME,
+            C_HOME_SHORT_NAME,
+            C_HOME_NAME,
+            C_AWAY_SHORT_NAME,
+            C_AWAY_NAME,
+        )
+        for transaction in queryset:
+            transaction[C_COMPETITION_NAME] = (
+                transaction.get(C_COMPETITION_SHORT_NAME)
+                if transaction.get(C_COMPETITION_SHORT_NAME)
+                else transaction.get(C_COMPETITION_NAME)
+            )
+            transaction[C_HOME_NAME] = (
+                transaction.get(C_HOME_SHORT_NAME)
+                if transaction.get(C_HOME_SHORT_NAME)
+                else transaction.get(C_HOME_NAME)
+            )
+            transaction[C_AWAY_NAME] = (
+                transaction.get(C_AWAY_SHORT_NAME)
+                if transaction.get(C_AWAY_SHORT_NAME)
+                else transaction.get(C_AWAY_NAME)
+            )
+
+            try:
+                bet = BetPlacement.objects.get(id=transaction[C_REFERENCE_NO])
+                if not self._is_status_good_for_transaction_type(bet.status):
+                    continue
+
+                yield {
+                    'transaction_type': transaction.get(C_TRANSACTION_TYPE),
+                    'date_created': transaction.get(C_TRANSACTION_DATE),
+                    'event_date': transaction.get(C_EVENT_DATE),
+                    'game_logo': (
+                        (settings.S3_URL + transaction.get(C_GAME_LOGO))
+                        if transaction.get(C_GAME_LOGO) else None
+                    ),
+                    'bet_id': bet.id,
+                    'reference_no': transaction.get(C_REFERENCE_NO),
+                    'bet_selection': bet.bet_selection_type,
+                    'odds': round(bet.odds, 2),
+                    'handicap': bet.handicap,
+                    'status': bet.status,
+                    'result_status': bet.result_status,
+                    'earnings': '-' if not bet.earnings else bet.earnings,
+                    'game_type_name': bet.game_type_name,
+                    'game_market_name': bet.game_market_name,
+                    'competition_name': transaction.get(C_COMPETITION_NAME),
+                    'participant_home_name': transaction.get(C_HOME_NAME),
+                    'participant_away_name': transaction.get(C_AWAY_NAME),
+                    'event_name': bet.event_name,
+                    'currency': bet.currency,
+                    'amount': bet.bet_amount,
+                    'settlement_date': bet.settlement_date_created
+                }
+
+            except BetPlacement.DoesNotExist:
+                yield from self._get_combo_bets(transaction)
+
+    def _get_combo_bets(
+            self,
+            transaction: Dict[Any, Any]
+    ) -> Iterator[Dict[Any, Any]]:
+        combo = ComboBets.objects.filter(
+            id=transaction.get(C_REFERENCE_NO)
+        ).first()
+
+        if not combo:
+            LOGGER.warning(
+                'Unable to get combo bet object using: %s',
+                transaction.get(C_REFERENCE_NO)
+            )
+            return
+
+        data = {
+            'bet_id': transaction.get(C_REFERENCE_NO),
+            'amount': combo.combo_amount,
+            'odds': round(combo.combo_odds, 2),
+            'combo_tickets': (
+                {
+                    'bet_id': bet.id,
+                    'reference_no': transaction.get(C_REFERENCE_NO),
+                    'bet_selection': bet.bet_selection_type,
+                    'odds': round(bet.odds, 2),
+                    'handicap': bet.handicap,
+                    'status': bet.status,
+                    'earnings': '-' if not bet.earnings else bet.earnings,
+                    'result_status': bet.result_status,
+                    'game_type_name': bet.game_type_name,
+                    'game_market_name': bet.game_market_name,
+                    'competition_name': transaction.get(C_COMPETITION_NAME),
+                    'participant_home_name': transaction.get(C_HOME_NAME),
+                    'participant_away_name': transaction.get(C_AWAY_NAME),
+                    'event_name': bet.event_name,
+                    'currency': bet.currency,
+                    'amount': bet.bet_amount,
+                    'settlement_date': bet.settlement_date_created
+                }
+                for bet in BetPlacement.objects.filter(
+                    combo_bet_id=transaction.get(C_REFERENCE_NO)
+                )
+                if self._is_status_good_for_transaction_type(bet.status)
+            )
+        }
+        yield data
+
+    def _get_timing_queryset(
+            self,
+            queryset: QuerySet,
+            timing: str
+    ) -> QuerySet:
+        if timing not in self.TRANSACTION_TIMING_QUERY_CHOICES:
+            return queryset
+
+        if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
+            eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            return queryset.filter(
+                odd__event__event_date__range=(timezone.now(), eod_dt)
+            )
+        if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
+            yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(hours=24)
+            yesterday_eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(seconds=1)
+
+            return queryset.filter(
+                odd__event__event_date__range=(
+                    yesterday_sod_dt, yesterday_eod_dt
+                )
+            )
+
+        if timing == self.TRANSACTION_TIMING_QUERY_REST:
+            two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(hours=48)
+            return queryset.filter(
+                odd__event__event_date__lte=two_days_before_dt
+            )
+        if timing == self.TRANSACTION_TIMING_QUERY_INPLAY:
+            return queryset.filter(
+                odd__event__event_date__lte=timezone.now()
+            )
+
+        return queryset
+
+    def _is_status_good_for_transaction_type(self, status: str) -> bool:
+        q_transaction_type = self.request.query_params.get('transaction_type')
+        if not q_transaction_type:
+            return True
+
+        if q_transaction_type not in self.TRANSACTION_STATUS_QUERY_CHOICES:
+            return False
+
+        status_list = ['settled', 'cancelled']
+        if q_transaction_type == self.TRANSACTION_STATUS_QUERY_CURRENT:
+            return status not in status_list
+        if q_transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            return status in status_list
+
+        return False

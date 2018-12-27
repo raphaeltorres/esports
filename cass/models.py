@@ -1,21 +1,29 @@
-import uuid, datetime, re, math, time
-from cassandra.util import uuid_from_time, datetime_from_uuid1
+from typing import Optional
+import datetime
+import json
+import math
+import re
+import time
+import uuid
+
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
-from transaction.models import *
-from partner.models import PartnerAccount
 from cassandra.util import datetime_from_uuid1, uuid_from_time
-from django_currentuser.db.models import CurrentUserField
+from cassandra.util import uuid_from_time, datetime_from_uuid1
 from django.db import transaction
-import json
+from django_currentuser.db.models import CurrentUserField
 
+from partner.models import PartnerAccount
+from transaction.models import *
 from .exceptions import InsufficientWalletBalance
+
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
     ('settled','settled')
 )
+
 
 class CassAuditLogs(Model):
     __table_name__ = 'audit_logs'
@@ -190,6 +198,27 @@ class BetPlacement(Model):
         potential_winning = math.floor(float(self.bet_amount) * float(self.other_odds))*100/100
 
         return potential_winning
+
+    @property
+    def result_status(self) -> Optional[str]:
+        if self.status == 'settled':
+            return self.result.upper() if self.result else None
+        elif self.status == 'cancelled':
+            return self.status.upper()
+        return None
+
+    @property
+    def earnings(self) -> Optional[float]:
+        return (
+            None
+            if not self.result
+            else (
+                round(self.winnings, 2)
+                if self.result == 'win'
+                else (self.bet_amount*-1)
+            )
+        )
+
 
     def return_balance(self, odds):
         partner_account = PartnerAccount.objects.get(pk=self.partner_account)
