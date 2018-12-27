@@ -13,6 +13,7 @@ from django.db.models import QuerySet
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
 from rest_framework.decorators import action, detail_route, list_route
@@ -888,8 +889,20 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                 queryset,
                 q_timing
             )
+
+        q_date = (
+            parse_datetime('{} 00:00:00'.format(q_date))
+            if q_date else None
+        )
         if q_date:
-            queryset = queryset.filter(event_date__date=q_date)
+            sod_dt = q_date \
+                - datetime.timedelta(hours=8)
+            eod_dt = sod_dt \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            queryset = queryset.filter(
+                event_date__range=(sod_dt, eod_dt)
+            )
 
         return queryset
 
@@ -899,7 +912,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         queryset = queryset.values_list('event_date', flat=True).distinct()
         dates = []
         for date in queryset:
-            str_date = date.date()
+            sgt_dt = date + datetime.timedelta(hours=8)
+            str_date = sgt_dt.date()
             if str_date not in dates:
                 dates.append(str_date)
 
