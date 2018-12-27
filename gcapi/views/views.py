@@ -912,7 +912,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         queryset = queryset.values_list('event_date', flat=True).distinct()
         dates = []
         for date in queryset:
-            str_date = date.date()
+            sgt_dt = date + datetime.timedelta(hours=8)
+            str_date = sgt_dt.date()
             if str_date not in dates:
                 dates.append(str_date)
 
