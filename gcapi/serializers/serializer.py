@@ -1,5 +1,6 @@
 from typing import Optional
 
+from django.utils.dateparse import parse_datetime
 from rest_framework import serializers
 from game.models import GameType, GameAds
 from competition.models import Event
@@ -377,16 +378,23 @@ class GameV2Serializer(serializers.ModelSerializer):
         q_date = request.query_params.get('date')
 
         event_date_filter = ''
-        if q_date:
-            date_filter = datetime.datetime.strptime(
-                q_date,
-                "%Y-%m-%d"
-            ).date()
+        q_date = (
+            parse_datetime('{} 00:00:00'.format(q_date))
+            if q_date else None
+        )
 
+        if q_date:
+            sod_dt = q_date \
+                - datetime.timedelta(hours=8)
+            eod_dt = sod_dt \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
             event_date_filter = """
-                AND DATE(event.event_date) = '{date_filter}'
+                AND DATE(event.event_date) BETWEEN
+                    '{sod_dt}' AND '{eod_dt}'
             """.format(
-                date_filter=date_filter.strftime("%Y-%m-%d")
+                sod_dt=sod_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                eod_dt=eod_dt.strftime("%Y-%m-%d %H:%M:%S")
             )
 
         sql_query = """
@@ -454,9 +462,6 @@ class GameV2Serializer(serializers.ModelSerializer):
         cursor = connection.cursor()
         cursor.execute(sql_query)
         desc = cursor.description
-
-        import logging
-        logging.getLogger().error(sql_query)
 
         event_ids = []
 
