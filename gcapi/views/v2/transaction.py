@@ -7,6 +7,7 @@ from django.db.models import QuerySet
 from django.utils import timezone
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.response import Response
+from rest_framework.exceptions import ParseError
 
 from esports.authentication import PartnerAuthentication
 from cass.models import BetPlacement, ComboBets
@@ -29,6 +30,7 @@ C_HOME_SHORT_NAME = 'odd__event__home_participant__short_name'
 C_HOME_NAME = 'odd__event__home_participant__name'
 C_AWAY_SHORT_NAME = 'odd__event__away_participant__short_name'
 C_AWAY_NAME = 'odd__event__away_participant__name'
+
 
 class TransactionViewSet(
         mixins.CreateModelMixin,
@@ -71,7 +73,6 @@ class TransactionViewSet(
         ]
     }
 
-
     def get_queryset(self) -> QuerySet:
         request = self.request
 
@@ -87,7 +88,7 @@ class TransactionViewSet(
 
         if q_transaction_type and q_timing \
                 and q_timing not in timing_constraint:
-            raise serializers.ValidationError(
+            raise ParseError(
                 'allowed timing for {0}: {1}'.format(
                     q_transaction_type,
                     timing_constraint
@@ -141,13 +142,6 @@ class TransactionViewSet(
                 bet = BetPlacement.objects.get(id=transaction[C_REFERENCE_NO])
                 if not self._is_status_good_for_transaction_type(bet.status):
                     continue
-                result = '-'
-                if bet.result:
-                    result = (
-                        round(bet.winnings, 2)
-                        if bet.result == 'win'
-                        else -(bet.bet_amount)
-                    )
 
                 yield {
                     'transaction_type': transaction.get(C_TRANSACTION_TYPE),
@@ -163,7 +157,8 @@ class TransactionViewSet(
                     'odds': round(bet.odds, 2),
                     'handicap': bet.handicap,
                     'status': bet.status,
-                    'earnings': result,
+                    'result_status': bet.result_status,
+                    'earnings': '-' if not bet.earnings else bet.earnings,
                     'game_type_name': bet.game_type_name,
                     'game_market_name': bet.game_market_name,
                     'competition_name': transaction.get(C_COMPETITION_NAME),
@@ -205,15 +200,8 @@ class TransactionViewSet(
                     'odds': round(bet.odds, 2),
                     'handicap': bet.handicap,
                     'status': bet.status,
-                    'earnings': (
-                        '-'
-                        if not bet.result
-                        else (
-                            round(bet.winnings, 2)
-                            if bet.result == 'win'
-                            else -(bet.bet_amount)
-                        )
-                    ),
+                    'earnings': '-' if not bet.earnings else bet.earnings,
+                    'result_status': bet.result_status,
                     'game_type_name': bet.game_type_name,
                     'game_market_name': bet.game_market_name,
                     'competition_name': transaction.get(C_COMPETITION_NAME),
