@@ -390,7 +390,7 @@ class GameV2Serializer(serializers.ModelSerializer):
                 + datetime.timedelta(hours=24) \
                 - datetime.timedelta(seconds=1)
             event_date_filter = """
-                AND DATE(event.event_date) BETWEEN
+                AND event.event_date BETWEEN
                     '{sod_dt}' AND '{eod_dt}'
             """.format(
                 sod_dt=sod_dt.strftime("%Y-%m-%d %H:%M:%S"),
