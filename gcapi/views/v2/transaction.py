@@ -11,6 +11,7 @@ from rest_framework.exceptions import ParseError
 
 from esports.authentication import PartnerAuthentication
 from cass.models import BetPlacement, ComboBets
+from competition.models import Odds
 from gcapi.serializers import GCTransactionSerializer
 from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from transaction.models import Transaction
@@ -30,6 +31,15 @@ C_HOME_SHORT_NAME = 'odd__event__home_participant__short_name'
 C_HOME_NAME = 'odd__event__home_participant__name'
 C_AWAY_SHORT_NAME = 'odd__event__away_participant__short_name'
 C_AWAY_NAME = 'odd__event__away_participant__name'
+
+C_ODD_EVENT_DATE = 'event__event_date'
+C_ODD_GAME_LOGO = 'event__competition__game_type__game_logo'
+C_ODD_COMPETITION_SHORT_NAME = 'event__competition__short_name'
+C_ODD_COMPETITION_NAME = 'event__competition__name'
+C_ODD_HOME_SHORT_NAME = 'event__home_participant__short_name'
+C_ODD_HOME_NAME = 'event__home_participant__name'
+C_ODD_AWAY_SHORT_NAME = 'event__away_participant__short_name'
+C_ODD_AWAY_NAME = 'event__away_participant__name'
 
 
 class TransactionViewSet(
@@ -143,6 +153,13 @@ class TransactionViewSet(
                 if not self._is_status_good_for_transaction_type(bet.status):
                     continue
 
+                if not transaction.get(C_COMPETITION_NAME):
+                    odds = self._get_odds_data(bet.odds_id)
+                    transaction.update({
+                        'odd__{}'.format(k): v
+                        for (k, v) in odds.items() if v
+                    })
+
                 yield {
                     'transaction_type': transaction.get(C_TRANSACTION_TYPE),
                     'date_created': transaction.get(C_TRANSACTION_DATE),
@@ -187,6 +204,16 @@ class TransactionViewSet(
                 transaction.get(C_REFERENCE_NO)
             )
             return
+        if not transaction.get(C_COMPETITION_NAME):
+            odds_ids = BetPlacement.objects.filter(
+                combo_bet_id=transaction.get(C_REFERENCE_NO)
+            ).values_list('odds_id').first()
+            if odds_ids:
+                odds = self._get_odds_data(odds_ids[0])
+                transaction.update({
+                    'odd__{}'.format(k): v
+                    for (k, v) in odds.items() if v
+                })
 
         data = {
             'bet_id': transaction.get(C_REFERENCE_NO),
@@ -259,6 +286,38 @@ class TransactionViewSet(
             )
 
         return queryset
+
+    def _get_odds_data(self, odds_id: int) -> Dict[str, Any]:
+        try:
+            odds = Odds.objects.values(
+                C_ODD_EVENT_DATE,
+                C_ODD_GAME_LOGO,
+                C_ODD_COMPETITION_SHORT_NAME,
+                C_ODD_COMPETITION_NAME,
+                C_ODD_HOME_SHORT_NAME,
+                C_ODD_HOME_NAME,
+                C_ODD_AWAY_SHORT_NAME,
+                C_ODD_AWAY_NAME,
+            ).get(id=odds_id)
+
+            odds[C_ODD_COMPETITION_NAME] = (
+                odds.get(C_ODD_COMPETITION_SHORT_NAME)
+                if odds.get(C_ODD_COMPETITION_SHORT_NAME)
+                else odds.get(C_ODD_COMPETITION_NAME)
+            )
+            odds[C_ODD_HOME_NAME] = (
+                odds.get(C_ODD_HOME_SHORT_NAME)
+                if odds.get(C_ODD_HOME_SHORT_NAME)
+                else odds.get(C_ODD_HOME_NAME)
+            )
+            odds[C_ODD_AWAY_NAME] = (
+                odds.get(C_ODD_AWAY_SHORT_NAME)
+                if odds.get(C_ODD_AWAY_SHORT_NAME)
+                else odds.get(C_ODD_AWAY_NAME)
+            )
+            return odds
+        except Odds.DoesNotExist:
+            return {}
 
     def _is_status_good_for_transaction_type(self, status: str) -> bool:
         q_transaction_type = self.request.query_params.get('transaction_type')
