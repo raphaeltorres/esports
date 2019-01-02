@@ -219,6 +219,7 @@ class TransactionViewSet(
             'bet_id': transaction.get(C_REFERENCE_NO),
             'amount': combo.combo_amount,
             'odds': round(combo.combo_odds, 2),
+            'date_created': transaction.get(C_TRANSACTION_DATE),
             'combo_tickets': (
                 {
                     'bet_id': bet.id,
@@ -237,7 +238,11 @@ class TransactionViewSet(
                     'event_name': bet.event_name,
                     'currency': bet.currency,
                     'amount': bet.bet_amount,
-                    'settlement_date': bet.settlement_date_created
+                    'settlement_date': bet.settlement_date_created,
+                    'game_logo': (
+                        (settings.S3_URL + transaction.get(C_GAME_LOGO))
+                        if transaction.get(C_GAME_LOGO) else None
+                    )
                 }
                 for bet in BetPlacement.objects.filter(
                     combo_bet_id=transaction.get(C_REFERENCE_NO)
