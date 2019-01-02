@@ -21,6 +21,7 @@ ENV_CONF = {
     }
 }
 
+ESPORTS_PYENV = '~/Env/esports/bin/activate'
 
 class Prefix:
     def __init__(self, connection, prefix: str) -> None:
@@ -82,9 +83,21 @@ def deploy(connection, branch, include_db):
 
         if include_db:
             print('Starting DB Migration')
-            with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
+            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
                 pyenv.run('python manage.py sync_cassandra')
                 pyenv.run('python manage.py migrate')
+
+        if branch == 'master':
+            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
+                pyenv.run(
+                    'celery multi restart '
+                        'esports-worker-1 '
+                        '-A esports -l info '
+                        '-c8 --beat '
+                        '--scheduler=django_celery_beat.schedulers:DatabaseScheduler '
+                        '--pidfile=$HOME/celery/pids/%n.pid '
+                        '--logfile=$HOME/celery/logs/%n.log '
+                )
 
     connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
     connection.run('sudo systemctl reload nginx')
