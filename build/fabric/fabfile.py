@@ -1,6 +1,6 @@
 import sys
 
-from fabric import SerialGroup
+from fabric import Connection, SerialGroup
 
 DEV_ENV = 'dev'
 LIVE_ENV = 'live'

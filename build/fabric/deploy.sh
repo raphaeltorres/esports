@@ -1,15 +1,6 @@
 #!/bin/bash
 
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
-ENVIRONMENT=testing
-
-while getopts ":e" opt; do
-  case $opt in
-    e)
-        ENVIRONMENT=$OPTARG
-      ;;
-  esac
-done
 
 cd $ROOT_DIR
 
