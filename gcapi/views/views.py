@@ -2500,7 +2500,8 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
-                     WHERE ev.id IN ({}) ORDER BY ev.event_date ASC""".format(ids)
+                     WHERE ev.id IN ({}) AND cr.settlement_status = 'Opened'
+                     ORDER BY ev.event_date ASC""".format(ids)
 
             event.execute(sql)
             event_desc = event.description
