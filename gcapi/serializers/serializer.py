@@ -506,12 +506,6 @@ class GameV2Serializer(serializers.ModelSerializer):
         if event_ids:
             ids = ','.join(map(str, event_ids))
             market = connection.cursor()
-
-            # if request.query_params.get('settlement_status'):
-            #     settlement_status_filter = "AND bt.name = 'win' AND co.market_option = 'match' AND co.settlement_status = 'settled'"
-            # else: 
-            settlement_status_filter = "AND co.settlement_status = NULL" 
-            
             market.execute("""
                 SELECT
                     co.market_type_name AS market_type_name,
@@ -523,12 +517,12 @@ class GameV2Serializer(serializers.ModelSerializer):
                     bt.id = co.bet_type_id
                 WHERE
                     co.event_id in ({})
-                    {}
+                    AND co.settlement_status IS NULL
                     AND co.status IN ('open', 'pause')
                 GROUP BY
                     co.market_type_name,
                     bt.short_name
-            """.format(ids, settlement_status_filter))
+            """.format(ids))
 
             market_desc = market.description
             for mt in market.fetchall():
