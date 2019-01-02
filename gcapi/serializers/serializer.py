@@ -376,12 +376,21 @@ class GameV2Serializer(serializers.ModelSerializer):
 
         request = self.context.get('request')
         q_date = request.query_params.get('date')
+        q_settlement_status = request.query_params.get('settlement_status')
 
         event_date_filter = ''
         q_date = (
             parse_datetime('{} 00:00:00'.format(q_date))
             if q_date else None
         )
+            
+        settlement_status_filter = "AND co.settlement_status IS NULL"
+        processed_filter = ""
+
+        if q_settlement_status == 'true':
+            settlement_status_filter = "AND bt.name = 'win' AND co.market_option = 'match' AND co.settlement_status = 'settled'"
+            processed_filter = "AND competition_resultprocessing.settlement_status = 'Processed'"
+
 
         if q_date:
             sod_dt = q_date \
@@ -444,9 +453,12 @@ class GameV2Serializer(serializers.ModelSerializer):
                         ON competition.id = event.competition_id
                     LEFT JOIN game_type
                         ON game_type.id = competition.game_type_id
+                    LEFT JOIN competition_resultprocessing
+                        ON competition_resultprocessing.event_id = event.id
                 WHERE
                     event.status = 1
                     AND game_type.id = {}
+                    {}
                     {}
                     {}
                 ORDER BY event.id ASC
@@ -456,7 +468,8 @@ class GameV2Serializer(serializers.ModelSerializer):
                 'event',
                 request.query_params.get('timing')
             ),
-            event_date_filter
+            event_date_filter,
+            processed_filter
         )
 
         cursor = connection.cursor()
@@ -517,12 +530,12 @@ class GameV2Serializer(serializers.ModelSerializer):
                     bt.id = co.bet_type_id
                 WHERE
                     co.event_id in ({})
-                    AND co.settlement_status IS NULL
+                    {}
                     AND co.status IN ('open', 'pause')
                 GROUP BY
                     co.market_type_name,
                     bt.short_name
-            """.format(ids))
+            """.format(ids, settlement_status_filter))
 
             market_desc = market.description
             for mt in market.fetchall():
