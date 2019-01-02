@@ -1,9 +1,10 @@
 import sys
 
-from fabric import SerialGroup
+from fabric import Connection, SerialGroup
 
 DEV_ENV = 'dev'
 LIVE_ENV = 'live'
+LIVE_API_SERVER_CONN='ubuntu@18.136.84.140'
 ENV_CONF = {
     DEV_ENV: {
         'branch': 'development',
@@ -16,11 +17,12 @@ ENV_CONF = {
         'branch': 'master',
         'servers': [
             'ubuntu@13.251.112.122',  # esports-live-gc
-            'ubuntu@18.136.84.140', # esports-live-api
+            LIVE_API_SERVER_CONN, # esports-live-api
         ],
     }
 }
 
+ESPORTS_PYENV = '~/Env/esports/bin/activate'
 
 class Prefix:
     def __init__(self, connection, prefix: str) -> None:
@@ -65,6 +67,21 @@ class PyEnv(Prefix):
         super().__init__(connection, 'source {0}'.format(activate_path))
 
 
+def restart_celery_in_api():
+    with Connection(LIVE_API_SERVER_CONN) as api_con:
+        with Directory(api_con, '~/esports') as cur_dir:
+            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
+                pyenv.run(
+                    'celery multi restart '
+                        'esports-worker-1 '
+                        '-A esports -l info '
+                        '-c8 --beat '
+                        '--scheduler=django_celery_beat.schedulers:DatabaseScheduler '
+                        '--pidfile=$HOME/celery/pids/%n.pid '
+                        '--logfile=$HOME/celery/logs/%n.log '
+                )
+
+
 def deploy(connection, branch, include_db):
     with Directory(connection, '~/esports/') as cur_dir:
         try:
@@ -82,12 +99,15 @@ def deploy(connection, branch, include_db):
 
         if include_db:
             print('Starting DB Migration')
-            with PyEnv(cur_dir, '~/Env/esports/bin/activate') as pyenv:
+            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
                 pyenv.run('python manage.py sync_cassandra')
                 pyenv.run('python manage.py migrate')
 
     connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
     connection.run('sudo systemctl reload nginx')
+
+    if branch == 'master':
+        restart_celery_in_api()
 
 
 if __name__ == '__main__':
