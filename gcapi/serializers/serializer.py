@@ -479,11 +479,13 @@ class GameV2Serializer(serializers.ModelSerializer):
         event_ids = []
 
         for row in cursor.fetchall():
-            event_count =  event_count + 1
+            if q_settlement_status == 'true':
+                event_count =  event_count + 1
+
             raw = dict(zip([col[0] for col in desc], row))
 
             event_id = raw.get('event_id')
-            print(event_id)
+            
 
             if event_id not in event_ids:
                 event_ids.append(event_id)
@@ -512,6 +514,7 @@ class GameV2Serializer(serializers.ModelSerializer):
                 for j,i in enumerate(json_odds):
                     odds.update({i+'_odds' : "%.2f" % round(json_odds[i],2)})
 
+                event_count =  event_count + 1
                 event_data.append(odds)
 
         markets = []
