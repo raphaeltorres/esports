@@ -506,8 +506,11 @@ class GameV2Serializer(serializers.ModelSerializer):
         if event_ids:
             ids = ','.join(map(str, event_ids))
             market = connection.cursor()
-            settlement_status = 'settled' if request.query_params.get('settlement_status') else 'NULL'
-            settlement_status_filter = "AND bt.name = 'win' AND co.market_option = 'match' AND co.settlement_status = '{}'".format(settlement_status) 
+
+            if request.query_params.get('settlement_status'):
+                settlement_status_filter = "AND bt.name = 'win' AND co.market_option = 'match' AND co.settlement_status = 'settled'"
+            else: 
+                settlement_status_filter = "AND co.settlement_status = NULL" 
             
             market.execute("""
                 SELECT
