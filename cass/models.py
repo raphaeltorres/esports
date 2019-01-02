@@ -180,6 +180,7 @@ class BetPlacement(Model):
     combo_status = columns.Boolean(required=False, index=True, default=False)
     combo_bet_status = columns.Integer(required=False, default=0)
     cancel_date = columns.DateTime()
+    cancel_reason = columns.Text(required=False)
     settlement_date_created = columns.DateTime()
     date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))

@@ -86,9 +86,15 @@ class BetsSerializer(serializers.BaseSerializer):
     def to_internal_value(self, data):
         errors = {}
         status = data.get('status', False)
+        cancel_reason = data.get('cancel_reason', False)
 
         if not status:
             errors.update({'status': ['This is a requied field.']})
+
+        if status == 'cancelled':
+            if not cancel_reason:
+                errors.update({'cancel_reason': ['This is a required field for cancelled status.']})
+
 
         if errors:
             raise serializers.ValidationError({'errors' : errors})
@@ -98,6 +104,13 @@ class BetsSerializer(serializers.BaseSerializer):
     def update(self, instance, validated_data):
         errors = {}
         status = validated_data.get('status', False)
+        cancel_reason = validated_data.get('cancel_reason', False)
+
+        print(cancel_reason)
+
+        if status == 'cancelled':
+            instance.cancel_reason = cancel_reason if cancel_reason else instance.cancel_reason
+            instance.save()
 
         if instance.status == 'confirmed':
             now = timezone.now()
@@ -727,6 +740,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
                     'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
                     'combo_id' : row['combo_bet_id'],
+                    'cancel_reason' : row['cancel_reason'],
                     'combo_odds' : combo_odds,
                     'combo_amount' : combo_amount,
                     'combo' : row['combo_status']
