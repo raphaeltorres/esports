@@ -100,8 +100,14 @@ class TransactionViewSet(
 
         q_timing = request.query_params.get('timing')
         q_transaction_type = request.query_params.get('transaction_type')
+        if not q_transaction_type and \
+                q_transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            queryset = queryset.filter(
+                odd__settlement_status='settled'
+            )
+
         timing_constraint = self.TRANSACTION_STATUS_TIMING_QUERY_CONSTRAINT[
-                q_transaction_type
+            q_transaction_type
         ] if q_transaction_type is not None else []
 
         if q_transaction_type and q_timing \
@@ -235,12 +241,18 @@ class TransactionViewSet(
             for bet in BetPlacement.objects.filter(
                 combo_bet_id=reference_number
             )
-            if self._is_status_good_for_transaction_type(bet.status)
         ]
 
         if not combo_tickets:
-            # don't include in the response a combo bet without combo_tickes
+            # don't include in the response a combo bet without combo_tickets
             return
+
+        result_status = self._get_combo_bet_result_status(
+            [c['result_status'] for c in combo_tickets]
+        )
+        if not self._is_combo_status_good_for_transaction_type(result_status):
+            return
+
         event_ids = [c['event_id'] for c in combo_tickets]
         events_queryset = Event.objects.filter(id__in=event_ids).\
             values(
@@ -287,12 +299,10 @@ class TransactionViewSet(
             'amount': combo.combo_amount,
             'odds': round(combo.combo_odds, 2),
             'date_created': combo.date_created,
-            'combo_tickets': combo_tickets
+            'combo_tickets': combo_tickets,
+            'result_status': result_status
         }
 
-        data['result_status'] = self._get_combo_bet_result_status(
-            [c['result_status'] for c in data['combo_tickets']]
-        )
         yield data
 
     def _get_timing_queryset(
@@ -303,36 +313,65 @@ class TransactionViewSet(
         if timing not in self.TRANSACTION_TIMING_QUERY_CHOICES:
             return queryset
 
-        if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
-            sod_dt = get_sgt_time_today_at_0hrs_in_utc()
-            eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
-                + datetime.timedelta(hours=24) \
-                - datetime.timedelta(seconds=1)
-            return queryset.filter(
-                date_created__range=(sod_dt, eod_dt)
-            )
-        if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
-            yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
-                - datetime.timedelta(hours=24)
-            yesterday_eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
-                - datetime.timedelta(seconds=1)
-
-            return queryset.filter(
-                date_created__range=(
-                    yesterday_sod_dt, yesterday_eod_dt
+        q_transaction_type = self.request.query_params.get('transaction_type')
+        if not q_transaction_type and \
+                q_transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
+                sod_dt = get_sgt_time_today_at_0hrs_in_utc()
+                eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    + datetime.timedelta(hours=24) \
+                    - datetime.timedelta(seconds=1)
+                return queryset.filter(
+                    odd__event__event_date__range=(sod_dt, eod_dt)
                 )
-            )
+            if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
+                yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(hours=24)
+                yesterday_eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(seconds=1)
 
-        if timing == self.TRANSACTION_TIMING_QUERY_REST:
-            two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
-                - datetime.timedelta(hours=48)
-            return queryset.filter(
-                date_created__lte=two_days_before_dt
-            )
-        if timing == self.TRANSACTION_TIMING_QUERY_INPLAY:
-            return queryset.filter(
-                date_created__lte=timezone.now()
-            )
+                return queryset.filter(
+                    odd__event__event_date__range=(
+                        yesterday_sod_dt, yesterday_eod_dt
+                    )
+                )
+            if timing == self.TRANSACTION_TIMING_QUERY_REST:
+                two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(hours=48)
+                return queryset.filter(
+                    odd__event__event_date__lte=two_days_before_dt
+                )
+        else:
+            if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
+                sod_dt = get_sgt_time_today_at_0hrs_in_utc()
+                eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    + datetime.timedelta(hours=24) \
+                    - datetime.timedelta(seconds=1)
+                return queryset.filter(
+                    date_created__range=(sod_dt, eod_dt)
+                )
+            if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
+                yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(hours=24)
+                yesterday_eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(seconds=1)
+
+                return queryset.filter(
+                    date_created__range=(
+                        yesterday_sod_dt, yesterday_eod_dt
+                    )
+                )
+
+            if timing == self.TRANSACTION_TIMING_QUERY_REST:
+                two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
+                    - datetime.timedelta(hours=48)
+                return queryset.filter(
+                    date_created__lte=two_days_before_dt
+                )
+            if timing == self.TRANSACTION_TIMING_QUERY_INPLAY:
+                return queryset.filter(
+                    odd__event__event_date__lte=timezone.now()
+                )
 
         return queryset
 
@@ -381,6 +420,24 @@ class TransactionViewSet(
             return status not in status_list
         if q_transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
             return status in status_list
+
+        return False
+
+    def _is_combo_status_good_for_transaction_type(
+            self,
+            status: Optional[str]
+    ) -> bool:
+        q_transaction_type = self.request.query_params.get('transaction_type')
+        if not q_transaction_type:
+            return True
+
+        if q_transaction_type not in self.TRANSACTION_STATUS_QUERY_CHOICES:
+            return False
+
+        if q_transaction_type == self.TRANSACTION_STATUS_QUERY_CURRENT:
+            return status is None
+        if q_transaction_type == self.TRANSACTION_STATUS_QUERY_HISTORY:
+            return status is not None
 
         return False
 
