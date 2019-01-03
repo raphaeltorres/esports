@@ -25,6 +25,7 @@ from cassandra.cluster import Cluster
 from functools import reduce
 import math
 from cass.exceptions import InsufficientWalletBalance
+from django.utils import timezone
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
@@ -144,7 +145,8 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
-
+            combo_bets.date_created = timezone.now()
+            
             for data in request.data:
                 data['partner_account'] = request.user.id
                 data['combo_id'] = str(combo_bets.id)
