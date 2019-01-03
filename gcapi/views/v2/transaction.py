@@ -11,7 +11,7 @@ from rest_framework.exceptions import ParseError
 
 from esports.authentication import PartnerAuthentication
 from cass.models import BetPlacement, ComboBets
-from competition.models import Odds
+from competition.models import Event, Odds
 from gcapi.serializers import GCTransactionSerializer
 from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from transaction.models import Transaction
@@ -41,6 +41,14 @@ C_ODD_HOME_NAME = 'event__home_participant__name'
 C_ODD_AWAY_SHORT_NAME = 'event__away_participant__short_name'
 C_ODD_AWAY_NAME = 'event__away_participant__name'
 
+C_EVENT_EVENT_DATE = 'event_date'
+C_EVENT_GAME_LOGO = 'competition__game_type__game_logo'
+C_EVENT_COMPETITION_SHORT_NAME = 'competition__short_name'
+C_EVENT_COMPETITION_NAME = 'competition__name'
+C_EVENT_HOME_SHORT_NAME = 'home_participant__short_name'
+C_EVENT_HOME_NAME = 'home_participant__name'
+C_EVENT_AWAY_SHORT_NAME = 'away_participant__short_name'
+C_EVENT_AWAY_NAME = 'away_participant__name'
 
 class TransactionViewSet(
         mixins.CreateModelMixin,
@@ -188,74 +196,104 @@ class TransactionViewSet(
                 }
 
             except BetPlacement.DoesNotExist:
-                yield from self._get_combo_bets(transaction)
+                yield from self._get_combo_bets(
+                    transaction.get(C_REFERENCE_NO)
+                )
 
     def _get_combo_bets(
             self,
-            transaction: Dict[Any, Any]
+            reference_number: str,
     ) -> Iterator[Dict[Any, Any]]:
         combo = ComboBets.objects.filter(
-            id=transaction.get(C_REFERENCE_NO)
+            id=reference_number
         ).first()
 
         if not combo:
             LOGGER.warning(
-                'Unable to get combo bet object using: %s',
-                transaction.get(C_REFERENCE_NO)
+                'Unable to get combo bet object using: %s', reference_number
             )
             return
-        if not transaction.get(C_COMPETITION_NAME):
-            odds_ids = BetPlacement.objects.filter(
-                combo_bet_id=transaction.get(C_REFERENCE_NO)
-            ).values_list('odds_id').first()
-            if odds_ids:
-                odds = self._get_odds_data(odds_ids[0])
-                transaction.update({
-                    'odd__{}'.format(k): v
-                    for (k, v) in odds.items() if v
-                })
+
+        combo_tickets = [
+            {
+                'bet_id': bet.id,
+                'reference_no': reference_number,
+                'bet_selection': bet.bet_selection_type,
+                'odds': round(bet.odds, 2),
+                'handicap': bet.handicap,
+                'status': bet.status,
+                'earnings': '-' if not bet.earnings else bet.earnings,
+                'result_status': bet.result_status,
+                'game_type_name': bet.game_type_name,
+                'game_market_name': bet.game_market_name,
+                'event_name': bet.event_name,
+                'currency': bet.currency,
+                'amount': bet.bet_amount,
+                'settlement_date': bet.settlement_date_created,
+                'event_id': bet.event_id
+            }
+            for bet in BetPlacement.objects.filter(
+                combo_bet_id=reference_number
+            )
+            if self._is_status_good_for_transaction_type(bet.status)
+        ]
+
+        if not combo_tickets:
+            # don't include in the response a combo bet without combo_tickes
+            return
+        event_ids = [c['event_id'] for c in combo_tickets]
+        events_queryset = Event.objects.filter(id__in=event_ids).\
+            values(
+                'id',
+                C_EVENT_GAME_LOGO,
+                C_EVENT_COMPETITION_SHORT_NAME,
+                C_EVENT_COMPETITION_NAME,
+                C_EVENT_HOME_SHORT_NAME,
+                C_EVENT_HOME_NAME,
+                C_EVENT_AWAY_SHORT_NAME,
+                C_EVENT_AWAY_NAME,
+            )
+        event_map = {}
+        for event in events_queryset:
+            event_map[event['id']] = {
+                'game_logo': (
+                    (settings.S3_URL + event.get(C_EVENT_GAME_LOGO))
+                    if event.get(C_EVENT_GAME_LOGO) else None
+                ),
+                'competition_name': (
+                    event.get(C_EVENT_COMPETITION_SHORT_NAME)
+                    if event.get(C_EVENT_COMPETITION_SHORT_NAME)
+                    else event.get(C_EVENT_COMPETITION_NAME)
+                ),
+                'participant_home_name': (
+                    event.get(C_EVENT_HOME_SHORT_NAME)
+                    if event.get(C_EVENT_HOME_SHORT_NAME)
+                    else event.get(C_EVENT_HOME_NAME)
+                ),
+                'participant_away_name': (
+                    event.get(C_EVENT_AWAY_SHORT_NAME)
+                    if event.get(C_EVENT_AWAY_SHORT_NAME)
+                    else event.get(C_EVENT_AWAY_NAME)
+                ),
+            }
+        for ticket in combo_tickets:
+            ticket.update(
+                event_map[ticket['event_id']]
+            )
+            ticket.pop('event_id')
 
         data = {
-            'bet_id': transaction.get(C_REFERENCE_NO),
+            'bet_id': reference_number,
             'amount': combo.combo_amount,
             'odds': round(combo.combo_odds, 2),
-            'date_created': transaction.get(C_TRANSACTION_DATE),
-            'combo_tickets': [
-                {
-                    'bet_id': bet.id,
-                    'reference_no': transaction.get(C_REFERENCE_NO),
-                    'bet_selection': bet.bet_selection_type,
-                    'odds': round(bet.odds, 2),
-                    'handicap': bet.handicap,
-                    'status': bet.status,
-                    'earnings': '-' if not bet.earnings else bet.earnings,
-                    'result_status': bet.result_status,
-                    'game_type_name': bet.game_type_name,
-                    'game_market_name': bet.game_market_name,
-                    'competition_name': transaction.get(C_COMPETITION_NAME),
-                    'participant_home_name': transaction.get(C_HOME_NAME),
-                    'participant_away_name': transaction.get(C_AWAY_NAME),
-                    'event_name': bet.event_name,
-                    'currency': bet.currency,
-                    'amount': bet.bet_amount,
-                    'settlement_date': bet.settlement_date_created,
-                    'game_logo': (
-                        (settings.S3_URL + transaction.get(C_GAME_LOGO))
-                        if transaction.get(C_GAME_LOGO) else None
-                    )
-                }
-                for bet in BetPlacement.objects.filter(
-                    combo_bet_id=transaction.get(C_REFERENCE_NO)
-                )
-                if self._is_status_good_for_transaction_type(bet.status)
-            ]
+            'date_created': combo.date_created,
+            'combo_tickets': combo_tickets
         }
 
-        if data['combo_tickets']:
-            data['result_status'] = self._get_combo_bet_result_status(
-                [c['result_status'] for c in data['combo_tickets']]
-            )
-            yield data
+        data['result_status'] = self._get_combo_bet_result_status(
+            [c['result_status'] for c in data['combo_tickets']]
+        )
+        yield data
 
     def _get_timing_queryset(
             self,
