@@ -1,4 +1,4 @@
-from typing import Any, Dict, Iterator
+from typing import Any, Dict, Iterator, List, Optional
 import datetime
 import logging
 
@@ -220,7 +220,7 @@ class TransactionViewSet(
             'amount': combo.combo_amount,
             'odds': round(combo.combo_odds, 2),
             'date_created': transaction.get(C_TRANSACTION_DATE),
-            'combo_tickets': (
+            'combo_tickets': [
                 {
                     'bet_id': bet.id,
                     'reference_no': transaction.get(C_REFERENCE_NO),
@@ -248,9 +248,14 @@ class TransactionViewSet(
                     combo_bet_id=transaction.get(C_REFERENCE_NO)
                 )
                 if self._is_status_good_for_transaction_type(bet.status)
-            )
+            ]
         }
-        yield data
+
+        if data['combo_tickets']:
+            data['result_status'] = self._get_combo_bet_result_status(
+                [c['result_status'] for c in data['combo_tickets']]
+            )
+            yield data
 
     def _get_timing_queryset(
             self,
@@ -340,3 +345,17 @@ class TransactionViewSet(
             return status in status_list
 
         return False
+
+    @staticmethod
+    def _get_combo_bet_result_status(
+        status_list: List[Optional[str]]
+    ) -> Optional[str]:
+        if None in status_list:
+            return None
+        if 'LOSS' in status_list:
+            return 'LOSS'
+        for status in status_list:
+            if status != 'WIN':
+                return status
+
+        return 'WIN'

@@ -962,6 +962,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                             cp.name as competition_name,
                             cp.short_name AS competition_short_name,
                             cr.settlement_status as settlement_status,
+                            cr.result as cr_result,
                             competition_logo,
                             game_logo,
                      (SELECT participant_logo FROM participant WHERE id=ev.home_participant_id) AS participant_home_logo,
@@ -1046,9 +1047,22 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
                 if event_id in odds_map:
                     odds_markets = odds_map[event_id] if odds_map[event_id] else []
+                    result = json.loads(raw.get('cr_result')) \
+                        if raw.get('cr_result') else None
 
                     for om in odds_markets:
                         om['selection_won'] = om['selection_won'] if settlement_status == 'Processed' else None
+                        om['result_value'] = None
+                        if result:
+                            odds_result = next(
+                                (
+                                    item for item in result
+                                    if item["odds_id"] == om["odds_id"]
+                                )
+                            )
+                            if odds_result:
+                                om['result_value'] = odds_result['value']
+
                         markets.append(om)
 
                 data = {
