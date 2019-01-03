@@ -261,11 +261,12 @@ class TransactionViewSet(
             return queryset
 
         if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
+            sod_dt = get_sgt_time_today_at_0hrs_in_utc()
             eod_dt = get_sgt_time_today_at_0hrs_in_utc() \
                 + datetime.timedelta(hours=24) \
                 - datetime.timedelta(seconds=1)
             return queryset.filter(
-                odd__event__event_date__range=(timezone.now(), eod_dt)
+                odd__event__event_date__range=(sod_dt, eod_dt)
             )
         if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
             yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
