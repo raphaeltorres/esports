@@ -250,7 +250,9 @@ class TransactionViewSet(
                 if self._is_status_good_for_transaction_type(bet.status)
             )
         }
-        yield data
+
+        if data['combo_tickets']:
+            yield data
 
     def _get_timing_queryset(
             self,
