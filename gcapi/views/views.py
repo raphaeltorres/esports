@@ -2433,6 +2433,8 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
         odds_ids_queryset = partner_favourite.values_list('odds_id', flat=True)
         odds_ids = ','.join(map(str, odds_ids_queryset))
 
+        print(odds_ids)
+
         queryset = Event.objects.filter(
             status=True,
             odds_event__id__in=odds_ids_queryset
@@ -2503,7 +2505,7 @@ class GCFavouriteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewset
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      LEFT JOIN competition_resultprocessing as cr ON cr.event_id = ev.id
-                     WHERE ev.id IN ({}) AND cr.settlement_status = 'Opened'
+                     WHERE ev.id IN ({}) AND (cr.settlement_status = 'Opened' OR cr.settlement_status IS NULL)
                      ORDER BY ev.event_date ASC""".format(ids)
 
             event.execute(sql)
