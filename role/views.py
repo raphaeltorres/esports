@@ -118,9 +118,17 @@ class AuditLogsViewSet(viewsets.GenericViewSet):
     def list(self, request):
         start_date = request.query_params.get('date_from')
         end_date = request.query_params.get('date_to')
+        user = request.query_params.get('user')
+        event_id = request.query_params.get('event_id')
 
         audit_log = []
         queryset = CassAuditLogs.objects.all()
+
+        if user:
+            queryset = queryset.filter(user=user).allow_filtering()
+
+        if event_id:
+            queryset = queryset.filter(activity_type="Event",activity__like="%Event {}%".format(event_id)).allow_filtering()
 
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
