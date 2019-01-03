@@ -19,7 +19,7 @@ from django_mysql.models import JSONField
 from bet.models import BetType
 from competition.tasks import *
 from esports.utils import *
-from game.models import GameSettings
+from game.models import GameProfile, GameSettings
 from role.models import *
 
 from .base import BaseSourcedDataModel
@@ -175,6 +175,13 @@ class Event(ChangesMixin, BaseSourcedDataModel):
     max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
     date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+    game_profile = models.ForeignKey(
+        GameProfile,
+        on_delete=models.CASCADE,
+        related_name='events',
+        null=True,
+        blank=True
+    )
 
     class Meta:
         db_table = "event"
