@@ -10,7 +10,7 @@ from django.utils import timezone
 from datetime import datetime, tzinfo, timedelta
 from django.db import connection
 from bet.models import BetType
-from .tasks import *
+from competition.tasks import *
 import logging
 from django.conf import settings
 from cassandra.query import SimpleStatement
