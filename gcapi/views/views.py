@@ -1058,7 +1058,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                                 (
                                     item for item in result
                                     if item["odds_id"] == om["odds_id"]
-                                )
+                                ),
+                                False
                             )
                             if odds_result:
                                 om['result_value'] = odds_result['value']
