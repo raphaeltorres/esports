@@ -493,6 +493,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             bet_type_name = bets.odds_id.bet_type.short_name
             bets.odds_id.bet_type_name = bet_type_name
 
+        # check odds again if it's updated before applying market rules
+        o = Odds.objects.get(pk=bets.odds_id.id)
+        bets.odds_id = o
         market_rules = odds_data.apply_market_rules(bets)
 
         if isinstance(market_rules,dict):

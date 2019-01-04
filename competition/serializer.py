@@ -706,7 +706,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			json_data = json.loads(old_odds)
 			CassAuditChanges.data_changes(audit.id, 'odds', json.dumps(json_data), json.dumps(instance.odds))
 			odds_socket = instance.odds_socket
-		
+		print("UPDATE ODDS: {}".format(instance.odds))
 		return instance
 
 	def to_representation(self, obj):
