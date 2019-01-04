@@ -4,7 +4,7 @@
 .env
 *env
 .DS_Store
-migrations/
+
 staticfiles
 __pycache__
 local.py
@@ -13,3 +13,6 @@ logo/
 *celerybeat*
 logs/
 *.log
+
+# linters
+.mypy_cache
