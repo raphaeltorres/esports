@@ -16,14 +16,35 @@ from django.conf import settings
 from django.utils import timezone
 from esports.utils import *
 
+
 class CompetitionSerializer(serializers.ModelSerializer):
-    game_type = serializers.PrimaryKeyRelatedField(required=True, queryset=GameType.objects.all())
-    game_profile = serializers.PrimaryKeyRelatedField(required=True, queryset=GameProfile.objects.all())
+    game_type = serializers.PrimaryKeyRelatedField(
+        required=True,
+        queryset=GameType.objects.all()
+    )
+    game_profile = serializers.PrimaryKeyRelatedField(
+        required=True,
+        queryset=GameProfile.objects.all()
+    )
+    source = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
+    source_id = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
 
     class Meta:
         model = Competition
-        fields = ('id','name','short_name', 'game_type','game_profile','market_profile','status','combo_bet',
-                  'order_number','start_date','end_date','live_stream','competition_logo')
+        fields = (
+            'id', 'name', 'short_name', 'game_type', 'game_profile',
+            'market_profile', 'status', 'combo_bet', 'order_number',
+            'start_date', 'end_date', 'live_stream', 'competition_logo',
+            'source', 'source_id'
+        )
 
     def validate(self, data):
         request = self.context['request']
@@ -113,6 +134,16 @@ class EventSerializer(serializers.ModelSerializer):
     in_play_trigger = serializers.BooleanField(required=False, default=False)
     event_closed_date = serializers.DateTimeField(required=False)
     game_profile_id = serializers.IntegerField(required=False)
+    source = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
+    source_id = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
 
     class Meta:
         model = Event
@@ -121,7 +152,7 @@ class EventSerializer(serializers.ModelSerializer):
             'away_participant', 'description', 'live_stream', 'max_bet',
             'max_payout', 'in_play', 'in_play_trigger', 'auto_pause',
             'event_date', 'event_closed_date', 'ground_type', 'order_number',
-            'status', 'scoreline', 'game_profile_id',
+            'status', 'scoreline', 'game_profile_id', 'source', 'source_id'
         )
 
     def validate(self, data):
@@ -145,15 +176,15 @@ class EventSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         event = Event.objects.create(**validated_data)
 
-        game_profile = event.competition.game_profile.profilemarket.filter(selected=True).order_by('order_number','id')
-        if validated_data.get('game_profilei_id'):
+        game_profile = event.competition.game_profile
+        if validated_data.get('game_profile_id'):
             game_profile = GameProfile.objects.\
-                    get(id=validated_data.get('game_profile_id').\
-                    profilemarket.\
-                    filter(selected=True).\
-                    order_by('order_number','id')
+                    get(id=validated_data.get('game_profile_id'))
 
         num_maps = game_profile.num_maps
+        game_profile = game_profile.profilemarket.\
+            filter(selected=True).\
+            order_by('order_number', 'id')
         round_maps = game_profile.filter(market_option='round')
 
         if round_maps.count() > 0 and num_maps > 0:
@@ -314,11 +345,25 @@ class EventSerializer(serializers.ModelSerializer):
             "max_payout" : obj.max_payout
         }
 
+
 class ParticipantSerializer(serializers.ModelSerializer):
+    source = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
+    source_id = serializers.CharField(
+        required=False,
+        allow_null=True,
+        default=None
+    )
 
     class Meta:
         model = Participant
-        fields = ('id','game_type','name', 'short_name', 'participant_type','participant_logo','status')
+        fields = (
+            'id', 'game_type', 'name', 'short_name', 'participant_type',
+            'participant_logo', 'status', 'source', 'source_id',
+        )
 
     def validate(self, data):
         request = self.context['request']
