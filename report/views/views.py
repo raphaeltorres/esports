@@ -258,7 +258,14 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
             queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
 
         if member_code:
-            queryset = queryset.filter(member_code=member_code).allow_filtering()
+            tolower = member_code.lower()
+            toupper = member_code.upper()
+
+            mcode = queryset.filter(member_code=tolower).allow_filtering()
+            if not mcode:
+                queryset = queryset.filter(member_code=toupper).allow_filtering()
+            else:
+                queryset = mcode
 
         if event_id:
             try:
