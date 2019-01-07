@@ -55,7 +55,7 @@ ALLOWED_HOSTS = [
         '13.251.112.122',
         '104.19.249.23',
         '104.19.250.23'
-]
+] if not DEBUG else ['*']
 
 CORS_ORIGIN_ALLOW_ALL = True
 
@@ -128,10 +128,10 @@ TEMPLATES = [
 ]
 
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
+    'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.BasicAuthentication',
        'esports.authentication.EsportsAuthentication'
-    ),
+    ],
     'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
     'TEST_REQUEST_RENDERER_CLASSES': (
@@ -142,6 +142,11 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ('django_filters.rest_framework.DjangoFilterBackend',),
     'EXCEPTION_HANDLER': 'esports.esport_exception.custom_exception_handler'
 }
+if DEBUG:
+    REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'].append(
+        'rest_framework.authentication.SessionAuthentication'
+    )
+
 
 CORS_ORIGIN_ALLOW_ALL = True
 WSGI_APPLICATION = 'esports.wsgi.application'
@@ -243,9 +248,9 @@ BOOTSTRAP3 = {
 }
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 CELERY_BROKER_URL = SECRETS['celery']['broker_url']
 CELERY_RESULT_BACKEND = SECRETS['celery']['result_backend']

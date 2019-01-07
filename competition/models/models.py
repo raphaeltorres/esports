@@ -19,9 +19,10 @@ from django_mysql.models import JSONField
 from bet.models import BetType
 from competition.tasks import *
 from esports.utils import *
-from game.models import GameSettings
+from game.models import GameProfile, GameSettings
 from role.models import *
 
+from .base import BaseSourcedDataModel
 
 TEAM_PLAYER_OPTIONS = (
     ('Team', 'Team'),
@@ -94,7 +95,8 @@ ODDS_SCHEMA = {
     'no': {'type': 'number', 'required': False, 'max': 100}
 }
 
-class Competition(ChangesMixin, models.Model):
+
+class Competition(ChangesMixin, BaseSourcedDataModel):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
     short_name = models.CharField(max_length=50, null=True, blank=True, help_text="Short name for the competition")
@@ -115,11 +117,12 @@ class Competition(ChangesMixin, models.Model):
         db_table = "competition"
         get_latest_by = 'date_created'
         ordering = ['date_created']
+        unique_together = (('source', 'source_id'),)
 
     def __str__(self):
         return '{}'.format(self.name)
 
-class Participant(ChangesMixin, models.Model):
+class Participant(ChangesMixin, BaseSourcedDataModel):
     id = models.AutoField(primary_key=True)
     game_type = models.ForeignKey('game.GameType', db_index=True, on_delete=models.CASCADE, related_name="participant_game_type", help_text="Game that the participant will be competing.")
     name = models.CharField(max_length=255, help_text="Name of participant. ex: Ground Zero")
@@ -134,6 +137,7 @@ class Participant(ChangesMixin, models.Model):
         db_table = "participant"
         get_latest_by = 'date_created'
         ordering = ['date_created']
+        unique_together = (('source', 'source_id'),)
 
     def __str__(self):
         return '{}'.format(self.name)
@@ -150,7 +154,7 @@ class Zone(tzinfo):
     def tzname(self,dt):
          return self.name
 
-class Event(ChangesMixin, models.Model):
+class Event(ChangesMixin, BaseSourcedDataModel):
     id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=255, help_text="Name of competition. ex: ESL AUSTRALIA & NZ CHAMPIONSHIP SEASON 6")
     competition = models.ForeignKey(Competition, db_index=True, on_delete=models.CASCADE, help_text="Event competition")
@@ -171,11 +175,19 @@ class Event(ChangesMixin, models.Model):
     max_payout = models.FloatField(default=10000, null=True, blank=True, help_text="Event max payout.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
     date_last_edited = models.DateTimeField(auto_now=True, auto_now_add=False, null=True, blank=True, help_text="Date the record was last edited.")
+    game_profile = models.ForeignKey(
+        GameProfile,
+        on_delete=models.CASCADE,
+        related_name='events',
+        null=True,
+        blank=True
+    )
 
     class Meta:
         db_table = "event"
         get_latest_by = 'date_created'
         ordering = ['date_created']
+        unique_together = (('source', 'source_id'),)
 
     def __str__(self):
         return '{} {} vs {}'.format(self.id, self.home_participant.name, self.away_participant.name)
@@ -283,7 +295,6 @@ class Event(ChangesMixin, models.Model):
             odds_data.append(market_data)
 
         return odds_data
-
 
 class Odds(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
@@ -495,9 +506,9 @@ class Odds(ChangesMixin, models.Model):
 
     def apply_market_rules(self, obj):
         odds_id = obj.odds_id
-        bet_selection_type = obj.bet_selection_type
-        odds = self.convert_to_float_3f(obj.odds_id.odds[bet_selection_type])
+        odds = self.convert_to_float_3f(obj.odds)
         bet_amount = self.convert_to_float_2f(obj.bet_amount)
+        bet_selection_type = obj.bet_selection_type
 
         general_settings = {}
         gs = GameSettings.objects.all()
@@ -747,24 +758,6 @@ class Odds(ChangesMixin, models.Model):
         # if new_odds1 < 0:
         #   new_odds1 = 0
         #   new_odds2 = 0
-
-        obj.odds[bet_selection_type] = new_odds1
-        obj.odds[second_bst] = new_odds2
-
-        if not manual_base_spread:
-            manual_basespread = base_spread_range(obj.odds)
-            obj.base_spread = manual_basespread
-
-            if odds < 0:
-                h = new_odds2
-                b = float(manual_basespread) / 100
-                new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-                obj.odds[bet_selection_type] = new_odds2
-            else:
-                h = new_odds1
-                b = float(manual_basespread) / 100
-                new_odds2 = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
-                obj.odds[second_bst] = new_odds2
 
         obj.odds[bet_selection_type] = new_odds1
         obj.odds[second_bst] = new_odds2
