@@ -1331,6 +1331,8 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         if settlement_status == 'Processed':
             settlement = 'settled'
 
+        game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
+
         data = {
                 'event_id' : raw.get('id'),
                 'event_name' : raw.get('name'),
@@ -1338,15 +1340,15 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z',
                 'game_type_id' : raw.get('game_type_id'),
                 'game_type_name' : raw.get('game_type_name'),
-                'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                'game_logo' : game_logo,
                 'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                 'competition_id' : raw.get('competition_id'),
                 'competition_name' : raw.get('competition_name'),
                 'competition_short_name' : raw.get('competition_short_name'),
                 'participant_home' : raw.get('participant_home'),
-                'participant_home_logo' : participant_home_logo,
+                'participant_home_logo' : participant_home_logo if participant_home_logo else game_logo,
                 'participant_away' : raw.get('participant_away'),
-                'participant_away_logo' : participant_away_logo,
+                'participant_away_logo' : participant_away_logo if participant_away_logo else game_logo,
                 'participant_home_short_name' : raw.get('participant_home_short_name'),
                 'participant_away_short_name' : raw.get('participant_away_short_name'),
                 'result_header' : result_header,
@@ -1430,6 +1432,7 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                 if settlement_status == 'Processed':
                     settlement = 'settled'
 
+                game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
                 data = {
                     'event_id' : raw.get('id'),
                     'event_name' : raw.get('name'),
@@ -1437,15 +1440,15 @@ class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
                     'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z',
                     'game_type_id' : raw.get('game_type_id'),
                     'game_type_name' : raw.get('game_type_name'),
-                    'game_logo' : settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'game_logo' : game_logo,
                     'competition_logo' : settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_id' : raw.get('competition_id'),
                     'competition_name' : raw.get('competition_name'),
                     'competition_short_name' : raw.get('competition_short_name'),
                     'participant_home' : raw.get('participant_home'),
-                    'participant_home_logo' : participant_home_logo,
+                    'participant_home_logo' : participant_home_logo if participant_home_logo else game_logo,
                     'participant_away' : raw.get('participant_away'),
-                    'participant_away_logo' : participant_away_logo,
+                    'participant_away_logo' : participant_away_logo if participant_away_logo else game_logo,
                     'participant_home_short_name' : raw.get('participant_home_short_name'),
                     'participant_away_short_name' : raw.get('participant_away_short_name'),
                     'status' : settlement,
@@ -1906,6 +1909,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     settlement = 'settled'
 
                 event_id = raw.get('id')
+                game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
                 data = {
                     'event_id': event_id,
                     'event_name': raw.get('name'),
@@ -1913,7 +1917,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'event_closed_date': raw.get('event_closed_date').isoformat() + 'Z',
                     'game_type_id': raw.get('game_type_id'),
                     'game_type_name': raw.get('game_type_name'),
-                    'game_logo': settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None,
+                    'game_logo': game_logo,
                     'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_id': raw.get('competition_id'),
                     'competition_name': raw.get('competition_name'),
@@ -1923,13 +1927,13 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         if raw.get('participant_home_short_name')
                         else raw.get('participant_home')
                     ),
-                    'participant_home_logo': participant_home_logo,
+                    'participant_home_logo': participant_home_logo if participant_home_logo else game_logo,
                     'participant_away_name': (
                         raw.get('participant_away_short_name')
                         if raw.get('participant_away_short_name')
                         else raw.get('participant_away')
                     ),
-                    'participant_away_logo': participant_away_logo,
+                    'participant_away_logo': participant_away_logo if participant_away_logo else game_logo,
                     'result_header': result_header,
                     'status': settlement,
                     'markets': odds_map[event_id] if event_id in odds_map else [],
