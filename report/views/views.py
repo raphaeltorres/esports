@@ -41,15 +41,9 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         from_date = request.query_params.get('from_date')
         to_date = request.query_params.get('to_date')
         qstatus = request.query_params.get('status')
-        eventid = request.query_params.get('event_id')
+        event_id = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
         partner_id = request.query_params.get('partner_id')
-
-        if eventid:
-            try:
-                int(eventid)
-            except ValueError:
-                raise ParseError('Event id is invalid.')
 
         if from_date and to_date:
             start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
@@ -57,6 +51,14 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering().limit(None)
         else:
             bets = BetPlacement.objects.all().limit(None)
+
+
+        if event_id:
+            try:
+                int(event_id)
+                bets = bets.filter(event_id=event_id).allow_filtering().limit(None)
+            except ValueError:
+                raise ParseError('Event id is invalid.')
 
         if qstatus:
             if qstatus == 'settled':
@@ -270,10 +272,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
         if event_id:
             try:
                 int(event_id)
+                queryset = queryset.filter(event_id=event_id).allow_filtering()
             except ValueError:
                 raise ParseError('Event id is invalid.')
-
-            queryset = queryset.filter(event_id=event_id).allow_filtering()
 
         if enquiry_status:
             if enquiry_status == 'unsettled':
