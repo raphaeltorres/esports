@@ -25,13 +25,13 @@ class TransferSearchSerializer(serializers.ModelSerializer):
 
 	def to_representation(self, obj):
 		balance = sum([bal.balance for bal in Balance.objects.filter(member=obj.member, date_created__lte=obj.date_created).order_by('-date_created')])
-		
+
 		final_balance = float(balance)
 
 		if balance > 0:
 			final_balance = (balance + obj.amount) if obj.transaction_type == 'deposit' else (balance - obj.amount)
 		elif balance == 0:
-			final_balance = float(balance)		
+			final_balance = float(balance)
 
 		return {
 			'id' : obj.transaction_id,
@@ -70,22 +70,29 @@ class TransferStatusSerializer(serializers.ModelSerializer):
 			'transaction_date' : obj.date_created,
 			'amount' : obj.amount,
 			'status' : obj.status,
-			'member_code' : obj.member.member_code 
+			'member_code' : obj.member.member_code
 		}
 
 class TransactionSerializer(serializers.ModelSerializer):
 	description = serializers.CharField(required=False)
 	currency = serializers.CharField(required=False, default='RMB')
 	amount = serializers.FloatField(required=True, min_value=1)
-	member = serializers.ChoiceField(required=True, choices=PartnerAccount.objects.values_list('member_code', flat=True))
+	member = serializers.CharField(required=True, max_length=255)
 	operator_id = serializers.PrimaryKeyRelatedField(required=True, queryset=Partner.objects.all())
-	transaction_type = serializers.ChoiceField(required=True, choices=TRANSACTION_TYPE_OPTION) 
+	transaction_type = serializers.ChoiceField(required=True, choices=TRANSACTION_TYPE_OPTION)
 
 	class Meta:
 		model = Transaction
 		fields = ('transaction_id', 'transaction_type', 'operator_id', 'member',
-					'description', 'currency', 'amount', 'reference_no', 
+					'description', 'currency', 'amount', 'reference_no',
 					'date_created', 'date_last_edited')
+
+	def validate_member(self, value: str) -> str:
+		if not PartnerAccount.objects.filter(member_code=value).exists():
+			raise serializers.ValidationError(
+				'Invalid member_code: {0}'.format(value)
+			)
+		return value
 
 	def to_representation(self, obj):
 		return {
@@ -96,11 +103,11 @@ class TransactionSerializer(serializers.ModelSerializer):
 			'reference_no' : obj.reference_no,
 			'balance_amount' : obj.balance_transaction.member.wallet_balance
 		}
-		
+
 	@transaction.atomic
 	def validate(self, data):
 		operator_id = data.get("operator_id")
-		
+
 		member = PartnerAccount.objects.select_for_update().get(member_code=data.get("member"), partner_account=operator_id)
 		currency = data.get("currency")
 		description = data.get("description")
@@ -131,7 +138,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 		description = data.get("description")
 		transaction_type = data.get("transaction_type")
 		amount = data.get("amount")
-	
+
 		balance_param = {
 			"transaction_id": trans,
 			"member": member,
@@ -140,8 +147,8 @@ class TransactionSerializer(serializers.ModelSerializer):
 			"balance": amount if transaction_type == 'deposit' else amount * -1
 		}
 
-		balance = Balance.objects.create(**balance_param)			
-		
+		balance = Balance.objects.create(**balance_param)
+
 		if transaction_type == 'withdraw':
 			if balance.member.wallet_balance < 0:
 				transaction.savepoint_rollback(sid)

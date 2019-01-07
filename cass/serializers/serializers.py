@@ -1,3 +1,5 @@
+from typing import Optional
+
 from django.db.models.functions import Lower
 from rest_framework import serializers
 from competition.models import Odds, ResultProcessing, Event
@@ -197,7 +199,6 @@ class BetsSerializer(serializers.BaseSerializer):
             'date_created' : date_created
         }
 
-min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
 
 class PlaceBetSerializer(serializers.BaseSerializer):
     partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
@@ -205,8 +206,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
     bet_amount = serializers.FloatField(required=True)
     ip_address = serializers.IPAddressField(required=True)
     status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
-    bet_selection_type = serializers.ChoiceField(required=True,
-        choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+    bet_selection_type = serializers.CharField(required=True, max_length=50)
 
     def check_limit(self, obj, **kwargs):
         event_max_bet = obj.event.max_bet
@@ -326,6 +326,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         odd = data.get('odds', False)
         bet_selection_type = data.get('bet_selection_type', False)
 
+        self._validate_bet_selection_type(data)
+
         errors = {}
 
         # if ip_address:
@@ -416,6 +418,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             #   allowed_max_bet_based_on_max_payout = max_payout / (euro_odds - 1)
             #   if allowed_max_bet_based_on_max_payout < max_bet:
 
+            min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
             if bet_amount < min_bet_requied.setting_value:
                 # errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
                 errors.update({'bet_amount': ['最低下注金额是 {}'.format(min_bet_requied.setting_value)] })
@@ -430,6 +433,15 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             raise serializers.ValidationError(errors)
 
         return data
+
+    def _validate_bet_selection_type(self, value: Optional[str]) -> str:
+        if not value:
+            raise serializers.ValidationError('Invalid bet_selection_type')
+        if not BetSelectionTypeDetail.objects.filter(name=value).exists():
+            raise serializers.ValidationError(
+                'Invalid bet_selection_type: {0}'.format(value)
+            )
+        return value
 
     def create(self, validated_data):
         request = self.context['request']
