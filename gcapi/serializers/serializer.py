@@ -425,16 +425,16 @@ class GameV2Serializer(serializers.ModelSerializer):
                         WHERE event_id = event.id
                     ) as num_markets
                 FROM event
+                    JOIN competition_odds
+                        ON event.id = competition_odds.event_id
+                    JOIN participant home
+                        ON event.home_participant_id = home.id
                     LEFT JOIN competition
                         ON competition.id = event.competition_id
                     LEFT JOIN game_type
                         ON game_type.id = competition.game_type_id
                     LEFT JOIN competition_resultprocessing
                         ON competition_resultprocessing.event_id = event.id
-                    JOIN competition_odds
-                        ON event.id = competition_odds.event_id
-                    JOIN participant home
-                        ON event.home_participant_id = home.id
                     JOIN participant away
                         ON event.away_participant_id = away.id
                 WHERE
@@ -464,13 +464,11 @@ class GameV2Serializer(serializers.ModelSerializer):
         event_ids = []
 
         for row in cursor.fetchall():
-            if q_settlement_status == 'true':
-                event_count = event_count + 1
+            event_count = event_count + 1
 
             raw = dict(zip([col[0] for col in desc], row))
 
             event_id = raw.get('event_id')
-
 
             if event_id not in event_ids:
                 event_ids.append(event_id)
@@ -499,7 +497,6 @@ class GameV2Serializer(serializers.ModelSerializer):
                 for j,i in enumerate(json_odds):
                     odds.update({i+'_odds' : "%.2f" % round(json_odds[i],2)})
 
-                event_count = event_count + 1
                 event_data.append(odds)
 
         markets = []
