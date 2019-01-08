@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import Count, QuerySet
 from django.http import Http404
@@ -2123,6 +2124,10 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
         return Response(data, status=status.HTTP_200_OK)
 
     def list(self, request):
+        data = cache.get_or_set(self._get_cache_key(), self._get_list_data, 60)
+        return Response(data, status=status.HTTP_200_OK)
+
+    def _get_list_data(self):
         queryset = self.get_queryset()
         game_queryset = queryset.values(
                 'id', 'name', 'short_name', 'game_logo'
@@ -2165,7 +2170,11 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
                 'id', 'name', 'short_name', 'game_logo'
             ).exclude(id__in=[d['game_id'] for d in data]).order_by('id')
         ]
-        return Response(data, status=status.HTTP_200_OK)
+        return data
+
+    def _get_cache_key(self):
+        key = '{0}?{1}'.format(self.request.path, self.request.query_params)
+        return key
 
     def _get_markets(self, event_ids: List[int]) -> List[Dict[str, Any]]:
         if not event_ids:
