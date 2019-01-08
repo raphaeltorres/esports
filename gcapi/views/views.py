@@ -4,12 +4,13 @@ import logging
 import re
 import requests
 from math import floor
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.db import connection, transaction
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
@@ -17,7 +18,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
 from rest_framework.decorators import action, detail_route, list_route
-from rest_framework.exceptions import ParseError
+from rest_framework.exceptions import NotFound, ParseError
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -2029,17 +2030,218 @@ class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
 
 
 class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-
     model = GameType
     permission_classes = [IsAuthenticated, ]
-    serializer_class = GameSerializer
-    queryset = GameType.objects.all().order_by('id')
+
+    TIMING_QUERY_TODAY = 'today'
+    TIMING_QUERY_INPLAY = 'inplay'
+    TIMING_QUERY_EARLY = 'early'
+    TIMING_QUERY_REST = 'rest'
+    TIMING_QUERY_CHOICES = (
+        TIMING_QUERY_TODAY,
+        TIMING_QUERY_INPLAY,
+        TIMING_QUERY_EARLY,
+        TIMING_QUERY_REST,
+    )
+
+    def get_queryset(self):
+        request = self.request
+        q_date = request.query_params.get('date')
+        q_settlement_status = request.query_params.get('settlement_status')
+
+        q_date = (
+            parse_datetime('{} 00:00:00'.format(q_date))
+            if q_date else None
+        )
+
+        q_kwargs = self._get_timing_queryset(
+            request.query_params.get('timing')
+        )
+        q_kwargs.update({
+            'competition_game_type__event__status': True,
+            'competition_game_type__event__odds_event__bet_type__id': 1,
+            'competition_game_type__event__odds_event__market_option': 'match',
+            'competition_game_type__event__odds_event__status__in': ('open', 'pause'),
+        })
+        if q_date:
+            sod_dt = q_date \
+                - datetime.timedelta(hours=8)
+            eod_dt = sod_dt \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            q_kwargs['competition_game_type__event__event_date__range'] = (sod_dt, eod_dt)
+        if q_settlement_status == 'true':
+            q_kwargs['competition_game_type__event__resultprocessing_event__settlement_status'] = 'Processed'
+
+        queryset = GameType.objects.filter(**q_kwargs)
+        return queryset
+
+    def retrieve(self, request, pk=None):
+        queryset = self.get_queryset()
+        game_queryset = queryset.values(
+                'id', 'name', 'short_name', 'game_logo'
+            ).\
+            annotate(event_count=Count('competition_game_type__event__id')).\
+            order_by('-event_count')
+        game = game_queryset.filter(id=pk).first()
+        data = {}
+        if game:
+            data = {
+                'game_id': game.get('id'),
+                'game_short_name': game.get('short_name'),
+                'game_name': game.get('name'),
+                'game_logo': (
+                    settings.S3_URL + game.get('game_logo')
+                    if game.get('game_logo') else None
+                ),
+                'event_count': game.get('event_count'),
+                'markets': self._get_markets(
+                    queryset.filter(id=game.get('id'))
+                    .values_list(
+                        'competition_game_type__event__id',
+                        flat=True
+                    )
+                )
+            }
+        else:
+            try:
+                game = GameType.objects.values(
+                    'id', 'name', 'short_name', 'game_logo'
+                ).get(id=pk)
+                data = {
+                    'game_id': game.get('id'),
+                    'game_short_name': game.get('short_name'),
+                    'game_name': game.get('name'),
+                    'game_logo': (
+                        settings.S3_URL + game.get('game_logo')
+                        if game.get('game_logo') else None
+                    ),
+                    'event_count': 0,
+                    'markets': []
+                }
+            except GameType.DoesNotExist:
+                raise NotFound()
+        return Response(data, status=status.HTTP_200_OK)
 
     def list(self, request):
-        queryset = self.queryset
+        data = cache.get_or_set(self._get_cache_key(), self._get_list_data, 60)
+        return Response(data, status=status.HTTP_200_OK)
 
-        serializer = GameV2Serializer(queryset, many=True, context={'request': request})
-        return Response(sorted(serializer.data, key=lambda k: k['event_count'], reverse=True), status=status.HTTP_200_OK)
+    def _get_list_data(self):
+        queryset = self.get_queryset()
+        game_queryset = queryset.values(
+                'id', 'name', 'short_name', 'game_logo'
+            ).\
+            annotate(event_count=Count('competition_game_type__event__id')).\
+            order_by('-event_count')
+        data = [
+            {
+                'game_id': game.get('id'),
+                'game_short_name': game.get('short_name'),
+                'game_name': game.get('name'),
+                'game_logo': (
+                    settings.S3_URL + game.get('game_logo')
+                    if game.get('game_logo') else None
+                ),
+                'event_count': game.get('event_count'),
+                'markets': self._get_markets(
+                    queryset.filter(id=game.get('id'))
+                    .values_list(
+                        'competition_game_type__event__id',
+                        flat=True
+                    )
+                )
+            }
+            for game in game_queryset
+        ]
+        data += [
+            {
+                'game_id': game.get('id'),
+                'game_short_name': game.get('short_name'),
+                'game_name': game.get('name'),
+                'game_logo': (
+                    settings.S3_URL + game.get('game_logo')
+                    if game.get('game_logo') else None
+                ),
+                'event_count': 0,
+                'markets': []
+            }
+            for game in GameType.objects.values(
+                'id', 'name', 'short_name', 'game_logo'
+            ).exclude(id__in=[d['game_id'] for d in data]).order_by('id')
+        ]
+        return data
+
+    def _get_cache_key(self):
+        key = '{0}?{1}'.format(self.request.path, self.request.query_params)
+        return key
+
+    def _get_markets(self, event_ids: List[int]) -> List[Dict[str, Any]]:
+        if not event_ids:
+            return []
+
+        q_settlement_status = self.request.\
+                query_params.\
+                get('settlement_status')
+        market_queryset = Odds.objects.values(
+                'market_type_name', 'bet_type__short_name'
+            ).annotate(market_count=Count('*')).\
+            order_by('-market_count').\
+            filter(
+                event__id__in=event_ids,
+                status__in=('open', 'pause'),
+            )
+        if q_settlement_status == 'true':
+            market_queryset = market_queryset.filter(
+                bet_type__name='win',
+                market_option='match',
+                settlement_status='settled'
+            )
+        return [
+            {
+                'market_name': market.get('market_type_name'),
+                'bet_short_name': market.get('bet_type__short_name'),
+                'market_count': market.get('market_count')
+            }
+            for market in market_queryset
+        ]
+
+    def _get_timing_queryset(
+            self,
+            timing: Optional[str] = None
+    ) -> Dict['str', Any]:
+        if timing not in self.TIMING_QUERY_CHOICES:
+            return {}
+
+        if timing == self.TIMING_QUERY_TODAY:
+            start_date = timezone.now()
+            end_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            return {
+                'competition_game_type__event__event_date__range': (start_date, end_date)
+            }
+        if timing == self.TIMING_QUERY_INPLAY:
+            return {
+                'competition_game_type__event__event_date__lte': timezone.now()
+            }
+        if timing == self.TIMING_QUERY_EARLY:
+            start_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + datetime.timedelta(hours=24)
+            return {
+                'competition_game_type__event__event_date__gte': start_date
+            }
+        if timing == self.TIMING_QUERY_REST:
+            start_date = get_sgt_time_today_at_0hrs_in_utc() \
+                - datetime.timedelta(hours=72)
+            end_date = get_sgt_time_today_at_0hrs_in_utc() \
+                + datetime.timedelta(hours=24) \
+                - datetime.timedelta(seconds=1)
+            return {
+                'competition_game_type__event__event_date__range': (start_date, end_date)
+            }
+
+        return {}
 
 class GameViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 

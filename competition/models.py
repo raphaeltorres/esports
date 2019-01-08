@@ -76,8 +76,8 @@ RESULT_TYPE_OPTIONS = (
     ('P', 'Proprosition')
 )
 
-ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 }, 
-			   'away' : {'type': 'number', 'required' : False, 'max': 100 }, 
+ODDS_SCHEMA = {'home' : {'type': 'number', 'required' : False, 'max': 100 },
+			   'away' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'draw' : {'type': 'number', 'required' : False, 'max': 100 },
 			   'odd' :  {'type': 'number', 'required' : False, 'max': 100 },
 			   'even' : {'type': 'number', 'required' : False, 'max': 100 },
@@ -192,10 +192,10 @@ class Event(ChangesMixin, models.Model):
 		cursor.execute("SELECT * FROM competition_odds where event_id={} and market_option IN ('{}')".format(self.id, "','".join(market_option)))
 		desc = cursor.description
 		odds_data = []
-		
+
 		for row in cursor.fetchall():
 			raw = dict(zip([col[0] for col in desc], row))
-			
+
 			bet = BetType.objects.get(pk=raw.get('bet_type_id'))
 			bet_selection_type = bet.bet_selection_type.filter(selected=True)
 
@@ -301,12 +301,12 @@ class Odds(ChangesMixin, models.Model):
 	status = models.CharField(default='new', max_length=20, db_index=True, choices=ODDS_STATUS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 	settlement_status = models.CharField(default=None, max_length=20, null=True, blank=True, choices=SETTLEMENT_ODDS_OPTION, help_text="Status for odds (open, pause, close, keep)")
 	in_play_trigger = models.BooleanField(default=False, help_text="Trigger for in_play.")
-	
+
 	#Optimization
 	bet_type_name = models.CharField(max_length=255, db_index=True, null=True, blank=True, help_text="Bet type name for the game")
 	bet_category = models.CharField(max_length=2, db_index=True, null=True, blank=True, choices=CATEGORY_OPTIONS, help_text="W=with spread, WO= without spread")
 	bet_result_type = models.CharField(default='S',max_length=1, db_index=True, choices=RESULT_TYPE_OPTIONS, help_text="Bet result type.")
-	bet_type_selection = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True) 
+	bet_type_selection = JSONField(default=list, help_text="Set odds for Home/ Away/ Draw.", null=True, blank=True)
 	base_spread = models.FloatField(default=18.0, null=True, blank=True, help_text="Base Spread")
 	manual_base_spread = models.BooleanField(default=False, help_text="Manual Base Spread")
 	max_bet_weightage = models.FloatField(default=1.0, null=True, blank=True, help_text="Max Bet Weightage")
@@ -383,11 +383,11 @@ class Odds(ChangesMixin, models.Model):
 	def odds_handicap(self):
 		if self.bet_type.allow_handicap and self.handicap is not None:
 			odds_handicap = {}
-			
+
 			h = ['home', 'odd', 'over', 'yes']
 			a = ['away', 'even', 'under', 'no']
 			d = ['draw']
-			
+
 			for j, i in enumerate(self.odds):
 				if i in h:
 					odds_handicap.update({i : str(float(self.handicap)) if float(self.handicap) > 0 else str(float(self.handicap)) })
@@ -401,7 +401,7 @@ class Odds(ChangesMixin, models.Model):
 	def odds_socket(self):
 		url = settings.SOCKET_URL
 		gameclient = {
-			'room' : 'gameclient', 
+			'room' : 'gameclient',
 			'event': 'gameclient-socket'
 		}
 
@@ -411,7 +411,7 @@ class Odds(ChangesMixin, models.Model):
 				'odds_id' : self.id,
 				'status' : self.status,
 				'max_bet_amount' : self.max_bet_amount
-		} 
+		}
 
 		fe_data = {
 			'handicap' : self.bet_type.allow_handicap,
@@ -426,14 +426,14 @@ class Odds(ChangesMixin, models.Model):
 		h = ['home', 'odd', 'over', 'yes']
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
-		
+
 		# cass_host = settings.DATABASES['cassandra']['HOST']
 		# cluster = Cluster([cass_host])
 		# session = cluster.connect('esports')
 
 		# for rw in self.odds:
-		# 	query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets 
-		# 			   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled' 
+		# 	query = """SELECT count(bet_amount) as number_bets, sum(bet_amount) as total_bets_number FROM bets
+		# 			   WHERE odds_id = {} and bet_selection_type='{}' and status >= 'cancelled'
 		# 			   ALLOW FILTERING""".format(self.id, rw)
 		# 	statement = SimpleStatement(query, fetch_size=10)
 
@@ -460,7 +460,7 @@ class Odds(ChangesMixin, models.Model):
 				total_bets = self.total_bets_home
 			if rw in a:
 				total_bets = self.total_bets_away
-			if rw in d: 
+			if rw in d:
 				total_bets = self.total_bets_draw
 
 			fe_data.update({
@@ -470,18 +470,18 @@ class Odds(ChangesMixin, models.Model):
 			})
 
 		frontend = {
-			'room' : 'odds', 
-			'event': 'update', 
+			'room' : 'odds',
+			'event': 'update',
 			'data' : [fe_data]
 		}
 
 		for i,j in enumerate(self.odds):
 			gameclient_data.update({j : self.odds[j] })
-		
+
 		gameclient['data'] = [gameclient_data]
 		odds = requests.post(url, json=gameclient)
 		odds_push = requests.post(url, json=frontend)
-		
+
 		return fe_data
 
 	def apply_market_rules(self, obj):
@@ -539,7 +539,7 @@ class Odds(ChangesMixin, models.Model):
 		# Calculate based on max payout, what is the max allowed bet amount
 		euro_odds = self.euro_odds(odds)
 		allowed_bet_amount = round(max_payout / (euro_odds-1), 2)
-		
+
 
 		# If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
 		if allowed_bet_amount < max_bet_amount:
@@ -700,7 +700,7 @@ class Odds(ChangesMixin, models.Model):
 
 		if bet_selection_type in home:
 			second_bst = away[home.index(bet_selection_type)]
-			
+
 		if bet_selection_type in away:
 			second_bst = home[away.index(bet_selection_type)]
 
@@ -774,7 +774,7 @@ class Odds(ChangesMixin, models.Model):
 
 		if bet_selection_type in home:
 			second_bst = away[home.index(bet_selection_type)]
-			
+
 		if bet_selection_type in away:
 			second_bst = home[away.index(bet_selection_type)]
 
@@ -797,7 +797,7 @@ class Odds(ChangesMixin, models.Model):
 
 	def convert_to_float_2f(self, value):
 		return float(math.floor(value* 10 ** 2) / 10 ** 2)
-		
+
 
 	def convert_to_float_3f(self, value):
 		return float(math.floor(value* 10 ** 3) / 10 ** 3)
@@ -807,7 +807,7 @@ def bet_odds_update(sender, instance, created, *args, **kwargs):
 	if not created:
 		odds = Odds.objects.filter(bet_type=instance)
 		bet_selection_type =  instance.bet_selection_type.filter(selected=True)
-	
+
 		odds.update(
 			bet_type_name=instance.short_name,
 			bet_category=instance.category,
@@ -845,4 +845,4 @@ def update_scoreline(sender, instance, created, *args, **kwargs):
 				instance.event.scoreline = odds_search['value']
 				instance.event.save()
 
-	
+
