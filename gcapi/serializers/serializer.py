@@ -383,7 +383,7 @@ class GameV2Serializer(serializers.ModelSerializer):
             parse_datetime('{} 00:00:00'.format(q_date))
             if q_date else None
         )
-            
+
         settlement_status_filter = "AND co.settlement_status IS NULL"
         processed_filter = ""
 
@@ -414,35 +414,11 @@ class GameV2Serializer(serializers.ModelSerializer):
                     competition.id as competition_id,
                     competition.name as competition_name,
                     game_type.id as game_type_id,
-                    (
-                        SELECT participant_logo
-                        FROM participant
-                        WHERE id=event.home_participant_id
-                    ) AS participant_home_logo,
-                    (
-                        SELECT participant_logo
-                        FROM participant
-                        WHERE id=event.away_participant_id
-                    ) AS participant_away_logo,
-                    (
-                        SELECT `name`
-                        FROM participant
-                        WHERE id=event.home_participant_id
-                    ) AS participant_home,
-                    (
-                        SELECT `name`
-                        FROM participant
-                        WHERE id=event.away_participant_id
-                    ) AS participant_away,
-                    (
-                        SELECT json_object('odd_id', id, 'odds' , odds)
-                        FROM competition_odds
-                        WHERE event_id = event.id
-                            AND bet_type_id=1
-                            AND market_option = 'match'
-                            AND status IN ('open','pause')
-                        LIMIT 1
-                    ) as json_odds,
+                    game_type.id as game_type_id,
+                    home.participant_logo as participant_home_logo,
+                    home.name as participant_home,
+                    away.participant_logo as particiapnt_away_logo,
+                    away.name as participant_away,
                     (
                         SELECT count(id)
                         FROM competition_odds
@@ -455,9 +431,18 @@ class GameV2Serializer(serializers.ModelSerializer):
                         ON game_type.id = competition.game_type_id
                     LEFT JOIN competition_resultprocessing
                         ON competition_resultprocessing.event_id = event.id
+                    JOIN competition_odds
+                        ON event.id = competition_odds.event_id
+                    JOIN participant home
+                        ON event.home_participant_id = home.id
+                    JOIN participant away
+                        ON event.away_participant_id = away.id
                 WHERE
                     event.status = 1
                     AND game_type.id = {}
+                    AND competition_odds.bet_type_id=1
+                    AND competition_odds.market_option = 'match'
+                    AND competition_odds.status IN ('open','pause')
                     {}
                     {}
                     {}
@@ -480,12 +465,12 @@ class GameV2Serializer(serializers.ModelSerializer):
 
         for row in cursor.fetchall():
             if q_settlement_status == 'true':
-                event_count =  event_count + 1
+                event_count = event_count + 1
 
             raw = dict(zip([col[0] for col in desc], row))
 
             event_id = raw.get('event_id')
-            
+
 
             if event_id not in event_ids:
                 event_ids.append(event_id)
@@ -514,7 +499,7 @@ class GameV2Serializer(serializers.ModelSerializer):
                 for j,i in enumerate(json_odds):
                     odds.update({i+'_odds' : "%.2f" % round(json_odds[i],2)})
 
-                event_count =  event_count + 1
+                event_count = event_count + 1
                 event_data.append(odds)
 
         markets = []
