@@ -699,7 +699,7 @@ class OddsSerializer(serializers.ModelSerializer):
 			status = validated_data.get('status', False)
 			
 			if status != 'resulting':
-				instance.status = 'resulting'
+				instance.status = 'closed'
 				instance.save()
 
 		if json.loads(old_odds) != instance.odds:
