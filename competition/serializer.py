@@ -955,6 +955,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                                             winner = selection[0]
                                         elif (home+away) < handicap_value:
                                             winner = selection[1]
+                                        elif (home+away) == handicap_value:
+                                            winner = 'draw'
 
                                     elif 'home' in selection:
                                         home_score = home
@@ -969,7 +971,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                                             winner = selection[0]
                                         elif home_score < away_score:
                                             winner = selection[1]
-                                        else:
+                                        elif home_score == away_score:
                                             winner = "draw"
                                 else:
                                     if ('even' or 'odd') in selection:
@@ -1052,6 +1054,8 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                                                 map_winnner = map_selection[0]
                                             elif (home+away) < map_handicap_value:
                                                 map_winnner = map_selection[1]
+                                            elif (home+away) == map_handicap_value:
+                                                winner = 'draw'
                                             markets.bet_selection_won = map_winnner
                                             markets.save()
 
