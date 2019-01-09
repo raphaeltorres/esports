@@ -326,7 +326,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         odd = data.get('odds', False)
         bet_selection_type = data.get('bet_selection_type', False)
 
-        self._validate_bet_selection_type(data)
+        self._validate_bet_selection_type(bet_selection_type)
 
         errors = {}
 
@@ -437,7 +437,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
     def _validate_bet_selection_type(self, value: Optional[str]) -> str:
         if not value:
             raise serializers.ValidationError('Invalid bet_selection_type')
-        if not BetSelectionTypeDetail.objects.filter(name=value).exists():
+        if not BetSelectionTypeDetail.objects.filter(name__iexact=value).exists():
             raise serializers.ValidationError(
                 'Invalid bet_selection_type: {0}'.format(value)
             )
