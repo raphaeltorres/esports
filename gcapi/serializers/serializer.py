@@ -1,9 +1,11 @@
 from typing import Optional
 
+from django.db.models import Count, QuerySet
+
 from django.utils.dateparse import parse_datetime
 from rest_framework import serializers
 from game.models import GameType, GameAds
-from competition.models import Event
+from competition.models import Event, Odds
 from partner.models import *
 from transaction.models import *
 from cass.models import *
@@ -370,260 +372,104 @@ class GameV2Serializer(serializers.ModelSerializer):
         fields = ('id','name','short_name')
 
     def to_representation(self, obj):
-        all_games = 0
-        event_data = []
-        event_count = 0
-
         request = self.context.get('request')
         q_date = request.query_params.get('date')
         q_settlement_status = request.query_params.get('settlement_status')
 
-        event_date_filter = ''
         q_date = (
             parse_datetime('{} 00:00:00'.format(q_date))
             if q_date else None
         )
-            
-        settlement_status_filter = "AND co.settlement_status IS NULL"
-        processed_filter = ""
 
-        if q_settlement_status == 'true':
-            settlement_status_filter = "AND bt.name = 'win' AND co.market_option = 'match' AND co.settlement_status = 'settled'"
-            processed_filter = "AND competition_resultprocessing.settlement_status = 'Processed'"
-
-
+        event_queryset = Event.objects.values_list('id').filter(
+            status=True,
+            competition__game_type__id=obj.id,
+            odds_event__bet_type__id=1,
+            odds_event__market_option='match',
+            odds_event__status__in=('open', 'pause')
+        )
+        event_queryset = self._get_timing_queryset(
+            event_queryset,
+            request.query_params.get('timing')
+        )
         if q_date:
             sod_dt = q_date \
                 - datetime.timedelta(hours=8)
             eod_dt = sod_dt \
                 + datetime.timedelta(hours=24) \
                 - datetime.timedelta(seconds=1)
-            event_date_filter = """
-                AND event.event_date BETWEEN
-                    '{sod_dt}' AND '{eod_dt}'
-            """.format(
-                sod_dt=sod_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                eod_dt=eod_dt.strftime("%Y-%m-%d %H:%M:%S")
+            event_queryset = event_queryset.filter(
+                event_date__range=(sod_dt, eod_dt)
+            )
+        if q_settlement_status == 'true':
+            event_queryset = event_queryset.filter(
+                resultprocessing_event__settlement_status='Processed'
             )
 
-        sql_query = """
-                SELECT
-                    *,
-                    event.id as event_id,
-                    event.name as event_name,
-                    competition.id as competition_id,
-                    competition.name as competition_name,
-                    game_type.id as game_type_id,
-                    (
-                        SELECT participant_logo
-                        FROM participant
-                        WHERE id=event.home_participant_id
-                    ) AS participant_home_logo,
-                    (
-                        SELECT participant_logo
-                        FROM participant
-                        WHERE id=event.away_participant_id
-                    ) AS participant_away_logo,
-                    (
-                        SELECT `name`
-                        FROM participant
-                        WHERE id=event.home_participant_id
-                    ) AS participant_home,
-                    (
-                        SELECT `name`
-                        FROM participant
-                        WHERE id=event.away_participant_id
-                    ) AS participant_away,
-                    (
-                        SELECT json_object('odd_id', id, 'odds' , odds)
-                        FROM competition_odds
-                        WHERE event_id = event.id
-                            AND bet_type_id=1
-                            AND market_option = 'match'
-                            AND status IN ('open','pause')
-                        LIMIT 1
-                    ) as json_odds,
-                    (
-                        SELECT count(id)
-                        FROM competition_odds
-                        WHERE event_id = event.id
-                    ) as num_markets
-                FROM event
-                    LEFT JOIN competition
-                        ON competition.id = event.competition_id
-                    LEFT JOIN game_type
-                        ON game_type.id = competition.game_type_id
-                    LEFT JOIN competition_resultprocessing
-                        ON competition_resultprocessing.event_id = event.id
-                WHERE
-                    event.status = 1
-                    AND game_type.id = {}
-                    {}
-                    {}
-                    {}
-                ORDER BY event.id ASC
-        """.format(
-            obj.id,
-            self._get_timing_where_query(
-                'event',
-                request.query_params.get('timing')
-            ),
-            event_date_filter,
-            processed_filter
-        )
-
-        cursor = connection.cursor()
-        cursor.execute(sql_query)
-        desc = cursor.description
-
-        event_ids = []
-
-        for row in cursor.fetchall():
-            if q_settlement_status == 'true':
-                event_count =  event_count + 1
-
-            raw = dict(zip([col[0] for col in desc], row))
-
-            event_id = raw.get('event_id')
-            
-
-            if event_id not in event_ids:
-                event_ids.append(event_id)
-
-            if raw.get('json_odds'):
-                json_odds = json.loads(raw.get('json_odds'))['odds']
-
-                participant_home_logo = formaturl(raw.get('participant_home_logo'))
-                participant_away_logo = formaturl(raw.get('participant_away_logo'))
-
-                odds = {
-                    'event_id' : event_id,
-                    'event_name' : raw.get('event_name'),
-                    'event_date' : raw.get('event_date').isoformat() + 'Z' if raw.get('event_date') else None,
-                    'event_closed_date' : raw.get('event_closed_date').isoformat() + 'Z' if raw.get('event_closed_date') else None,
-                    'competition_id' : raw.get('competition_id'),
-                    'competition_name' : raw.get('competition_name'),
-                    'competition_date' : raw.get('start_date').isoformat() +'Z' if raw.get('start_date') else None,
-                    'game_type_id' : raw.get('game_type_id'),
-                    'home' : raw.get('participant_home'),
-                    'home_logo' : participant_home_logo,
-                    'away' : raw.get('participant_away'),
-                    'away_logo' : participant_away_logo
-                }
-
-                for j,i in enumerate(json_odds):
-                    odds.update({i+'_odds' : "%.2f" % round(json_odds[i],2)})
-
-                event_count =  event_count + 1
-                event_data.append(odds)
-
-        markets = []
-
-        if event_ids:
-            ids = ','.join(map(str, event_ids))
-            market = connection.cursor()
-            market.execute("""
-                SELECT
-                    co.market_type_name AS market_type_name,
-                    bt.short_name AS bet_short_name,
-                    count(co.market_type_name) AS market_count
-                FROM
-                    competition_odds co
-                LEFT JOIN bet_type bt ON
-                    bt.id = co.bet_type_id
-                WHERE
-                    co.event_id in ({})
-                    {}
-                    AND co.status IN ('open', 'pause')
-                GROUP BY
-                    co.market_type_name,
-                    bt.short_name
-            """.format(ids, settlement_status_filter))
-
-            market_desc = market.description
-            for mt in market.fetchall():
-                mt_raw = dict(zip([col[0] for col in market_desc], mt))
-                markets.append({
-                    'market_name': mt_raw.get('market_type_name'),
-                    'bet_short_name': mt_raw.get('bet_short_name'),
-                    'market_count': mt_raw.get('market_count')
-                })
+        market_queryset = Odds.objects.values(
+                'market_type_name', 'bet_type__short_name'
+            ).annotate(market_count=Count('*')).\
+            order_by('-market_count').\
+            filter(
+                event__id__in=event_queryset,
+                status__in=('open', 'pause'),
+            )
+        if q_settlement_status == 'true':
+            market_queryset = market_queryset.filter(
+                bet_type__name='win',
+                market_option='match',
+                settlement_status='settled'
+            )
 
         return {
-            'game_id' : obj.id,
-            'game_name' : obj.name,
-            'game_short_name' : obj.short_name,
-            'game_logo' : settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
-            'event_count' : event_count,
-            'markets' : sorted(markets, key=lambda k: k['market_count'], reverse=True) if markets else markets
+            'game_id': obj.id,
+            'game_name': obj.name,
+            'game_short_name': obj.short_name,
+            'game_logo': settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
+            'event_count': event_queryset.count(),
+            'markets': (
+                {
+                    'market_name': market.get('market_type_name'),
+                    'bet_short_name': market.get('bet_type__short_name'),
+                    'market_count': market.get('market_count')
+                }
+                for market in market_queryset
+            )
         }
 
-    def _get_timing_where_query(
+    def _get_timing_queryset(
             self,
-            table_name: str = 'event',
+            queryset: QuerySet,
             timing: Optional[str] = None
-    ) -> str:
+    ) -> QuerySet:
         if timing not in self.TIMING_QUERY_CHOICES:
-            return ""
+            return queryset
 
         if timing == self.TIMING_QUERY_TODAY:
             start_date = timezone.now()
             end_date = get_sgt_time_today_at_0hrs_in_utc() \
                 + timedelta(hours=24) \
                 - timedelta(seconds=1)
-            return """
-                AND {table_name}.event_date
-                    BETWEEN '{start_date}' AND '{end_date}'
-            """.format(
-                table_name=table_name,
-                start_date=start_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                ),
-                end_date=end_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
+            return queryset.filter(
+                event_date__range=(start_date, end_date)
             )
         if timing == self.TIMING_QUERY_INPLAY:
-            start_date = timezone.now()
-            return """
-                AND {table_name}.event_date <= '{start_date}'
-            """.format(
-                table_name=table_name,
-                start_date=start_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
-            )
+            return queryset.filter(event_date__lte=timezone.now())
         if timing == self.TIMING_QUERY_EARLY:
             start_date = get_sgt_time_today_at_0hrs_in_utc() \
                 + timedelta(hours=24)
-            return """
-                AND {table_name}.event_date >= '{start_date}'
-            """.format(
-                table_name=table_name,
-                start_date=start_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
-            )
+            return queryset.filter(event_date__gte=start_date)
         if timing == self.TIMING_QUERY_REST:
             start_date = get_sgt_time_today_at_0hrs_in_utc() \
                 - timedelta(hours=72)
             end_date = get_sgt_time_today_at_0hrs_in_utc() \
                 + timedelta(hours=24) \
                 - timedelta(seconds=1)
-            return """
-                AND {table_name}.event_date
-                    BETWEEN '{start_date}' AND '{end_date}'
-            """.format(
-                table_name=table_name,
-                start_date=start_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                ),
-                end_date=end_date.strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
+            return queryset.filter(
+                event_date__range=(start_date, end_date)
             )
 
-        return ""
+        return queryset
 
 
 
