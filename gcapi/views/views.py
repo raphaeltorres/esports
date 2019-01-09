@@ -1941,8 +1941,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 event_id = raw.get('id')
                 game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
 
-                markets = odds_map[event_id] if event_id in odds_map else []
-                odds_data = self._ordered_market_list(markets)
+                market_list = odds_map[event_id] if event_id in odds_map else []
+                market_list = self._ordered_market_list(market_list)
                 data = {
                     'event_id': event_id,
                     'event_name': raw.get('name'),
@@ -1969,7 +1969,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_away_logo': participant_away_logo if participant_away_logo else game_logo,
                     'result_header': result_header,
                     'status': settlement,
-                    'markets': markets,
+                    'markets': market_list,
                     'market_tabs': get_market_tabs_for_event(event_id)
                 }
 
