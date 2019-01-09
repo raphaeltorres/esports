@@ -120,6 +120,7 @@ class AuditLogsViewSet(viewsets.GenericViewSet):
         end_date = request.query_params.get('date_to')
         user = request.query_params.get('user')
         event_id = request.query_params.get('event_id')
+        odds_id = request.query_params.get('odds_id')
 
         audit_log = []
         queryset = CassAuditLogs.objects.all()
@@ -130,6 +131,9 @@ class AuditLogsViewSet(viewsets.GenericViewSet):
         if event_id:
             queryset = queryset.filter(activity_type="Event",activity__like="%Event {}%".format(event_id)).allow_filtering()
 
+        if odds_id:
+            queryset = queryset.filter(activity__like="%Odds {}%".format(odds_id)).allow_filtering()
+            
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
