@@ -1911,6 +1911,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 event_id = raw.get('id')
                 game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
+                market_list = odds_map[event_id] if event_id in odds_map else []
+                market_list = self._ordered_market_list(market_list)
                 data = {
                     'event_id': event_id,
                     'event_name': raw.get('name'),
@@ -1937,13 +1939,40 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'participant_away_logo': participant_away_logo if participant_away_logo else game_logo,
                     'result_header': result_header,
                     'status': settlement,
-                    'markets': odds_map[event_id] if event_id in odds_map else [],
+                    'markets': market_list,
                     'market_tabs': get_market_tabs_for_event(event_id)
                 }
 
                 result_event.append(data)
 
         return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
+
+    def _ordered_market_list(self, data):
+        priority_list = ['WIN', 'AH', 'OU', 'OE', 'SPYN', 'SPHA']
+        ordered_list = []
+        unordered_list = []
+
+        win_list = []
+        ah_list = []
+        ou_list = []
+        oe_list = []
+        spyn_list = []
+        spha_list = []
+        
+        for row in data:
+            val = row.get('bet_short_name')
+            if val in priority_list:
+                if val == 'WIN': win_list.append(row)
+                if val == 'AH': ah_list.append(row)
+                if val == 'OU': ou_list.append(row)
+                if val == 'OE': oe_list.append(row)
+                if val == 'SPYN': spyn_list.append(row)
+                if val == 'SPHA': spha_list.append(row)
+            else:
+                unordered_list.append(row)
+
+        ordered_list = ordered_list+win_list+ah_list+ou_list+oe_list+spyn_list+spha_list+unordered_list
+        return ordered_list
 
     def _get_timing_where_query(
             self,
