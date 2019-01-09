@@ -1066,6 +1066,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                                 om['result_value'] = odds_result['value']
 
                         markets.append(om)
+                    markets = self._ordered_market_list(markets)
 
                 game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
 
@@ -1118,6 +1119,33 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                         events.append(data)
 
         return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
+
+    def _ordered_market_list(self, data):
+        priority_list = ['WIN', 'AH', 'OU', 'OE', 'SPYN', 'SPHA']
+        ordered_list = []
+        unordered_list = []
+
+        win_list = []
+        ah_list = []
+        ou_list = []
+        oe_list = []
+        spyn_list = []
+        spha_list = []
+        
+        for row in data:
+            val = row.get('bet_short_name')
+            if val in priority_list:
+                if val == 'WIN': win_list.append(row)
+                if val == 'AH': ah_list.append(row)
+                if val == 'OU': ou_list.append(row)
+                if val == 'OE': oe_list.append(row)
+                if val == 'SPYN': spyn_list.append(row)
+                if val == 'SPHA': spha_list.append(row)
+            else:
+                unordered_list.append(row)
+
+        ordered_list = ordered_list+win_list+ah_list+ou_list+oe_list+spyn_list+spha_list+unordered_list
+        return ordered_list
 
     def _get_timing_queryset(
             self,
@@ -1623,6 +1651,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 data.update({'result_header' :  map_result_header})
 
             odds_data.append(data)
+        odds_data = self._ordered_market_list(markets)
 
         row = event.fetchone()
         raw = dict(zip([col[0] for col in event_desc], row))
@@ -1945,6 +1974,33 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
         return Response(sorted(result_event, key=lambda k: k['event_date'], reverse=True), status=status.HTTP_200_OK)
 
+    def _ordered_market_list(self, data):
+        priority_list = ['WIN', 'AH', 'OU', 'OE', 'SPYN', 'SPHA']
+        ordered_list = []
+        unordered_list = []
+
+        win_list = []
+        ah_list = []
+        ou_list = []
+        oe_list = []
+        spyn_list = []
+        spha_list = []
+        
+        for row in data:
+            val = row.get('bet_short_name')
+            if val in priority_list:
+                if val == 'WIN': win_list.append(row)
+                if val == 'AH': ah_list.append(row)
+                if val == 'OU': ou_list.append(row)
+                if val == 'OE': oe_list.append(row)
+                if val == 'SPYN': spyn_list.append(row)
+                if val == 'SPHA': spha_list.append(row)
+            else:
+                unordered_list.append(row)
+
+        ordered_list = ordered_list+win_list+ah_list+ou_list+oe_list+spyn_list+spha_list+unordered_list
+        return ordered_list
+
     def _get_timing_where_query(
             self,
             table_name: str = 'event',
@@ -2197,7 +2253,7 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
                 market_option='match',
                 settlement_status='settled'
             )
-        return [
+        market_list =  [
             {
                 'market_name': market.get('market_type_name'),
                 'bet_short_name': market.get('bet_type__short_name'),
@@ -2205,6 +2261,22 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
             }
             for market in market_queryset
         ]
+        return self._ordered_market_list(market_list)
+
+    def _ordered_market_list(self, data):
+        priority_list = ['WINNER', 'WINNER (MAPS)', 'MAP HANDICAP', 'TOTAL MAPS']
+        ordered_list = []
+        unordered_list = []
+        
+        for row in data:
+            val = row.get('market_name')
+            if val in priority_list:
+                ordered_list.insert(priority_list.index(val), row)
+            else:
+                unordered_list.append(row)
+
+        ordered_list = ordered_list + unordered_list
+        return ordered_list
 
     def _get_timing_queryset(
             self,
