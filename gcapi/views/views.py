@@ -1651,7 +1651,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 data.update({'result_header' :  map_result_header})
 
             odds_data.append(data)
-        odds_data = self._ordered_market_list(markets)
+        odds_data = self._ordered_market_list(odds_data)
 
         row = event.fetchone()
         raw = dict(zip([col[0] for col in event_desc], row))
