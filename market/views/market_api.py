@@ -229,7 +229,11 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    handicap = [x for x in handcap]
+        
+                    if interval == 0.50:
+                        handicap = [x for x in handcap if not x.is_integer()]
+                    else:
+                        handicap = [x for x in handcap]
                 except:
                     pass
 
@@ -464,7 +468,11 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    handicap = [x for x in handcap if not x.is_integer()]
+                    
+                    if interval == 0.50:
+                        handicap = [x for x in handcap if not x.is_integer()]
+                    else:
+                        handicap = [x for x in handcap]
                 except:
                     pass
 
@@ -678,7 +686,11 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    handicap = [x for x in handcap if not x.is_integer()]
+                    
+                    if interval == 0.50:
+                        handicap = [x for x in handcap if not x.is_integer()]
+                    else:
+                        handicap = [x for x in handcap]
                 except:
                     pass
 
