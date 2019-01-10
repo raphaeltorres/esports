@@ -1131,7 +1131,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         oe_list = []
         spyn_list = []
         spha_list = []
-
+        
         for row in data:
             val = row.get('bet_short_name')
             if val in priority_list:
@@ -1988,7 +1988,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         oe_list = []
         spyn_list = []
         spha_list = []
-
+        
         for row in data:
             val = row.get('bet_short_name')
             if val in priority_list:
@@ -2270,7 +2270,7 @@ class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.G
         priority_list = ['WINNER', 'WINNER (MAPS)', 'MAP HANDICAP', 'TOTAL MAPS']
         ordered_list = []
         unordered_list = []
-
+        
         for row in data:
             val = row.get('market_name')
             if val in priority_list:
@@ -2578,10 +2578,7 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
             two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
                 - datetime.timedelta(hours=48)
             return """
-                AND (
-                    {table_name}.event_date <= "{two_days_before_dt}"
-                    OR {table_name}.event_date IS NULL
-                )
+                AND {table_name}.event_date <= "{two_days_before_dt}"
             """.format(
                 table_name=table_name,
                 two_days_before_dt=two_days_before_dt.strftime(

@@ -25,7 +25,6 @@ from cassandra.cluster import Cluster
 from django.conf import settings
 from rest_framework.permissions import AllowAny
 from django.db import connection
-from django.db.models import Max, Min, Count, Sum
 import re
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -99,8 +98,6 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
         member_code = request.query_params.get('member_code')
         partner_id = request.query_params.get('partner_id')
         category_id = request.query_params.get('category_id')
-        from_balance = request.query_params.get('from_balance')
-        to_balance = request.query_params.get('to_balance')
 
         if member_code:
             queryset = queryset.filter(member_code=member_code)
@@ -110,13 +107,6 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
 
         if category_id:
             queryset = queryset.filter(category__id=category_id)
-
-        if from_balance and to_balance:
-            try:
-                int(from_balance)
-                int(to_balance)
-            except ValueError:
-                raise ParseError('from_balance/to_balance is invalid.')
 
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         if ids:
@@ -166,38 +156,28 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
 
             for row in cursor.fetchall():
                 raw = dict(zip([col[0] for col in desc], row))
-                wallet_balance = raw.get('wallet_balance') if raw.get('wallet_balance') else 0
 
-                data = {
-                        'id' : raw.get('partner_account_id'),
-                        'partner_account' : raw.get('name'),
-                        'category' : raw.get('category_name'),
-                        'remarks' : raw.get('remarks'),
-                        'member_code' : raw.get('member_code'),
-                        'status' : True if raw.get('status') == 1 else False,
-                        'account_color' : raw.get('color_code'),
-                        'token' : raw.get('token'),
-                        'wallet_balance' : wallet_balance,
-                        'max_ticket_count' : raw.get('max_ticket_count'),
-                        'total_num_ticket' : raw.get('total_num_ticket'),
-                        'total_pending_tickets' : raw.get('total_pending_tickets'),
-                        'total_stake' : raw.get('total_stake'),
-                        'winloss' : raw.get('winloss'),
-                        'margin' : raw.get('margin'),
-                        'bet_amount_pause' : raw.get('bet_amount_pause'),
-                        'last_action' : raw.get('last_action'),
-                        'date_created' : raw.get('join_date').isoformat() + 'Z',
-                        'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
-                }
-
-                if from_balance and to_balance:
-                    if int(from_balance) <= wallet_balance <= int(to_balance):
-                        partner_account.append(data)
-                    continue
-
-                partner_account.append(data)
-      
-                
+                partner_account.append({
+                    'id' : raw.get('partner_account_id'),
+                    'partner_account' : raw.get('name'),
+                    'category' : raw.get('category_name'),
+                    'remarks' : raw.get('remarks'),
+                    'member_code' : raw.get('member_code'),
+                    'status' : True if raw.get('status') == 1 else False,
+                    'account_color' : raw.get('color_code'),
+                    'token' : raw.get('token'),
+                    'wallet_balance' : raw.get('wallet_balance') if raw.get('wallet_balance') else 0,
+                    'max_ticket_count' : raw.get('max_ticket_count'),
+                    'total_num_ticket' : raw.get('total_num_ticket'),
+                    'total_pending_tickets' : raw.get('total_pending_tickets'),
+                    'total_stake' : raw.get('total_stake'),
+                    'winloss' : raw.get('winloss'),
+                    'margin' : raw.get('margin'),
+                    'bet_amount_pause' : raw.get('bet_amount_pause'),
+                    'last_action' : raw.get('last_action'),
+                    'date_created' : raw.get('join_date').isoformat() + 'Z',
+                    'last_action_datetime' : raw.get('last_action_datetime').isoformat() + 'Z' if raw.get('last_action_datetime') else None
+                })
         if callback:
             return partner_account
 
