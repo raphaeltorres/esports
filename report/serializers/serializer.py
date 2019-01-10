@@ -18,6 +18,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
 
     def to_representation(self, obj):
+        request = self.context['request']
+        q_bet_type = request.query_params.get('bet_type')
         data = []
 
         counter = 0
@@ -129,6 +131,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
             if row['combo_status']:
                 combo_odds = round(row['combo_odds'],2)
                 combo_amount = row['combo_amount']
+
+            if q_bet_type and odds_search['bet_type_name'] != q_bet_type:
+                continue
 
             data.append({
                 'id': counter,
