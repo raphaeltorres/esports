@@ -110,3 +110,38 @@ class CompetitionTest(TestCase):
         self.assertEqual(response.status_code, 201, response.content)
         response = client.post(self.API_ENDPOINT, data, format='json')
         self.assertEqual(response.status_code, 400, response.content)
+
+    def test_list_competition_data_source(self) -> None:
+        client = create_superuser_session_client()
+
+        Competition.objects.create(**{
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type_id': 1,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile,
+            'source': 'abios',
+            'source_id': '2'
+        })
+        Competition.objects.create(**{
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type_id': 1,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile,
+        })
+
+        params = {'source': 'abios', 'source_id': '2'}
+        response = client.get(self.API_ENDPOINT, params)
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual(1, len(response.json()))
