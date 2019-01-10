@@ -23,15 +23,12 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
         counter = 0
         event_ids = []
         odd_id = []
-        events = []
-        odds = []
+        events = {}
+        odds = {}
 
-        for rw in obj:
-            if rw['event_id'] not in event_ids:
-                event_ids.append(rw['event_id'])
-
-            if rw['odds_id'] not in odd_id:
-                odd_id.append(rw['odds_id'])
+        if len(obj) > 0:
+            event_ids = obj[-1]['event_ids']
+            odd_id = obj[-1]['odds_ids']
 
         ids = ','.join(map(str, event_ids))
         odd_ids = ','.join(map(str, odd_id))
@@ -51,7 +48,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
                 for od in cursor.fetchall():
                     od_raw = dict(zip([col[0] for col in desc], od))
-                    odds.append({
+                    odds_id = od_raw.get('id')
+
+                    if odds_id not in odds:
+                        odds[odds_id] = []
+                    odds[odds_id].append({
                         'odds_id': od_raw.get('id'),
                         'bet_type_name': od_raw.get('bet_type_name'),
                         'bet_selection_won': (
@@ -78,7 +79,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
                 for ev in cursor.fetchall():
                     raw = dict(zip([col[0] for col in event_desc], ev))
-                    events.append({
+                    event_id = raw.get('id')
+                    
+                    if event_id not in events:
+                        events[event_id] = []
+                    events[event_id].append({
                         'event_id': raw.get('id'),
                         'event_name': raw.get('name'),
                         'event_date': raw.get('event_date'),
@@ -89,8 +94,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                     })
 
         for row in obj:
-            event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
-            odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
+            event_search = next(iter(events[row['event_id']])) if row['event_id'] in events else False
+            odds_search = next(iter(odds[row['odds_id']])) if row['odds_id'] in odds else False
             original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
             exchange_amount = round((original_amount * row['exchange_rate']),2)
             stakef = original_amount
