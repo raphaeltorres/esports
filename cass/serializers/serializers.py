@@ -1,5 +1,3 @@
-from typing import Optional
-
 from django.db.models.functions import Lower
 from rest_framework import serializers
 from competition.models import Odds, ResultProcessing, Event
@@ -88,15 +86,9 @@ class BetsSerializer(serializers.BaseSerializer):
     def to_internal_value(self, data):
         errors = {}
         status = data.get('status', False)
-        cancel_reason = data.get('cancel_reason', False)
 
         if not status:
             errors.update({'status': ['This is a requied field.']})
-
-        if status == 'cancelled':
-            if not cancel_reason:
-                errors.update({'cancel_reason': ['This is a required field for cancelled status.']})
-
 
         if errors:
             raise serializers.ValidationError({'errors' : errors})
@@ -106,13 +98,6 @@ class BetsSerializer(serializers.BaseSerializer):
     def update(self, instance, validated_data):
         errors = {}
         status = validated_data.get('status', False)
-        cancel_reason = validated_data.get('cancel_reason', False)
-
-        print(cancel_reason)
-
-        if status == 'cancelled':
-            instance.cancel_reason = cancel_reason if cancel_reason else instance.cancel_reason
-            instance.save()
 
         if instance.status == 'confirmed':
             now = timezone.now()
@@ -199,6 +184,7 @@ class BetsSerializer(serializers.BaseSerializer):
             'date_created' : date_created
         }
 
+min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
 
 class PlaceBetSerializer(serializers.BaseSerializer):
     partner_id = serializers.PrimaryKeyRelatedField(required=True, queryset=PartnerAccount.objects.all())
@@ -206,7 +192,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
     bet_amount = serializers.FloatField(required=True)
     ip_address = serializers.IPAddressField(required=True)
     status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
-    bet_selection_type = serializers.CharField(required=True, max_length=50)
+    bet_selection_type = serializers.ChoiceField(required=True,
+        choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
 
     def check_limit(self, obj, **kwargs):
         event_max_bet = obj.event.max_bet
@@ -326,8 +313,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         odd = data.get('odds', False)
         bet_selection_type = data.get('bet_selection_type', False)
 
-        self._validate_bet_selection_type(bet_selection_type)
-
         errors = {}
 
         # if ip_address:
@@ -418,7 +403,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             #   allowed_max_bet_based_on_max_payout = max_payout / (euro_odds - 1)
             #   if allowed_max_bet_based_on_max_payout < max_bet:
 
-            min_bet_requied = GameSettings.objects.filter(setting_key='min_bet_amount').first()
             if bet_amount < min_bet_requied.setting_value:
                 # errors.update({'bet_amount': ['Mininum bet should be {}'.format(min_bet_requied.setting_value)] })
                 errors.update({'bet_amount': ['最低下注金额是 {}'.format(min_bet_requied.setting_value)] })
@@ -433,15 +417,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             raise serializers.ValidationError(errors)
 
         return data
-
-    def _validate_bet_selection_type(self, value: Optional[str]) -> str:
-        if not value:
-            raise serializers.ValidationError('Invalid bet_selection_type')
-        if not BetSelectionTypeDetail.objects.filter(name__iexact=value).exists():
-            raise serializers.ValidationError(
-                'Invalid bet_selection_type: {0}'.format(value)
-            )
-        return value
 
     def create(self, validated_data):
         request = self.context['request']
@@ -504,22 +479,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         if not bets.odds_id.bet_type_name:
             bet_type_name = bets.odds_id.bet_type.short_name
             bets.odds_id.bet_type_name = bet_type_name
-
-        # check odds again if it's updated before applying market rules
-        o = Odds.objects.get(pk=bets.odds_id.id)
-        bets.odds_id = o
-
-        # validation check if passed odds param is equal to the current odds
-        errors = {}
-        if bets.odds != o.odds[bets.bet_selection_type]:
-            new_odds = o.odds[bets.bet_selection_type]
-            errors.update({"errors":{
-                    'malay_odds' : o.odds[bets.bet_selection_type],
-                    'new_odds': [round((1+(1/abs(new_odds)))*100/100,2) if new_odds < 0 else round(((1+new_odds)*100)/100,2)]
-                }})
-
-        if errors:
-            raise serializers.ValidationError(errors)
 
         market_rules = odds_data.apply_market_rules(bets)
 
@@ -768,7 +727,6 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
                     'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
                     'combo_id' : row['combo_bet_id'],
-                    'cancel_reason' : row['cancel_reason'],
                     'combo_odds' : combo_odds,
                     'combo_amount' : combo_amount,
                     'combo' : row['combo_status']

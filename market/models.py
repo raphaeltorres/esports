@@ -83,7 +83,7 @@ class MarketProfileSetting(ChangesMixin, models.Model):
 
 		for i in mtsp_spread:
 			mtsp_settings.update({k:v for (k,v) in i.items() if bet_short_name in i['market_type']})
-
+			
 		return mtsp_settings
 
 class MarketType(ChangesMixin, models.Model):
@@ -129,7 +129,7 @@ class MarketType(ChangesMixin, models.Model):
 
 		for i in mtsp_spread:
 			mtsp_settings.update({k:v for (k,v) in i.items() if i['market_type'] == markettype_shortname})
-
+			
 		return mtsp_settings
 
 # @receiver(models.signals.post_save, sender=MarketType)
