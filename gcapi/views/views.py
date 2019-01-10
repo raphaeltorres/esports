@@ -921,6 +921,26 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         return Response(dates)
 
     def list(self, request):
+        channel = request.query_params.get('channel', 'web')
+
+        try:
+            valid_channels = ['web', 'mobile', 'wap']
+            partner = request.user
+            token = partner.token
+
+            member_log_data = {
+                    'token' : str(partner.token),
+                    'member_code' : partner.member_code,
+                    'partner_id' : partner.partner_account.id,
+                    'log_type' : 'IN',
+                    'channel' : channel if channel in valid_channels else 'web',
+                    'ip_address' : get_client_ip(request)
+            }
+
+            partner_member_log(member_log_data)
+        except:
+            pass
+            
         map_option = request.query_params.get('map_option')
         market_name = request.query_params.get('market_name')
         market_option = request.query_params.get('market_option')
