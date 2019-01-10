@@ -41,15 +41,9 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
         from_date = request.query_params.get('from_date')
         to_date = request.query_params.get('to_date')
         qstatus = request.query_params.get('status')
-        eventid = request.query_params.get('event_id')
+        event_id = request.query_params.get('event_id')
         ticket_type = request.query_params.get('ticket_type')
         partner_id = request.query_params.get('partner_id')
-
-        if eventid:
-            try:
-                int(eventid)
-            except ValueError:
-                raise ParseError('Event id is invalid.')
 
         if from_date and to_date:
             start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
@@ -57,6 +51,14 @@ class WagerReportViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, views
             bets = BetPlacement.objects.filter(settlement_date_created__gte=start_date, settlement_date_created__lte=end_date).allow_filtering().limit(None)
         else:
             bets = BetPlacement.objects.all().limit(None)
+
+
+        if event_id:
+            try:
+                int(event_id)
+                bets = bets.filter(event_id=event_id).allow_filtering().limit(None)
+            except ValueError:
+                raise ParseError('Event id is invalid.')
 
         if qstatus:
             if qstatus == 'settled':
@@ -222,12 +224,18 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
         event_id = request.query_params.get('event_id', False)
         enquiry_status = request.query_params.get('status')
         ticket_type = request.query_params.get('ticket_type')
+        q_bet_type = request.query_params.get('bet_type')
 
         queryset = BetPlacement.objects.all()
         combo_bets = ComboBets.objects.all()
 
         if wager_no:
-            queryset = queryset.filter(id=wager_no)
+            wager_queryset = queryset.filter(id=wager_no)
+
+            if not wager_queryset:
+                queryset = queryset.filter(combo_bet_id=wager_no)
+            else:
+                queryset = wager_queryset
 
         if bet_id:
             queryset = queryset.filter(id=bet_id)
@@ -252,15 +260,21 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
             queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
 
         if member_code:
-            queryset = queryset.filter(member_code=member_code).allow_filtering()
+            tolower = member_code.lower()
+            toupper = member_code.upper()
+
+            mcode = queryset.filter(member_code=tolower).allow_filtering()
+            if not mcode:
+                queryset = queryset.filter(member_code=toupper).allow_filtering()
+            else:
+                queryset = mcode
 
         if event_id:
             try:
                 int(event_id)
+                queryset = queryset.filter(event_id=event_id).allow_filtering()
             except ValueError:
                 raise ParseError('Event id is invalid.')
-
-            queryset = queryset.filter(event_id=event_id).allow_filtering()
 
         if enquiry_status:
             if enquiry_status == 'unsettled':
@@ -303,10 +317,22 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
                 if combo_bet['result']:
                     combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
-                combo_dict = dict(combo_bt.first())
+
+                combo_bt_first = combo_bt.first()
+                if not combo_bt_first:
+                    continue
+                combo_dict = dict(combo_bt_first)
 
                 combo_data.append({**combo_dict, **combo_bet})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
-
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = (
+            serializer.data
+            if not q_bet_type
+            else [
+                row
+                for row in serializer.data
+                if row['bet_type_name'] == q_bet_type
+            ]
+        )
+        return Response(data, status=status.HTTP_200_OK)
