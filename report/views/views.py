@@ -228,12 +228,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
         combo_bets = ComboBets.objects.all()
 
         if wager_no:
-            wager_queryset = queryset.filter(id=wager_no)
-
-            if not wager_queryset:
-                queryset = queryset.filter(combo_bet_id=wager_no)
-            else:
-                queryset = wager_queryset
+            queryset = queryset.filter(id=wager_no)
 
         if bet_id:
             queryset = queryset.filter(id=bet_id)
