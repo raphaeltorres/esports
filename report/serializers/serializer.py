@@ -167,6 +167,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
+                'cancel_reason' : row['cancel_reason'],
                 'result_detail': self._get_result_detail(
                     event_search['result'],
                     row['odds_id']
