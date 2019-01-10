@@ -23,8 +23,9 @@ class CompetitionSerializer(serializers.ModelSerializer):
         queryset=GameType.objects.all()
     )
     game_profile = serializers.PrimaryKeyRelatedField(
-        required=True,
-        queryset=GameProfile.objects.all()
+        required=False,
+        queryset=GameProfile.objects.all(),
+        allow_null=True
     )
     source = serializers.CharField(
         required=False,
@@ -64,7 +65,10 @@ class CompetitionSerializer(serializers.ModelSerializer):
         competition = Competition.objects.create(**validated_data)
 
         validated_data['game_type'] = competition.game_type.id
-        validated_data['game_profile'] = competition.game_profile.id
+        validated_data['game_profile'] = (
+            competition.game_profile.id
+            if competition.game_profile else None
+        )
         validated_data['market_profile'] = None
         validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
         validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
