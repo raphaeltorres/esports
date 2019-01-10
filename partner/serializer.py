@@ -139,7 +139,7 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 				map_number = re.findall(r"^MAP [1-9]", map_market_name.lstrip())
 				map_markets = instance.event.odds_event.filter(market_option='map').exclude(bet_type__name='Winner')
 				map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
-				
+
 				for markets in map_markets:
 					markets.settlement_status = None
 					markets.save()
@@ -172,12 +172,12 @@ class MarketSettlementSerializer(serializers.ModelSerializer):
 				row.result = None
 				row.settlement_date_created = None
 				row.save()
-			
+
 			with transaction.atomic():
 				if result_process:
 					result_process.settlement_status = 'Opened'
 					result_process.save()
-				
+
 				trans = Transaction.objects.filter(odd__in=odds_id, transaction_type__in=['win','draw'])
 				combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
 				all_transaction = [*trans, *combo_trans]
@@ -233,7 +233,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 			for row in result_data:
 				result = row.get('value')
-						
+
 				odd = Odds.objects.get(pk=row.get('odds_id'))
 				bet_odds = BetPlacement.objects.filter(odds_id=row.get('odds_id'))
 				cancelled_bet = bet_odds.filter(status='cancelled').allow_filtering()
@@ -257,7 +257,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				# 	event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
 				# 	event_odds.filter(id__in=closed).update(status='closed')
 				# 	socket_notification([*resulting, *winner_market, *closed])
-				
+
 				for cn in cancelled_bet:
 					cn.settlement_date_created = now
 					cn.save()
@@ -265,7 +265,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				selection = [sel.bet_selection_type_details.name.lower() for sel in odd.bet_type.bet_selection_type.filter(selected=True)]
 				allow_handicap = odd.bet_type.allow_handicap
 				handicap_value = float(odd.handicap) if odd.handicap is not 'NA' and odd.handicap is not None else False
-				
+
 				for bt in bet_odds.filter(status='confirmed').allow_filtering():
 					if odd.bet_selection_won:
 
@@ -287,7 +287,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 										home = float(home) + bt.handicap
 									elif bt.handicap < 0:
 										home = float(home) - abs(bt.handicap)
-									
+
 								if bt.bet_selection_type == 'away':
 									if bt.handicap > 0:
 										away = float(away) + bt.handicap
@@ -300,7 +300,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									winner = selection[1]
 								else:
 									winner = "draw"
-								
+
 							if bt.bet_selection_type == winner:
 								bt.result = 'win'
 							else:
@@ -320,7 +320,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 						if bt.result == 'win' or bt.result == 'draw':
 							partner_account = PartnerAccount.objects.get(pk=bt.partner_account)
-							
+
 							if bt.result == 'win':
 								description = 'Winnings'
 								# amount = floor(bt.winnings*100)/100
@@ -328,7 +328,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							elif bt.result == 'draw':
 								description = 'Draw'
 								amount = bt.bet_amount
-							
+
 							transaction_exist = Transaction.objects.filter(reference_no=bt.id, transaction_type__in=['win','draw'])
 
 							if transaction_exist.count() == 0 and not bt.combo_status:
@@ -342,7 +342,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 											reference_no=bt.id,
 											odd=odd)
 								bulk_transaction.append(trans)
-								
+
 						bt.status = 'settled'
 						bt.settlement_date_created = now
 						bt.save()
@@ -381,7 +381,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									# 		cb.result = 'loss'
 									# 		cb.settlement_date_created = now
 									# 		cb.save()
-											
+
 								combo_bet.save()
 
 			with transaction.atomic():
@@ -415,7 +415,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		# 	odds = instance.event.odds_event.all()
 		# 	odds_ids = odds.values_list('id', flat=True)
 		# 	combo_bets_id = []
-	
+
 		# 	for row in odds:
 		# 		bets = BetPlacement.objects.filter(odds_id=row.id)
 		# 		cancelled_bet = bets.filter(status='cancelled').allow_filtering()
@@ -440,7 +440,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		# 			rw.result = None
 		# 			rw.settlement_date_created = None
 		# 			rw.save()
-			
+
 		# 	trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
 		# 	combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
 
@@ -466,7 +466,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		# 	combo_trans.delete()
 
 		# 	instance.settlement_status = 'Opened'
-			
+
 		# 	request = self.context['request']
 		# 	audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'UnSettle', 'Bets', 'Bets', validated_data, request.user.username)
 
@@ -479,7 +479,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 		# 			CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
 		# 	instance.save()
-			
+
 		return instance
 
 
@@ -533,7 +533,7 @@ class BetOddsSerializer(serializers.ModelSerializer):
 		h = ['home', 'odd', 'over', 'yes']
 		a = ['away', 'even', 'under', 'no']
 		d = ['draw']
-		
+
 		for rw in obj.odds:
 			bets = BetPlacement.filter(odds_id=obj.id, status="confirmed").allow_filtering()
 			total_bets = list(bets.filter(bet_selection_type=rw).values_list('bet_amount', flat=True).allow_filtering())
@@ -551,12 +551,19 @@ class BetSerializer(serializers.ModelSerializer):
 	odds = serializers.FloatField(required=True)
 	bet_amount = serializers.FloatField(required=True)
 	status = serializers.ChoiceField(required=False, choices=BET_OPTION_STATUS, default='confirmed')
-	bet_selection_type = serializers.ChoiceField(required=True, 
-		choices=BetSelectionTypeDetail.objects.values_list(Lower('name'), flat=True))
+	bet_selection_type = serializers.CharField(max_length=50)
 
 	class Meta:
 		model = Bets
 		fields = ('partner_account','odds_id', 'bet_selection_type', 'ip_address', 'odds','bet_amount','status')
+
+	def validate_bet_selection_type(self, value: str) -> str:
+		value = value.lower()
+		if not BetSelectionTypeDetail.objects.\
+			filter(name__iexact=value).exists():
+			raise serializers.ValidationError('Invalid bet_selection_type')
+
+		return value
 
 	def validate(self, data):
 		request = self.context['request']
@@ -567,11 +574,11 @@ class BetSerializer(serializers.ModelSerializer):
 			bet_amount = data.get('bet_amount', False)
 			odds = data.get('odds', False)
 			wallet_balance = partner_account.balance_partner_account
-			
+
 			try:
 				stake = 0
 				event_id = odds_id.event.id
-		
+
 				partner_account_setting = partner_account.partner_account_setting
 
 				if odds > 0:
@@ -596,7 +603,7 @@ class BetSerializer(serializers.ModelSerializer):
 
 			if wallet_balance.first() is not None:
 				balance = sum(wallet_balance.values_list('balance',flat=True))
-				
+
 				if balance < 0:
 					raise serializers.ValidationError({'partner_account' : 'Insufficient balance.'})
 
@@ -614,7 +621,7 @@ class BetSerializer(serializers.ModelSerializer):
 			path_info = request.META['PATH_INFO']
 			bet_id = path_info.split('/',)[-1]
 			bet = Bets.objects.get(bet_id=bet_id)
-			
+
 			if bet.status == 'settled':
 				raise serializers.ValidationError({'status' : 'This bet has been settled.'})
 			elif bet.status == 'cancelled':
@@ -669,7 +676,7 @@ class BetSerializer(serializers.ModelSerializer):
 		except:
 			account_category = None
 			account_color = None
-		
+
 		odds = Odds.objects.get(pk=obj.odds_id.id)
 		serializer = BetOddsSerializer(odds)
 
@@ -723,7 +730,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 		instance.callback = validated_data.get('callback', instance.callback)
 		instance.exchange_rate = validated_data.get('exchange_rate', instance.exchange_rate)
-		
+
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Partner', 'Partner', validated_data)
 
 		if instance.changes():
@@ -785,8 +792,8 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 	def create(self, validated_data):
 		account_bets = validated_data.pop('account_bets', False)
 		partner_account = PartnerAccount.objects.create(**validated_data)
-		
-		try: 
+
+		try:
 			account_category = AccountCategory.objects.get(pk=1)
 		except ObjectDoesNotExist:
 			account_category = None
@@ -808,7 +815,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.max_ticket_count = validated_data.get('max_ticket_count', instance.max_ticket_count)
 		instance.bet_amount_pause = validated_data.get('bet_amount_pause', instance.bet_amount_pause)
 		print(validated_data)
-		
+
 		validated_data['partner_account'] = instance.partner_account.id
 		validated_data['category'] = instance.category.id if instance.category else None
 
@@ -856,7 +863,7 @@ class PartnerMemberLogSerializer(serializers.ModelSerializer):
 		with transaction.atomic():
 			partner_member_log = PartnerMemberLog.objects.create(**validated_data)
 			partner = Partner.objects.select_for_update().filter(pk=partner_member_log.partner_id)
-			
+
 			log_type =  partner_member_log.log_type.lower()
 			channel = '{}_count'.format(partner_member_log.channel)
 			channel_count = getattr(partner.first(), channel)
