@@ -921,7 +921,11 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         return Response(dates)
 
     def list(self, request):
-        channel = request.query_params.get('channel', 'web')
+        MOBILE_AGENT_RE=re.compile(r".*(iphone|mobile|androidtouch)",re.IGNORECASE)
+        if MOBILE_AGENT_RE.match(request.META['HTTP_USER_AGENT']):
+            channel = 'mobile'
+        else:
+            channel = 'web'
 
         try:
             valid_channels = ['web', 'mobile', 'wap']
