@@ -18,6 +18,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
     id = serializers.CharField(source="bet_id")
 
     def to_representation(self, obj):
+        request = self.context['request']
+        q_bet_type = request.query_params.get('bet_type')
         data = []
 
         counter = 0
@@ -130,6 +132,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 combo_odds = round(row['combo_odds'],2)
                 combo_amount = row['combo_amount']
 
+            if q_bet_type and odds_search['bet_type_name'] != q_bet_type:
+                continue
+
             data.append({
                 'id': counter,
                 'bet_id': row['id'],
@@ -157,12 +162,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'cancel_datetime': row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
                 'odds':  round(row['odds'],2),
                 'euro_odds': round(row['other_odds'],2),
-                'combo_id': row['combo_bet_id'],
+                'combo_id': row['id'],
                 'combo_odds': combo_odds,
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
-                'cancel_reason' : row['cancel_reason'],
                 'result_detail': self._get_result_detail(
                     event_search['result'],
                     row['odds_id']
