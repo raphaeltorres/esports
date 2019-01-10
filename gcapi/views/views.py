@@ -922,7 +922,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
     def list(self, request):
         MOBILE_AGENT_RE=re.compile(r".*(iphone|mobile|androidtouch)",re.IGNORECASE)
-        if MOBILE_AGENT_RE.match(request.META['HTTP_USER_AGENT']):
+        if MOBILE_AGENT_RE.match(request.META.get('HTTP_USER_AGENT')):
             channel = 'mobile'
         else:
             channel = 'web'
