@@ -162,7 +162,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'cancel_datetime': row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
                 'odds':  round(row['odds'],2),
                 'euro_odds': round(row['other_odds'],2),
-                'combo_id': row['id'],
+                'combo_id': row['combo_bet_id'],
                 'combo_odds': combo_odds,
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
