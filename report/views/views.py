@@ -222,7 +222,6 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
         event_id = request.query_params.get('event_id', False)
         enquiry_status = request.query_params.get('status')
         ticket_type = request.query_params.get('ticket_type')
-        q_bet_type = request.query_params.get('bet_type')
 
         queryset = BetPlacement.objects.all()
         combo_bets = ComboBets.objects.all()
@@ -318,13 +317,5 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 combo_data.append({**combo_dict, **combo_bet})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data])
-        data = (
-            serializer.data
-            if not q_bet_type
-            else [
-                row
-                for row in serializer.data
-                if row['bet_type_name'] == q_bet_type
-            ]
-        )
-        return Response(data, status=status.HTTP_200_OK)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
