@@ -210,14 +210,16 @@ class BetPlacement(Model):
 
     @property
     def earnings(self) -> Optional[float]:
-        if not self.result:
-            return None
+        return (
+            None
+            if not self.result
+            else (
+                round(self.winnings, 2)
+                if self.result == 'win'
+                else (self.bet_amount*-1)
+            )
+        )
 
-        if self.result == 'win':
-            return round(self.bet_amount * self.odds, 2)
-        elif self.result == 'loss':
-            return round(self.bet_amount, 2)
-        return None
 
     def return_balance(self, odds):
         partner_account = PartnerAccount.objects.get(pk=self.partner_account)
