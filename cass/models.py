@@ -329,13 +329,25 @@ class ComboBets(Model):
         print('return cancelled bets')
 
     def deduct_wallet(self, partner_account_id):
-
-        partner_account = PartnerAccount.objects.get(pk=partner_account_id)
-
         with transaction.atomic():
+            account = PartnerAccount.objects.select_for_update().get(
+                id=partner_account_id
+            )
+
+            wallet_balance = account.wallet_balance
+            if wallet_balance < self.combo_amount:
+                raise InsufficientWalletBalance(
+                    "partner_account_id #{0} is betting more than "
+                    "it's balance. Bet={1}, Balance={2}".format(
+                        account.id,
+                        self.combo_amount,
+                        wallet_balance
+                    )
+                )
+
             trans = Transaction.objects.create(**{
-                'operator_id' : partner_account.partner_account.id,
-                'member' : partner_account,
+                'operator_id' : account.partner_account.id,
+                'member' : account,
                 'transaction_type' : 'bet',
                 'description' : 'Combo bet placement',
                 'currency' : 'RMB',
@@ -345,9 +357,8 @@ class ComboBets(Model):
 
             balance = Balance.objects.create(** {
                 "transaction_id": trans,
-                "member": partner_account,
-                "operator_id": partner_account.partner_account.id,
+                "member": account,
+                "operator_id": account.partner_account.id,
                 "currency": 'RMB',
                 "balance": self.combo_amount * -1})
-
 

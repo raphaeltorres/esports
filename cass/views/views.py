@@ -26,6 +26,7 @@ from functools import reduce
 import math
 from cass.exceptions import InsufficientWalletBalance
 from django.utils import timezone
+from django.db import transaction
 
 # Create your views here.
 class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
@@ -141,12 +142,20 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_odds = validate_combo_odds
             combo_amount = bet_amount
             combo_winnings = combo_amount * combo_odds
-
+            
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
             
+            try:
+                combo_bets.deduct_wallet(request.user.id)
+            except InsufficientWalletBalance:
+                response['errors'] = {'partner_account' : ['钱包余额不足']}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+            combo_bets.save()
+
             for data in request.data:
                 data['partner_account'] = request.user.id
                 data['combo_id'] = str(combo_bets.id)
@@ -160,9 +169,6 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                         'combo_amount' :  combo_amount
                     })
                     obj.append(srl)
-
-            combo_bets.save()
-            combo_bets.deduct_wallet(request.user.id)
 
             for row in obj:
                 bet_handicap = row['odds'].pop('bet_handicap_value')
