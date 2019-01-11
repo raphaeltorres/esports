@@ -20,3 +20,4 @@ django-cors-headers==2.4.0
 django-model-changes-py3==0.15.1
 django-currentuser==0.2.3
 redis==2.10.6
+slacker-log-handler==1.7.1
