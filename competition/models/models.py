@@ -137,7 +137,10 @@ class Participant(ChangesMixin, BaseSourcedDataModel):
         db_table = "participant"
         get_latest_by = 'date_created'
         ordering = ['date_created']
-        unique_together = (('source', 'source_id'),)
+        unique_together = (
+            ('source', 'source_id'),
+            ('game_type', 'name', 'source', 'source_id')
+        )
 
     def __str__(self):
         return '{}'.format(self.name)

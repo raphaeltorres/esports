@@ -372,13 +372,13 @@ class ParticipantSerializer(serializers.ModelSerializer):
     def validate(self, data):
         request = self.context['request']
 
-        if request.method == 'POST':
-            game_type = data['game_type']
-            name = data['name']
-            duplicate = Participant.objects.filter(game_type=game_type,name=name)
+        #if request.method == 'POST':
+        #    game_type = data['game_type']
+        #    name = data['name']
+        #    duplicate = Participant.objects.filter(game_type=game_type,name=name)
 
-            if duplicate.count() != 0:
-                raise serializers.ValidationError({"name": "Participant name should be unique."})
+        #    if duplicate.count() != 0:
+        #        raise serializers.ValidationError({"name": "Participant name should be unique."})
 
         if request.method == 'PUT' or request.method == 'PATCH':
             path_info = request.META['PATH_INFO']
@@ -388,12 +388,12 @@ class ParticipantSerializer(serializers.ModelSerializer):
             game_type = data.get('game_type', False)
             name = data.get('name', False)
 
-            if name:
-                if name != participant.name:
-                    duplicate = Participant.objects.filter(Q(game_type=participant.game_type,name=name) | Q(game_type=game_type,name=name))
+            #if name:
+            #    if name != participant.name:
+            #        duplicate = Participant.objects.filter(Q(game_type=participant.game_type,name=name) | Q(game_type=game_type,name=name))
 
-                    if duplicate.count() != 0:
-                        raise serializers.ValidationError({"name": "Participant name should be unique."})
+            #        if duplicate.count() != 0:
+            #            raise serializers.ValidationError({"name": "Participant name should be unique."})
         return data
 
     def create(self, validated_data):
