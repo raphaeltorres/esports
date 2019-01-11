@@ -838,16 +838,17 @@ def bet_odds_update(sender, instance, created, *args, **kwargs):
 
 @receiver(models.signals.post_save, sender=Odds)
 def odds_post_save(sender, instance, created, *args, **kwargs):
-    odds = Odds.objects.filter(id=instance.id)
-    bet_selection_type = instance.bet_type.bet_selection_type.filter(selected=True)
+    if created:
+        odds = Odds.objects.filter(id=instance.id)
+        bet_selection_type = instance.bet_type.bet_selection_type.filter(selected=True)
 
-    odds.update(
-            bet_type_name=instance.bet_type.short_name,
-            bet_category=instance.bet_type.category,
-            bet_result_type=instance.bet_type.result_type,
-            bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
-            # base_spread=instance.base_spread,
-            max_bet_weightage=instance.bet_type.max_bet_weightage)
+        odds.update(
+                bet_type_name=instance.bet_type.short_name,
+                bet_category=instance.bet_type.category,
+                bet_result_type=instance.bet_type.result_type,
+                bet_type_selection=[sel.bet_selection_type_details.name.lower() for sel in bet_selection_type],
+                # base_spread=instance.base_spread,
+                max_bet_weightage=instance.bet_type.max_bet_weightage)
 
     if not created:
         if 'status' in instance.changes() or 'handicap' in instance.changes():
