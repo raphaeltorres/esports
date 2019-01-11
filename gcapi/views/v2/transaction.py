@@ -302,6 +302,12 @@ class TransactionViewSet(
             'combo_tickets': combo_tickets,
             'result_status': result_status
         }
+        if data['result_status'] == 'LOSS':
+            data['earnings'] = data['amount']
+        elif data['result_status'] == 'WIN':
+            data['earnings'] = round(data['amount'] * data['odds'], 2)
+        else:
+            data['earnings'] = '-'
 
         yield data
 
