@@ -9,15 +9,15 @@ ENV_CONF = {
     DEV_ENV: {
         'branch': 'development',
         'servers': [
-            'ubuntu@13.250.127.50',  # esports-dev-gc
             'ubuntu@13.250.39.179',  # esports-dev-api
+            'ubuntu@13.250.127.50',  # esports-dev-gc
         ],
     },
     LIVE_ENV: {
         'branch': 'master',
         'servers': [
-            'ubuntu@13.251.112.122',  # esports-live-gc
             LIVE_API_SERVER_CONN, # esports-live-api
+            'ubuntu@13.251.112.122',  # esports-live-gc
         ],
     }
 }
@@ -81,8 +81,15 @@ def restart_celery_in_api():
                         '--logfile=$HOME/celery/logs/%n.log '
                 )
 
+def migrate_db(connection_uri):
+    with Connection(connection_uri) as connection:
+        with Directory(connection, '~/esports/') as cur_dir:
+            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
+                pyenv.run('python manage.py sync_cassandra')
+                pyenv.run('python manage.py migrate')
 
-def deploy(connection, branch, include_db):
+def deploy(connection, branch, env, include_db):
+    print('Deplying in ', env, ' with branch: ', branch)
     with Directory(connection, '~/esports/') as cur_dir:
         try:
             cur_dir.run('git diff-index --quiet HEAD --')
@@ -97,11 +104,8 @@ def deploy(connection, branch, include_db):
             '&& git pull origin {0}'.format(branch)
         )
 
-        if include_db:
-            print('Starting DB Migration')
-            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
-                pyenv.run('python manage.py sync_cassandra')
-                pyenv.run('python manage.py migrate')
+    if include_db:
+        migrate_db(ENV_CONF[env]['servers'][0])
 
     connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
     connection.run('sudo systemctl reload nginx')
@@ -133,4 +137,4 @@ if __name__ == '__main__':
         include_db = True
 
     pool = SerialGroup(*ENV_CONF[env]['servers'])
-    deploy(pool, branch, include_db)
+    deploy(pool, branch, env, include_db)
