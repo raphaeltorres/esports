@@ -53,7 +53,11 @@ LOGGING = {
             'class': 'logging.StreamHandler',
         },
         'slack': {
-            'level': 'WARNING',
+            'level': (
+                'ERROR'
+                if ENVIRONMENT == 'live'
+                else 'WARNING'
+            ),
             'api_key': SLACK_LOGGER_API_KEY,
             'class': 'slacker_log_handler.SlackerLogHandler',
             'channel': (
