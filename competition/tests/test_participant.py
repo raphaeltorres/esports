@@ -100,3 +100,28 @@ class ParticipantTest(TestCase):
         data['short_name'] = 'test-2'
         response = client.post(self.API_ENDPOINT, data=data, format='json')
         self.assertEqual(400, response.status_code, response.content)
+
+    def test_list_event_data_source(self) -> None:
+        client = create_superuser_session_client()
+        Participant.objects.create(**{
+            'game_type_id': 1,
+            'name': 'test-participant',
+            'short_name': 'test',
+            'participant_type': 'Team',
+            'participant_logo': None,
+            'status': True,
+            'source': 'abios',
+            'source_id': '2'
+        })
+        Participant.objects.create(**{
+            'game_type_id': 1,
+            'name': 'test-participant',
+            'short_name': 'test',
+            'participant_type': 'Team',
+            'participant_logo': None,
+            'status': True,
+        })
+        params = {'source': 'abios', 'source_id': '2'}
+        response = client.get(self.API_ENDPOINT, params)
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual(1, len(response.json()))

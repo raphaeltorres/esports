@@ -177,6 +177,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         game_name = request.query_params.get('game_name')
         start_date = request.query_params.get('from_date')
         end_date = request.query_params.get('to_date')
+        q_source = request.query_params.get('source')
+        q_source_id = request.query_params.get('source_id')
 
         queryset = Event.objects.extra(select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}).all().order_by('order_number')
 
@@ -191,6 +193,11 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
             start_date = datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(event_date__range=[start_date, end_date])
+
+        if q_source:
+            queryset = queryset.filter(source=q_source)
+        if q_source_id:
+            queryset = queryset.filter(source_id=q_source_id)
 
         # serializer = EventSerializer(queryset, many=True)
 
@@ -248,6 +255,8 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         name = request.query_params.get('name')
         cstatus= request.query_params.get('status')
         participant_type = request.query_params.get('participant_type')
+        q_source = request.query_params.get('source')
+        q_source_id = request.query_params.get('source_id')
 
         queryset = self.queryset
 
@@ -265,6 +274,11 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
 
         if participant_type:
             queryset = queryset.filter(participant_type=participant_type)
+
+        if q_source:
+            queryset = queryset.filter(source=q_source)
+        if q_source_id:
+            queryset = queryset.filter(source_id=q_source_id)
 
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         participant_list = []
