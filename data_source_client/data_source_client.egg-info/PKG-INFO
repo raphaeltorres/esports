@@ -1,0 +1,13 @@
+Metadata-Version: 2.1
+Name: data-source-client
+Version: 0.0.1
+Summary: An integration middleware for data source and esports
+Home-page: https://bitbucket.org/augmatics-ph/esports_backend/
+Author: 
+Author-email: dev@augmatics.tech
+License: UNKNOWN
+Description: UNKNOWN
+Platform: UNKNOWN
+Classifier: Programming Language :: Python :: 3
+Classifier: Operating System :: OS Independent
+Description-Content-Type: text/markdown
