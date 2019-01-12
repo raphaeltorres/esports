@@ -142,12 +142,12 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_odds = validate_combo_odds
             combo_amount = bet_amount
             combo_winnings = combo_amount * combo_odds
-            
+
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
-            
+
             try:
                 combo_bets.deduct_wallet(request.user.id)
             except InsufficientWalletBalance:
@@ -338,13 +338,13 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
                 queryset = queryset.filter(status__in=bet_status).allow_filtering()
         else:
             queryset = queryset.filter(status__in=bet_status).allow_filtering()
-        
+
         bet_data = []
         combo_data = []
         combo_bets = {}
         cb_data = {}
         combo_bets_ids = []
-        
+
         for row in queryset.limit(None):
             if not row.combo_status:
                 bet_data.append(dict(row))
@@ -364,9 +364,9 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             combo_dict.pop('settlement_date_created')
             combo_dict.pop('date_created')
             combo_dict.pop('winnings')
-            
+
             for bt in combo_bets[cb]:
-                combo_bet = dict(row)
+                combo_bet = dict(bt)
                 combo_data.append({**combo_bet, **combo_dict})
 
         serializer = CancelBetsSerializer([*bet_data, *combo_data])
