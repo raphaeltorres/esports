@@ -200,7 +200,6 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         if q_source_id:
             queryset = queryset.filter(source_id=q_source_id)
 
-
         GAME_PROFILE_ID = models.F('game_profile__id')
         GAME_PROFILE_NAME = models.F('game_profile__game_profile_name')
         C_GAME_PROFILE_ID = models.F('competition__game_profile__id')
@@ -230,8 +229,8 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
                              home_participant_name=models.F('home_participant__name'),
                              away_participant_id=models.F('away_participant__id'),
                              away_participant_name=models.F('away_participant__name'),
-                             game_profile_id=GAME_PROFILE_ID if models.F('game_profile__id') else C_GAME_PROFILE_ID,
-                             game_profile_name=GAME_PROFILE_NAME if models.F('game_profile__id') else C_GAME_PROFILE_NAME
+                             game_profile_id=GAME_PROFILE_ID if GAME_PROFILE_ID else C_GAME_PROFILE_ID,
+                             game_profile_name=GAME_PROFILE_NAME if GAME_PROFILE_ID else C_GAME_PROFILE_NAME
                     )
 
         return Response(serializer, status=status.HTTP_200_OK)
