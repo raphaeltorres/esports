@@ -502,5 +502,12 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 
 		return odds
 
+	def update(self, instance, validated_data):
+
+		order_number = validated_data.get('order_number', None)
+		instance.order_number = order_number
+
+		return instance
+
 
 
