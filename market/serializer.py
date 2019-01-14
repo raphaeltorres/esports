@@ -454,7 +454,8 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Odds
-		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds','base_spread','max_bet_weightage')
+		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 
+			'handicap_from', 'handicap_to', 'interval', 'odds','base_spread','max_bet_weightage', 'order_number')
 
 	def validate(self, data):
 		request = self.context['request']
