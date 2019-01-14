@@ -137,6 +137,10 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 combo_odds = round(row['combo_odds'],2)
                 combo_amount = row['combo_amount']
 
+                if row['status'] == 'cancelled':
+                    row['other_odds'] = 1
+                    row['odds'] = 0
+
             if q_bet_type and odds_search['bet_type_name'] != q_bet_type:
                 continue
 
