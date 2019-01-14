@@ -332,6 +332,13 @@ class EventSerializer(serializers.ModelSerializer):
         return instance
 
     def to_representation(self, obj):
+        game_profile_id = obj.competition.game_profile.id
+        game_profile_name = obj.competition.game_profile.game_profile_name
+
+        if obj.game_profile:
+            game_profile_id = obj.game_profile.id
+            game_profile_name = obj.game_profile.game_profile_name
+
         return {
             "id": obj.id,
             "game_type_id" : obj.competition.game_type.id,
@@ -355,7 +362,9 @@ class EventSerializer(serializers.ModelSerializer):
             "status": obj.status,
             "scoreline" : obj.scoreline,
             "max_bet" : obj.max_bet,
-            "max_payout" : obj.max_payout
+            "max_payout" : obj.max_payout,
+            "game_profile_id" : game_profile_id,
+            "game_profile_name" : game_profile_name
         }
 
 
