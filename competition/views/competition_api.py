@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.contrib.auth import authenticate
-from django.db.models import Case, When
+from django.db.models import Case, When , Value
 from rest_framework.parsers import JSONParser
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
@@ -200,11 +200,6 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         if q_source_id:
             queryset = queryset.filter(source_id=q_source_id)
 
-        GAME_PROFILE_ID = models.F('game_profile__id')
-        GAME_PROFILE_NAME = models.F('game_profile__game_profile_name')
-        C_GAME_PROFILE_ID = models.F('competition__game_profile__id')
-        C_GAME_PROFILE_NAME = models.F('competition__game_profile_name')
-
         serializer = queryset.values(
                              "id",
                              "name",
@@ -229,8 +224,15 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
                              home_participant_name=models.F('home_participant__name'),
                              away_participant_id=models.F('away_participant__id'),
                              away_participant_name=models.F('away_participant__name'),
-                             game_profile_id=GAME_PROFILE_ID if GAME_PROFILE_ID else C_GAME_PROFILE_ID,
-                             game_profile_name=GAME_PROFILE_NAME if GAME_PROFILE_ID else C_GAME_PROFILE_NAME
+                             game_profile_id=Case(
+                                When(game_profile=None, then=models.F('competition__game_profile__id')),
+                                default=models.F('game_profile__id')
+                            ),
+                            game_profile_name=Case(
+                                When(game_profile=None, then=models.F('competition__game_profile__game_profile_name')),
+                                default=models.F('game_profile__game_profile_name')
+                            ),
+
                     )
 
         return Response(serializer, status=status.HTTP_200_OK)
