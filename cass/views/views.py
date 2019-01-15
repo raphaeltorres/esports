@@ -142,12 +142,12 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_odds = validate_combo_odds
             combo_amount = bet_amount
             combo_winnings = combo_amount * combo_odds
-            
+
             combo_bets.combo_odds = combo_odds
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
-            
+
             try:
                 combo_bets.deduct_wallet(request.user.id)
             except InsufficientWalletBalance:
@@ -331,137 +331,46 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
-        # cancelled_bet = None
-        # confirmed_bet = None
 
         if qstatus:
-            if qstatus == 'all':
-                bet_status.append('cancelled')
-
             if qstatus == 'cancelled':
                 bet_status = ['cancelled']
-
-            data = [dict(row) for row in queryset if row.status in bet_status]
+                queryset = queryset.filter(status__in=bet_status).allow_filtering()
         else:
             queryset = queryset.filter(status__in=bet_status).allow_filtering()
-            data = [dict(row) for row in queryset]
 
+        bet_data = []
         combo_data = []
-        # combo_bets = [str(row.combo_bet_id) for row in queryset.filter(combo_status=True) if row.combo_bet_id not in combo_bets]
-        # for cb in list(set(combo_bets)):
-        #     combo = ComboBets.objects.get(id=cb)
-        #     combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
+        combo_bets = {}
+        cb_data = {}
+        combo_bets_ids = []
 
-        #     combo_dict = dict(combo_bt.first())
-        #     combo_bet = dict(combo)
-        #     combo_data.append({**combo_dict, **combo_bet})
+        for row in queryset.limit(None):
+            if not row.combo_status:
+                bet_data.append(dict(row))
+            elif row.combo_status:
+                combo_bet_id = str(row.combo_bet_id)
+                if combo_bet_id not in combo_bets:
+                    combo_bets[combo_bet_id] = []
+                combo_bets[combo_bet_id].append(row)
 
-        # if qstatus == 'cancelled':
-        #     combo_data = [item for item in combo_data if item['status'] == 'cancelled']
+        for cb in combo_bets:
+            combo = ComboBets.objects.get(id=cb)
+            combo_dict = dict(combo)
+            combo_dict.pop('id')
+            combo_dict.pop('status')
+            combo_dict.pop('cancel_date')
+            combo_dict.pop('result')
+            combo_dict.pop('settlement_date_created')
+            combo_dict.pop('date_created')
+            combo_dict.pop('winnings')
 
-        serializer = CancelBetsSerializer([*data, *combo_data])
+            for bt in combo_bets[cb]:
+                combo_bet = dict(bt)
+                combo_data.append({**combo_bet, **combo_dict})
+
+        serializer = CancelBetsSerializer([*bet_data, *combo_data])
         return Response(serializer.data, status=status.HTTP_200_OK)
-
-# class CancelledBetsViewSet(viewsets.GenericViewSet):
-#     permission_classes = [IsAuthenticated, IsAdminUser,]
-#     queryset = BetPlacement.objects.all()
-
-#     def datevalidation(self, start_date, end_date):
-#         if not start_date and not end_date:
-#             raise ParseError('Date range is missing.')
-
-#         if not start_date:
-#             raise ParseError('Date from is missing.')
-
-#         if not end_date:
-#             raise ParseError('Date to is missing.')
-
-#         if end_date < start_date:
-#             raise ParseError('Invalid date range.')
-
-#     def list(self, request):
-#         partner_id = request.query_params.get('partner_id', False)
-#         game_type_id = request.query_params.get('game_type_id', False)
-#         member_code = request.query_params.get('member_code', False)
-#         start_date = request.query_params.get('date_from', False)
-#         end_date = request.query_params.get('date_to', False)
-#         wager_no = request.query_params.get('wager_no', False)
-#         event_id = request.query_params.get('event_id', False)
-#         qstatus = request.query_params.get('status')
-
-#         bet_status = ["confirmed"]
-
-#         queryset = BetPlacement.objects.all()
-#         combo_bets = ComboBets.objects.all()
-
-#         if partner_id:
-#             queryset = queryset.filter(partner_id=partner_id).allow_filtering()
-
-#         if game_type_id:
-#             queryset = queryset.filter(game_type_id=game_type_id).allow_filtering()
-
-#         if member_code:
-#             queryset = queryset.filter(member_code=member_code).allow_filtering()
-
-#         if wager_no:
-#             uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-#             if uuid_patern.match(wager_no) is not None:
-#                 queryset = queryset.filter(id=wager_no)
-
-#         if event_id:
-#             if event_id:
-#                 try:
-#                     int(event_id)
-#                 except ValueError:
-#                     raise ParseError('Event id is invalid.')
-
-#             queryset = queryset.filter(event_id=event_id).allow_filtering()
-
-#         if  start_date and end_date:
-#             self.datevalidation(start_date, end_date)
-
-#             start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-#             end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-#             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
-
-#         bet_list = list(queryset)
-
-#         if qstatus:
-#             data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
-
-#             if qstatus == 'all':
-#                 data = [row for row in bet_list if row['combo_bet_status'] == 0]
-#             if qstatus == 'cancelled':
-#                 data = [row for row in bet_list if row['status'] == 'cancelled' and row['combo_bet_status'] == 0]
-#         else:
-#             # data = [row for row in bet_list if row['combo_bet_status'] == 0 and row['status'] == 'confirmed']
-#             data = [row for row in bet_list if row['status'] == 'confirmed']
-
-#         combo_data = []
-#         #combo bets release - Dec 1
-#         # combo_bet_list = list(combo_bets)
-#         # combo_bet_id = [str(row.combo_bet_id) for row in bet_list if row.combo_bet_status == 1 and row.combo_bet_id not in combo_bets]
-
-#         # for cb in list(set(combo_bet_id)):
-#         #     combo_bets_data = []
-#         #     cbstatus = ['confirmed','settled','cancelled']
-
-#         #     if qstatus:
-#         #         if qstatus == 'confirmed':
-#         #             cbstatus = ['confirmed']
-#         #         elif qstatus == 'cancelled':
-#         #             cbstatus = ['cancelled']
-
-#         #     combo = next((item for item in combo_bet_list if str(item['id']) == cb and item['status'] in cbstatus), False)
-#         #     combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
-
-#         #     if combo:
-#         #         combo_dict = dict(combo_bt.first())
-#         #         combo_bet = dict(combo)
-#         #         combo_data.append({**combo_dict, **combo_bet})
-
-#         serializer = CancelBetsSerializer([*data, *combo_data])
-#         return Response(serializer.data, status=status.HTTP_200_OK)
 
 class MarketOddsLogsViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated, IsAdminUser,]

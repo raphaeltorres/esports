@@ -16,7 +16,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import filters
-from rest_framework import viewsets, mixins, filters, status
+from rest_framework import viewsets, mixins, filters, serializers, status
 from rest_framework.decorators import action, detail_route, list_route
 from rest_framework.exceptions import NotFound, ParseError
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
@@ -24,14 +24,18 @@ from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from gcapi.serializers import *
-from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from cass.models import *
 from collections import OrderedDict
 from competition.models import Event, Odds
 from esports.authentication import *
 from esports.utils import *
 from game.models import GameType
+from gcapi.serializers import *
+from gcapi.serializers.query_params import (
+    EventV2QueryParamSerializer,
+    GameLaunchV2QueryParamSerializer
+)
+from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from partner.models import *
 from partner.serializer import *
 from transaction.models import *
@@ -874,10 +878,13 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             odds_event__market_option="match"
         ).order_by('event_date').distinct()
 
-        q_event_id = request.query_params.get('event_id')
-        q_game_id = request.query_params.get('game_id')
-        q_timing = request.query_params.get('timing')
-        q_date = request.query_params.get('date')
+        serializer = EventV2QueryParamSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+
+        q_event_id = serializer.validated_data.get('event_id')
+        q_game_id = serializer.validated_data.get('game_id')
+        q_timing = serializer.validated_data.get('timing')
+        q_date = serializer.validated_data.get('date')
 
         if q_game_id:
             queryset = queryset.filter(competition__game_type__id=q_game_id)
@@ -944,7 +951,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             partner_member_log(member_log_data)
         except:
             pass
-            
+
         map_option = request.query_params.get('map_option')
         market_name = request.query_params.get('market_name')
         market_option = request.query_params.get('market_option')
@@ -1088,6 +1095,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                             )
                             if odds_result:
                                 om['result_value'] = odds_result['value']
+                        om['max_bet_amount'] = raw.get('max_bet') * om['max_bet_weightage']
+                        om.pop('max_bet_weightage')
 
                         om['max_bet_amount'] = raw.get('max_bet') * om['max_bet_weightage']
                         om.pop('max_bet_weightage')
@@ -2633,8 +2642,17 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
         request_params = request.query_params
-        token = request_params.get('token', False)
-        partner_member_token = request_params.get('partner_member_token', False)
+
+        q_serializer = GameLaunchV2QueryParamSerializer(
+            data=request.query_params
+        )
+        q_serializer.is_valid(raise_exception=True)
+
+        token = q_serializer.validated_data.get('token', False)
+        partner_member_token = q_serializer.validated_data.get(
+            'partner_member_token', False
+        )
+
         channel = request_params.get('channel', 'web')
 
         if token and partner_member_token:

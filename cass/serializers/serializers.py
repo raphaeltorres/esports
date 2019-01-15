@@ -728,13 +728,9 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                 combo_amount = None
 
                 if row['combo_status']:
-                    combo_bet_id = str(row['combo_bet_id'])
-                    if combo_bet_id in combo_bets:
-                        combo = combo_bets[combo_bet_id]
-                        other_odds = [round(cb['other_odds'],2) for cb in combo if cb['status'] == 'confirmed']
-                        combo_odds = math.floor(functools.reduce(operator.mul, other_odds)*100)/100
-                        combo_amount = row['bet_amount']
-                        winnings = combo_odds * combo_amount
+                    combo_odds = round(row['combo_odds'],2)
+                    combo_amount = row['combo_amount']
+                    winnings = combo_odds * combo_amount
 
                 data.append({
                     'id' : counter,
