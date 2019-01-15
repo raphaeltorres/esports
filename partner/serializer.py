@@ -222,11 +222,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 			bulk_balance = []
 			balance = []
 
-			# result_empty = [ True for x in instance.result if x.get("market_option") != "map" and x.get("value") == ""]
-
-			# if True in result_empty:
-			# 	raise serializers.ValidationError({'detail': 'Cannot process settlement. Some values does not have a result.'})
-
 			now = datetime.datetime.now()
 
 			result_data = [rw for rw in instance.result if rw.get('value') != '']
@@ -241,22 +236,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 				#Result processing. Each market add a status to identify if the market has been settled.
 				odd.settlement_status = 'settled'
 				odd.save()
-
-				#Result processing (auto send resulting)
-				# if odd.market_option == 'match' and odd.bet_type.name.lower() == 'win':
-				# 	resulting = []
-				# 	closed = []
-
-				# 	event_odds = odd.event.odds_event.all()
-				# 	winner_market = [match.id for match in event_odds.filter(bet_type=1).exclude(pk=odd.id)]
-				# 	for row in event_odds.exclude(bet_type=1):
-				# 		if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
-				# 			resulting.append(row.id)
-				# 		else:
-				# 			closed.append(row.id)
-				# 	event_odds.filter(id__in=[*resulting, *winner_market]).update(status='resulting')
-				# 	event_odds.filter(id__in=closed).update(status='closed')
-				# 	socket_notification([*resulting, *winner_market, *closed])
 
 				for cn in cancelled_bet:
 					cn.settlement_date_created = now
@@ -275,36 +254,40 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							away = float(away)
 							winner = ''
 
-							if 'over' in selection:
-								if (home+away) > bt.handicap:
-									winner = selection[0]
-								elif (home+away) < bt.handicap:
-									winner = selection[1]
-
-							if 'home' in selection:
-								if bt.bet_selection_type == 'home':
-									if bt.handicap > 0:
-										home = float(home) + bt.handicap
-									elif bt.handicap < 0:
-										home = float(home) - abs(bt.handicap)
-
-								if bt.bet_selection_type == 'away':
-									if bt.handicap > 0:
-										away = float(away) + bt.handicap
-									elif bt.handicap < 0:
-										away = float(away) - abs(bt.handicap)
-
-								if home > away:
-									winner = selection[0]
-								elif home < away:
-									winner = selection[1]
-								else:
-									winner = "draw"
-
-							if bt.bet_selection_type == winner:
-								bt.result = 'win'
+							if odd.bet_selection_won == 'draw':
+								bt.result = 'draw'
 							else:
-								bt.result = 'loss'
+								
+								if 'over' in selection:
+									if (home+away) > bt.handicap:
+										winner = selection[0]
+									elif (home+away) < bt.handicap:
+										winner = selection[1]
+										
+								if 'home' in selection:
+									if bt.bet_selection_type == 'home':
+										if bt.handicap > 0:
+											home = float(home) + bt.handicap
+										elif bt.handicap < 0:
+											home = float(home) - abs(bt.handicap)
+
+									if bt.bet_selection_type == 'away':
+										if bt.handicap > 0:
+											away = float(away) + bt.handicap
+										elif bt.handicap < 0:
+											away = float(away) - abs(bt.handicap)
+
+									if home > away:
+										winner = selection[0]
+									elif home < away:
+										winner = selection[1]
+									else:
+										winner = "draw"
+
+								if bt.bet_selection_type == winner:
+									bt.result = 'win'		
+								else:
+									bt.result = 'loss'
 						elif odd.bet_type_name.lower() != '1x2':
 							if bt.bet_selection_type == odd.bet_selection_won and odd.bet_selection_won != 'draw':
 								bt.result = 'win'
@@ -323,7 +306,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
 							if bt.result == 'win':
 								description = 'Winnings'
-								# amount = floor(bt.winnings*100)/100
 								amount = round(bt.winnings,2)
 							elif bt.result == 'draw':
 								description = 'Draw'
@@ -354,7 +336,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 							combo_bets_result = [cb_status.result for cb_status in combo_transaction if cb_status.status != 'cancelled']
 
 							if combo_dict['status'] == 'confirmed':
-								print(combo_bets_result)
 								if 'win' in combo_bets_result and 'loss' not in combo_bets_result and None not in combo_bets_result:
 									combo_bet.status = 'settled'
 									combo_bet.result = 'win'
@@ -374,14 +355,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 									combo_bet.status = 'settled'
 									combo_bet.result = 'loss'
 									combo_bet.settlement_date_created = now
-
-									# for cb in combo_bets:
-									# 	if cb.status == 'confirmed' or cb.status =='settled':
-									# 		cb.status = 'settled'
-									# 		cb.result = 'loss'
-									# 		cb.settlement_date_created = now
-									# 		cb.save()
-
 								combo_bet.save()
 
 			with transaction.atomic():
@@ -410,75 +383,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 					CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
 
 			instance.save()
-
-		# elif instance.settlement_status == 'Processed' and validated_data.get('settlement_status') == 'Processed':
-		# 	odds = instance.event.odds_event.all()
-		# 	odds_ids = odds.values_list('id', flat=True)
-		# 	combo_bets_id = []
-
-		# 	for row in odds:
-		# 		bets = BetPlacement.objects.filter(odds_id=row.id)
-		# 		cancelled_bet = bets.filter(status='cancelled').allow_filtering()
-
-		# 		row.settlement_status = None
-		# 		row.save()
-
-		# 		for cn in cancelled_bet:
-		# 			cn.settlement_date_created = None
-		# 			cn.save()
-
-		# 		for rw in bets.filter(status='settled').allow_filtering():
-		# 			if rw.combo_status:
-		# 				combo_bets_id.append(rw.combo_bet_id)
-		# 				combo_bet = ComboBets.objects.get(id=rw.combo_bet_id)
-		# 				combo_bet.status = 'confirmed'
-		# 				combo_bet.result = None
-		# 				combo_bet.settlement_date_created = None
-		# 				combo_bet.save()
-
-		# 			rw.status = 'confirmed'
-		# 			rw.result = None
-		# 			rw.settlement_date_created = None
-		# 			rw.save()
-
-		# 	trans = Transaction.objects.filter(odd__in=odds_ids, transaction_type__in=['win','draw'])
-		# 	combo_trans = Transaction.objects.filter(reference_no__in=combo_bets_id, transaction_type__in=['win','draw'])
-
-		# 	all_transaction = [*trans, *combo_trans]
-
-		# 	trans_deleted = TransactionDeleted.objects.bulk_create([
-		# 		TransactionDeleted(
-		# 			odd=row.odd,
-		# 			bet=row.bet,
-		# 			internal_ref_no=row.internal_ref_no,
-		# 			transaction_type=row.transaction_type,
-		# 			operator_id=row.operator_id,
-		# 			member=row.member,
-		# 			description=row.description,
-		# 			currency=row.currency,
-		# 			amount=row.amount,
-		# 			reference_no=row.reference_no,
-		# 			status=row.status,
-		# 			date_created=row.date_created,
-		# 			date_last_edited=row.date_last_edited,
-		# 			unsettle_datetime=timezone.now()) for row in all_transaction])
-		# 	trans.delete()
-		# 	combo_trans.delete()
-
-		# 	instance.settlement_status = 'Opened'
-
-		# 	request = self.context['request']
-		# 	audit = CassAuditLogs.esport_audit_logs(instance.event.id, 'UnSettle', 'Bets', 'Bets', validated_data, request.user.username)
-
-		# 	if instance.changes():
-		# 		changes = instance.changes()
-		# 		for row in changes:
-		# 			field_name = row
-		# 			old_value = changes[row][0]
-		# 			new_value = changes[row][1]
-		# 			CassAuditChanges.data_changes(audit.id, field_name, str(old_value), str(new_value))
-
-		# 	instance.save()
 
 		return instance
 
