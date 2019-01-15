@@ -16,7 +16,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import filters
-from rest_framework import viewsets, mixins, filters, status
+from rest_framework import viewsets, mixins, filters, serializers, status
 from rest_framework.decorators import action, detail_route, list_route
 from rest_framework.exceptions import NotFound, ParseError
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
@@ -35,6 +35,7 @@ from game.models import GameType
 from partner.models import *
 from partner.serializer import *
 from transaction.models import *
+from gcapi.serializers.query_params import EventV2QueryParamSerializer
 
 
 def get_market_tabs_for_event(event_id: int) -> List[str]:
@@ -874,10 +875,13 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             odds_event__market_option="match"
         ).order_by('event_date').distinct()
 
-        q_event_id = request.query_params.get('event_id')
-        q_game_id = request.query_params.get('game_id')
-        q_timing = request.query_params.get('timing')
-        q_date = request.query_params.get('date')
+        serializer = EventV2QueryParamSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+
+        q_event_id = serializer.validated_data.get('event_id')
+        q_game_id = serializer.validated_data.get('game_id')
+        q_timing = serializer.validated_data.get('timing')
+        q_date = serializer.validated_data.get('date')
 
         if q_game_id:
             queryset = queryset.filter(competition__game_type__id=q_game_id)
@@ -944,7 +948,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             partner_member_log(member_log_data)
         except:
             pass
-            
+
         map_option = request.query_params.get('map_option')
         market_name = request.query_params.get('market_name')
         market_option = request.query_params.get('market_option')
