@@ -910,6 +910,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
         if data_result:
 
             proposition = event_odds.filter(bet_result_type="P")
+
             for pr in proposition:
                 instance, rp_result, odds_result_search = self.result_odds_search(instance, rp_result, data_result, pr.id)
                 odds_result_search = next((item for item in data_result if item["odds_id"] == pr.id), False)
@@ -1040,7 +1041,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                             map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 
                             for markets in map_markets:
-
                                 home_score = home
                                 away_score = away
 
@@ -1077,7 +1077,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                                             elif (home+away) < map_handicap_value:
                                                 map_winnner = map_selection[1]
                                             elif (home+away) == map_handicap_value:
-                                                winner = 'draw'
+                                                map_winnner = 'draw'
                                             markets.bet_selection_won = map_winnner
                                             markets.save()
 
@@ -1133,7 +1133,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
             result_processing = ResultProcessing.objects.get(event=event)
         except ObjectDoesNotExist:
             odds = Odds.objects.filter(event=event.id, status='resulting')
-            can_settle = True
 
             for row in odds:
                 odds_id = row.id
@@ -1146,14 +1145,13 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
                 if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
                     data.get('result').append({
-                            "odds_id": odds_id,
-                            "game_market_name": game_market_name,
-                            "market_option" : row.market_option,
-                            "result_type": result_type,
-                            "value": ""
-                        })
+                        "odds_id": odds_id,
+                        "game_market_name": game_market_name,
+                        "market_option" : row.market_option,
+                        "result_type": result_type,
+                        "value": ""
+                    })
 
-            can_settle = False
             data['result_status'] = 'Resulted'
             result_processing = ResultProcessing.objects.create(**data)
 
