@@ -10,17 +10,19 @@ def custom_exception_handler(exc, context):
                 response.data['errors'] = response.data['detail']
                 response.data.pop('detail')
             else:
+                for_remove_keys = []
                 for k,v in response.data.items():
                     print(k,v)
                     if isinstance(response.data[k], list):
                         res[k] = response.data[k]
-                        response.data.pop(k)
+                        for_remove_keys.append(k)
                     else:
                         res['detail'] = []
                         res['detail'].append(v)
                         # res.update(v)
                         # response.data.pop(k)
-
+                for key in for_remove_keys:
+                    response.data.pop(key)
                 response.data['errors'] = res
-                
+
     return response
