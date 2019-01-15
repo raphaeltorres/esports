@@ -1045,7 +1045,8 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                                 'selection_won', competition_odds.bet_selection_won) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
-                            AND competition_odds.status IN ('open','pause','resulting') {}""".format(ids, mt_option)
+                            AND competition_odds.status IN ('open','pause','resulting') {}
+                            ORDER BY game_market_name ASC""".format(ids, mt_option)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
