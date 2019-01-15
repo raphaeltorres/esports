@@ -7,3 +7,8 @@ class EventV2QueryParamSerializer(serializers.Serializer):
     timing = serializers.CharField(required=False)
     date = serializers.DateField(required=False)
 
+
+class GameLaunchV2QueryParamSerializer(serializers.Serializer):
+    token = serializers.UUIDField(required=True)
+    partner_member_token = serializers.CharField(required=True)
+

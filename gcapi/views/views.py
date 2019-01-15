@@ -24,18 +24,21 @@ from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from gcapi.serializers import *
-from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from cass.models import *
 from collections import OrderedDict
 from competition.models import Event, Odds
 from esports.authentication import *
 from esports.utils import *
 from game.models import GameType
+from gcapi.serializers import *
+from gcapi.serializers.query_params import (
+    EventV2QueryParamSerializer,
+    GameLaunchV2QueryParamSerializer
+)
+from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from partner.models import *
 from partner.serializer import *
 from transaction.models import *
-from gcapi.serializers.query_params import EventV2QueryParamSerializer
 
 
 def get_market_tabs_for_event(event_id: int) -> List[str]:
@@ -2636,8 +2639,17 @@ class GameLaunchV2ViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
         request_params = request.query_params
-        token = request_params.get('token', False)
-        partner_member_token = request_params.get('partner_member_token', False)
+
+        q_serializer = GameLaunchV2QueryParamSerializer(
+            data=request.query_params
+        )
+        q_serializer.is_valid(raise_exception=True)
+
+        token = q_serializer.validated_data.get('token', False)
+        partner_member_token = q_serializer.validated_data.get(
+            'partner_member_token', False
+        )
+
         channel = request_params.get('channel', 'web')
 
         if token and partner_member_token:
