@@ -73,8 +73,6 @@ class GameProfileViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         if game_type_id:
             queryset = queryset.filter(game_type__id=game_type_id)
 
-        import logging
-        logging.getLogger().error(queryset.query)
         ids = ','.join(map(str, queryset.values_list('id', flat=True)))
         if ids:
             gameprofile = connection.cursor()

@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from competition.models import Competition, Event, Participant
-from competition.tests.utils import create_superuser_session_client
+from esports.tests.utils import create_superuser_session_client
 from game.models import GameProfile
 
 
