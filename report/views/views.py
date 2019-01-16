@@ -1,27 +1,24 @@
-from django.shortcuts import render
+from datetime import datetime, tzinfo, timedelta
+from functools import reduce
+
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django.contrib.auth import authenticate
-from rest_framework.parsers import JSONParser
-from rest_framework import filters
-from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from django.db import connection
+from django.http import Http404
+from django.shortcuts import render
+from rest_framework import mixins, filters, status, viewsets
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
-from partner.models import Partner, Bets
-from report.serializers import WagerReportSerializer, WagerEnquirySerializer
-from report.filters import WagerReportFilter, WagerEnquiryFilter
-from cass.models import BetPlacement, ComboBets
-from partner.models import Partner
-import datetime
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from django.db import connection
-from functools import reduce
-from datetime import datetime,tzinfo,timedelta
 
+from cass.models import BetPlacement, ComboBets
+from partner.models import Bets, Partner
+from report.filters import WagerReportFilter, WagerEnquiryFilter
+from report.serializers import WagerReportSerializer, WagerEnquirySerializer
 from report.serializers.query_params import WagerEnquiryQueryParamSerializer
 
 
