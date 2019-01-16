@@ -16,6 +16,10 @@ else:
     from esports.local import *
 
 
+INSTALLED_APPS += [
+    'esports_app'
+]
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
