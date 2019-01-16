@@ -1716,6 +1716,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         event_id = raw.get('id')
 
         game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
+        competition_name = raw.get('competition_name')
+        competition_short_name = raw.get('competition_short_name')
 
         data = {
             'event_id': event_id,
@@ -1727,8 +1729,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             'game_logo': game_logo,
             'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
             'competition_id': raw.get('competition_id'),
-            'competition_name': raw.get('competition_name'),
-            'competition_short_name': raw.get('competition_short_name'),
+            'competition_name': competition_name,
+            'competition_short_name': competition_short_name if competition_short_name else competition_name,
             'participant_home': raw.get('participant_home'),
             'participant_home_logo': participant_home_logo if participant_home_logo else game_logo,
             'participant_away': raw.get('participant_away'),
@@ -1977,6 +1979,9 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
 
                 market_list = odds_map[event_id] if event_id in odds_map else []
                 market_list = self._ordered_market_list(market_list)
+                competition_name = raw.get('competition_name')
+                competition_short_name = raw.get('competition_short_name')
+
                 data = {
                     'event_id': event_id,
                     'event_name': raw.get('name'),
@@ -1987,8 +1992,8 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'game_logo': game_logo,
                     'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_id': raw.get('competition_id'),
-                    'competition_name': raw.get('competition_name'),
-                    'competition_short_name': raw.get('competition_short_name'),
+                    'competition_name': competition_name,
+                    'competition_short_name': competition_short_name if competition_short_name else competition_name,
                     'participant_home_name': (
                         raw.get('participant_home_short_name')
                         if raw.get('participant_home_short_name')
