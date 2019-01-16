@@ -1,26 +1,25 @@
-from django.shortcuts import render
+from datetime import datetime, tzinfo, timedelta
+from functools import reduce
+
+from cassandra.util import datetime_from_uuid1, uuid_from_time
 from django.contrib.auth import authenticate
-from rest_framework.parsers import JSONParser
-from rest_framework import filters
-from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from django.db import connection
+from django.http import Http404
+from django.shortcuts import render
+from rest_framework import mixins, filters, status, viewsets
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import Http404
-from partner.models import Partner, Bets
-from report.serializers import WagerReportSerializer, WagerEnquirySerializer
-from report.filters import WagerReportFilter, WagerEnquiryFilter
+
 from cass.models import BetPlacement, ComboBets
-from partner.models import Partner
-import datetime
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from django.db import connection
-from functools import reduce
-from datetime import datetime,tzinfo,timedelta
+from partner.models import Bets, Partner
+from report.filters import WagerReportFilter, WagerEnquiryFilter
+from report.serializers import WagerReportSerializer, WagerEnquirySerializer
+from report.serializers.query_params import WagerEnquiryQueryParamSerializer
 
 
 class InstantBet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -214,17 +213,23 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
     def list(self, request):
         response = {}
-        from_date = request.query_params.get('from_date')
-        to_date = request.query_params.get('to_date')
-        partner_id = request.query_params.get('partner_id')
-        member_code = request.query_params.get('member_code')
-        bet_id = request.query_params.get('bet_id')
-        game_type_id = request.query_params.get('game_type_id')
-        wager_no = request.query_params.get('wager_no')
-        event_id = request.query_params.get('event_id', False)
-        enquiry_status = request.query_params.get('status')
-        ticket_type = request.query_params.get('ticket_type')
-        q_bet_type = request.query_params.get('bet_type')
+
+        q_serializer = WagerEnquiryQueryParamSerializer(
+            data=request.query_params
+        )
+        q_serializer.is_valid(raise_exception=True)
+        validated_data = q_serializer.validated_data
+
+        from_date = validated_data.get('from_date')
+        to_date = validated_data.get('to_date')
+        partner_id = validated_data.get('partner_id')
+        member_code = validated_data.get('member_code')
+        bet_id = validated_data.get('bet_id')
+        game_type_id = validated_data.get('game_type_id')
+        wager_no = validated_data.get('wager_no')
+        event_id = validated_data.get('event_id', False)
+        enquiry_status = validated_data.get('status')
+        ticket_type = validated_data.get('ticket_type')
 
         queryset = BetPlacement.objects.all()
         combo_bets = ComboBets.objects.all()
