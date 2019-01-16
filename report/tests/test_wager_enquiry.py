@@ -98,3 +98,18 @@ class WagerEnquiryTest(TestCase):
                 }
             )
             self.assertEqual(400, response.status_code, response.content)
+
+    def test_get_reversted_dates_fail(self) -> None:
+        with patch('report.views.WagerEnquiryViewSet') as viewset:
+            viewset.permission_classes = []
+            viewset.authentication_classes = (SessionAuthentication,)
+
+            client = create_superuser_session_client()
+            response = client.get(
+                self.API_ENDPOINT,
+                {
+                    'from_date': '2019-01-10',
+                    'to_date': '2019-01-01',
+                }
+            )
+            self.assertEqual(400, response.status_code, response.content)

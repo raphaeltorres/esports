@@ -1,3 +1,5 @@
+from typing import Any, Dict
+
 from rest_framework import serializers
 
 
@@ -14,3 +16,17 @@ class WagerEnquiryQueryParamSerializer(serializers.Serializer):
     q_bet_type = serializers.CharField(required=False)
 
 
+    def validate(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        data = self._validate_date_range(data)
+        return data
+
+    def _validate_date_range(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        if 'from_date' not in data or 'to_date' not in data:
+            return data
+
+        if data['from_date'] > data['to_date']:
+            raise serializers.ValidationError(
+                'Invalid date range. to_date must be earlier than from_date.'
+            )
+
+        return data
