@@ -318,11 +318,36 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 combo_bt_first = None
 
                 if combo_bet['result']:
-                    combo_bt_first = next((bet for bet in combo_bets[cb] if bet.result == combo_bet['result']), None)
+                    combo_bt_first = next(
+                        (
+                            bet for bet in combo_bets[cb]
+                            if bet.result == combo_bet['result']
+                        ),
+                        None
+                    )
+                    if not combo_bt_first:
+                        combo_bt_first = BetPlacement.objects.filter(
+                            combo_bet_id=cb,
+                            result=combo_bet['result']
+                        ).allow_filtering().limit(1).first()
                 elif combo_bet['status'] == 'cancelled':
-                    combo_bt_first = next((bet for bet in combo_bets[cb] if bet.status == 'cancelled'), None)
+                    combo_bt_first = next(
+                        (
+                            bet for bet in combo_bets[cb]
+                            if bet.status == 'cancelled'
+                        ),
+                        None
+                    )
+                    if not combo_bt_first:
+                        combo_bt_first = BetPlacement.objects.filter(
+                            combo_bet_id=cb,
+                            status='cancelled'
+                        ).allow_filtering().limit(1).first()
                 else:
-                    combo_bt_first = combo_bets[cb][0] if combo_bets[cb] else None
+                    combo_bt_first = (
+                        combo_bets[cb][0]
+                        if combo_bets[cb] else None
+                    )
 
                 if not combo_bt_first:
                     continue
