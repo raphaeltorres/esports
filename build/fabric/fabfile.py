@@ -89,7 +89,7 @@ def migrate_db(connection_uri):
                 pyenv.run('python manage.py migrate')
 
 def deploy(connection, branch, env, include_db):
-    print('Deplying in ', env, ' with branch: ', branch)
+    print('Deploying in ', env, ' with branch: ', branch)
     with Directory(connection, '~/esports/') as cur_dir:
         try:
             cur_dir.run('git diff-index --quiet HEAD --')
@@ -103,6 +103,9 @@ def deploy(connection, branch, env, include_db):
             '&& git checkout {0} '
             '&& git pull origin {0}'.format(branch)
         )
+        with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
+            pyenv.run('pip install --upgrade pip')
+            pyenv.run('pip install -r requirements.txt')
 
     if include_db:
         migrate_db(ENV_CONF[env]['servers'][0])
