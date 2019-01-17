@@ -71,32 +71,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                             if od_raw.get('bet_selection_won') else ""
                         )
                     })
-
-                    # odds.append({
-                    #     'odds_id': od_raw.get('id'),
-                    #     'result_detail': result_detail,
-                    #     'bet_type_name': od_raw.get('bet_type_name'),
-                    #     'bet_selection_won': (
-                    #         od_raw.get('bet_selection_won')
-                    #         if od_raw.get('bet_selection_won') else ""
-                    #     )
-                    # })
-
-                    # if result_detail:
-                    #     for js in result_detail:
-                    #         odds_id = od_raw.get('id')
-                    #         if odds_id not in odds_result:
-                    #             odds_result[odds_id] = {}
-                    #         odds_result[odds_id].update({
-                    #             'value' : js['value']
-                    #         })
-
-
-                # print(odds_result)
-
    
         for row in obj:
-            # odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
             odds_search = odds_data[row['odds_id']]
             original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
             exchange_amount = round((original_amount * row['exchange_rate']),2)
