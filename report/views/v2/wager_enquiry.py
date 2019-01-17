@@ -117,7 +117,7 @@ class WagerEnquiryV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
             if not row.combo_status:
                 data = {**dict(row), **{'event_ids' : event_ids, 'odds_ids' : odds_ids}}
-                bet_data.append(dict(row))
+                bet_data.append(data)
             elif row.combo_status:
                 combo_bet_id = str(row.combo_bet_id)
 
