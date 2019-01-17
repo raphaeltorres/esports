@@ -145,6 +145,14 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                     data.get('away_participant')
                 )
 
+            if not home_participant or not away_participant:
+                LOGGER.warning(
+                    'Not going to create event source_id: %s with '
+                    'no home/away participant (%s | %s)',
+                    data.get('source_id'), home_participant, away_participant
+                )
+                continue
+
             query = Event.objects.filter(
                 source=data['source'],
                 source_id=data['source_id']

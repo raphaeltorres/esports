@@ -33,7 +33,7 @@ class DataSourceFilter(admin.SimpleListFilter):
 
 class CompetitionAdmin(admin.ModelAdmin):
     list_filter = (DataSourceFilter,)
-    list_display = ('__str__', 'start_date')
+    list_display = ('__str__', 'game_type', 'start_date')
 
 
 class ParticipantAdmin(admin.ModelAdmin):
@@ -42,8 +42,12 @@ class ParticipantAdmin(admin.ModelAdmin):
 
 
 class EventAdmin(admin.ModelAdmin):
-    list_filter = (DataSourceFilter,)
-    list_display = ('__str__', 'competition', 'event_date')
+    list_filter = ('competition__game_type', DataSourceFilter,)
+    list_display = ('__str__', 'competition', 'game_type', 'event_date')
+
+    def game_type(self, obj):
+        return obj.competition.game_type.name
+    game_type.short_description = 'Game Type Name'
 
 
 # Register your models here.

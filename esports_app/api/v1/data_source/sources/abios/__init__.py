@@ -35,7 +35,8 @@ class AbiosDataSource(BaseDataSource):
     ) -> Iterator[Dict[str, Any]]:
 
         self.client.login()
-        for competition in self.client.get_competitions(start_dt, end_dt):
+
+        for competition in self._get_competitions(start_dt, end_dt):
             game = competition.get('game')
             if not game:
                 continue
@@ -60,14 +61,54 @@ class AbiosDataSource(BaseDataSource):
                 'events': self._get_events(competition)
             }
 
+    def _get_competitions(
+            self,
+            start_dt: datetime,
+            end_dt: datetime
+    ) -> Iterator[Dict[str, Any]]:
+        series_list = self.client.get_series(start_dt, end_dt)
+
+        tournament_series_map = {}
+        for series in series_list:
+            tournament_id = series.get('tournament_id')
+            if tournament_id not in tournament_series_map:
+                tournament_series_map[tournament_id] = []
+            tournament_series_map[tournament_id].append(series)
+
+        for key, value in tournament_series_map.items():
+            tournament = self.client.get_tournament(key)
+            tournament['series'] = value
+            yield tournament
+
     def _get_events(self, competition: Dict[str, Any]) -> List[Dict[str, Any]]:
         series_list = competition.get('series')
         if not series_list:
             return []
 
-        return [
-            {
-                'name': series.get('title'),
+        events_list = []
+
+        for series in series_list:
+            home_participant = self._get_participant(series, 0)
+            if not home_participant:
+                LOGGER.info(
+                    'Not going to process series %s without home participant',
+                    series.get('id')
+                )
+                continue
+
+            away_participant = self._get_participant(series, 1)
+            if not away_participant:
+                LOGGER.info(
+                    'Not going to process series %s without away participant',
+                    series.get('id')
+                )
+                continue
+
+            data = {
+                'name': '{h} vs {a}'.format(
+                    h=home_participant.get('name'),
+                    a=away_participant.get('name')
+                ),
                 'event_date': (
                     self._reformat_dt(series.get('start'))
                     if series.get('start') else None
@@ -96,11 +137,11 @@ class AbiosDataSource(BaseDataSource):
                 ),
                 'source': 'abios',
                 'source_id': str(series.get('id')),
-                'home_participant': self._get_participant(series, 0),
-                'away_participant': self._get_participant(series, 1),
+                'home_participant': home_participant,
+                'away_participant': away_participant,
             }
-            for series in series_list
-        ]
+            events_list.append(data)
+        return events_list
 
     def _get_participant(
             self,
