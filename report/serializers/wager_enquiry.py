@@ -24,6 +24,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
         counter = 0
         odd_id = []
         odds = []
+        odds_result = {}
 
         if len(obj) > 0:
             odd_id = obj[-1]['odds_ids']
@@ -35,12 +36,13 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 query = """
                     SELECT
                         co.id,
+                        co.event_id,
                         bet_type_name,
                         bet_selection_won,
                         rp.result as result
                     FROM competition_odds co
                     LEFT JOIN competition_resultprocessing rp ON
-                        co.id = rp.event_id
+                        co.event_id = rp.event_id
                     WHERE co.id IN ({})
                 """ .format(odd_ids)
                 cursor.execute(query)
@@ -48,18 +50,26 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
                 for od in cursor.fetchall():
                     od_raw = dict(zip([col[0] for col in desc], od))
+                    result_detail =  json.loads(od_raw.get('result')) if od_raw.get('result') else None
+                    if result_detail:
+                        for js in result_detail:
+                            odds_id = od_raw.get('id')
+                            if odds_id not in odds_result:
+                                odds_result[odds_id] = {}
+                            odds_result[odds_id].update({
+                                'value' : js['value']
+                            })
+
                     odds.append({
                         'odds_id': od_raw.get('id'),
+                        'result_detail': result_detail,
                         'bet_type_name': od_raw.get('bet_type_name'),
                         'bet_selection_won': (
                             od_raw.get('bet_selection_won')
                             if od_raw.get('bet_selection_won') else ""
-                        ),
-                        'result_detail': (
-                            json.loads(od_raw.get('result'))
-                            if od_raw.get('result') else None
                         )
                     })
+                print(odds_result)
 
    
         for row in obj:
@@ -141,10 +151,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
                 'cancel_reason' : row['cancel_reason'],
-                'result_detail': self._get_result_detail(
-                    odds_search['result_detail'],
-                    row['odds_id']
-                )
+                'result_details' : odds_result[row['odds_id']]['value']
+                # 'result_detail': self._get_result_detail(
+                #     odds_search['result_detail'],
+                #     row['odds_id']
+                # )
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
