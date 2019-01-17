@@ -51,20 +51,17 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
                 for od in cursor.fetchall():
                     od_raw = dict(zip([col[0] for col in desc], od))
-                    odds_id = od_raw.get('id')
                     result_detail =  json.loads(od_raw.get('result')) if od_raw.get('result') else None
 
-                    # if odds_id not in odds_data:
-                    #     odds_data[odds_id] = {}
-                    # odds_data[odds_id].update({
-                    #     'odds_id': od_raw.get('id'),
-                    #     'result_detail': result_detail,
-                    #     'bet_type_name': od_raw.get('bet_type_name'),
-                    #     'bet_selection_won': (
-                    #         od_raw.get('bet_selection_won')
-                    #         if od_raw.get('bet_selection_won') else ""
-                    #     )
-                    # })
+                    odds.append({
+                        'odds_id': od_raw.get('id'),
+                        'result_detail': result_detail,
+                        'bet_type_name': od_raw.get('bet_type_name'),
+                        'bet_selection_won': (
+                            od_raw.get('bet_selection_won')
+                            if od_raw.get('bet_selection_won') else ""
+                        )
+                    })
 
                     # if result_detail:
                     #     for js in result_detail:
@@ -75,15 +72,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                     #             'value' : js['value']
                     #         })
 
-                #     odds.append({
-                #         'odds_id': od_raw.get('id'),
-                #         'result_detail': result_detail,
-                #         'bet_type_name': od_raw.get('bet_type_name'),
-                #         'bet_selection_won': (
-                #             od_raw.get('bet_selection_won')
-                #             if od_raw.get('bet_selection_won') else ""
-                #         )
-                #     })
+
                 # print(odds_result)
 
    
