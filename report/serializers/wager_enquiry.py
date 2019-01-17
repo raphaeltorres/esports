@@ -145,9 +145,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
             if odds_search['result_value']:
                 result_odd = odds_search['result_odds']
                 result_value = odds_search['result_value']
-                odds_idx = result_odd.index(row['odds_id'])
-                result_detail = result_value[odds_idx] if result_value[odds_idx] else ''
-
+                result_detail = result_value[result_odd.index(row['odds_id'])] if row['odds_id'] in result_odd else ''
+                # result_detail = result_value[odds_idx] if result_value[odds_idx] else ''
 
             data.append({
                 'id': counter,
