@@ -93,7 +93,7 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 live_stream=sourced_competition.get('live_stream')
             )
             LOGGER.debug(
-                'Updated competition %s,%s',
+                'Updated competition %s, %s',
                 sourced_competition['source'],
                 sourced_competition['source_id']
             )
@@ -114,7 +114,7 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
             source_id=sourced_competition.get('source_id')
         )
         LOGGER.debug(
-            'Created competition %s,%s',
+            'Created competition %s, %s',
             sourced_competition['source'],
             sourced_competition['source_id']
         )
@@ -158,6 +158,7 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 source_id=data['source_id']
             )
 
+            LOGGER.debug('Creating/updating event %s', data)
             if query.exists():
                 query.update(
                     name=data.get('name'),

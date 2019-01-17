@@ -1,4 +1,4 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Iterator
 from datetime import datetime, timedelta
 import logging
 
@@ -46,23 +46,30 @@ class AbiosClient:
             self,
             start_dt: datetime,
             end_dt: datetime
-    ) -> List[Dict[str, Any]]:
-        params = {
-            'access_token': self.token,
-            'starts_after': start_dt.strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'starts_before': end_dt.strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'games[]': [1, 2, 5, 12, 14]
-        }
-        response = requests.get(self.SERIES_API, params=params)
+    ) -> Iterator[Dict[str, Any]]:
+        page = 1
+        last_page = 1
+        while page <= last_page:
+            params = {
+                'access_token': self.token,
+                'starts_after': start_dt.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                'starts_before': end_dt.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                'games[]': [1, 2, 5, 12, 14],
+                'page': page
+            }
+            response = requests.get(self.SERIES_API, params=params)
 
-        if response.status_code != 200:
-            LOGGER.warning(
-                'Unable to get competition data from abios. HTTP Code: %s, %s',
-                response.status_code, response.content
-            )
-            return []
+            if response.status_code != 200:
+                LOGGER.warning(
+                    'Unable to get competition data from abios. HTTP Code: %s, %s',
+                    response.status_code, response.content
+                )
+                break
 
-        return response.json()['data']
+            page += 1
+            response_json = response.json()
+            last_page = response_json.get('last_page', last_page)
+            yield from response_json['data']
 
     def get_tournament(
             self,

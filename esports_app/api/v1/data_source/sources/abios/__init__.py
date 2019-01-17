@@ -66,14 +66,23 @@ class AbiosDataSource(BaseDataSource):
             start_dt: datetime,
             end_dt: datetime
     ) -> Iterator[Dict[str, Any]]:
-        series_list = self.client.get_series(start_dt, end_dt)
+        series_iter = self.client.get_series(start_dt, end_dt)
 
         tournament_series_map = {}
-        for series in series_list:
+        for series in series_iter:
             tournament_id = series.get('tournament_id')
             if tournament_id not in tournament_series_map:
                 tournament_series_map[tournament_id] = []
             tournament_series_map[tournament_id].append(series)
+
+            if len(tournament_series_map) < 10:
+                continue
+
+            for key, value in tournament_series_map.items():
+                tournament = self.client.get_tournament(key)
+                tournament['series'] = value
+                yield tournament
+            tournament_series_map = {}
 
         for key, value in tournament_series_map.items():
             tournament = self.client.get_tournament(key)
@@ -105,9 +114,9 @@ class AbiosDataSource(BaseDataSource):
                 continue
 
             data = {
-                'name': '{h} vs {a}'.format(
-                    h=home_participant.get('name'),
-                    a=away_participant.get('name')
+                'name': '{home} vs {away}'.format(
+                    home=home_participant.get('name'),
+                    away=away_participant.get('name')
                 ),
                 'event_date': (
                     self._reformat_dt(series.get('start'))
