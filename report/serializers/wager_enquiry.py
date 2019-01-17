@@ -27,6 +27,43 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
         events = []
         odds = []
 
+        if len(obj) > 0:
+            odd_id = obj[-1]['odds_ids']
+
+        odd_ids = ','.join(map(str, odd_id))
+        print(odd_ids)
+
+        if odd_ids:
+            with connection.cursor() as cursor:
+                query = """
+                    SELECT
+                        co.id,
+                        bet_type_name,
+                        bet_selection_won,
+                        rp.result as result
+                    FROM competition_odds co
+                    LEFT JOIN competition_resultprocessing rp ON
+                        co.id = rp.event_id
+                    WHERE co.id IN ({})
+                """ .format(odd_ids)
+                cursor.execute(query)
+                desc = cursor.description
+
+                for od in cursor.fetchall():
+                    od_raw = dict(zip([col[0] for col in desc], od))
+                    odds.append({
+                        'odds_id': od_raw.get('id'),
+                        'bet_type_name': od_raw.get('bet_type_name'),
+                        'bet_selection_won': (
+                            od_raw.get('bet_selection_won')
+                            if od_raw.get('bet_selection_won') else ""
+                        ),
+                        'result': (
+                            json.loads(raw.get('result'))
+                            if od_raw.get('result') else None
+                        )
+                    })
+
         # for rw in obj:
         #     if rw['event_id'] not in event_ids:
         #         event_ids.append(rw['event_id'])
@@ -91,7 +128,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
         for row in obj:
             # event_search = next((item for item in events if item["event_id"] == row['event_id']), False)
-            # odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
+            odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
             original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
             exchange_amount = round((original_amount * row['exchange_rate']),2)
             stakef = original_amount
@@ -140,7 +177,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'partner': row['partner_name'],
                 'member_code': row['member_code'],
                 'ip_address': row['ip_address'],
-                # 'event_name': event_search['event_name'],
+                'event_name': row['event_name'],
                 'competition_name':row['competition_name'],
                 'game_type_name': row['game_type_name'],
                 'stake-f': stakef,
@@ -153,11 +190,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'game_market_name': row['game_market_name'],
                 'competition_short_name': row['competition_short_name'],
                 'bet_selection': row['bet_selection_type'],
-                # 'bet_type_name': odds_search['bet_type_name'],
+                'bet_type_name': odds_search['bet_type_name'],
                 'country': row['country'],
                 'handicap_value': row['handicap'],
                 'event_id': row['event_id'],
-                # 'event_start_date': str(event_search['event_date'].isoformat() + 'Z'),
+                'event_start_date': str(row['event_datetime'].isoformat() + 'Z'),
                 'cancel_datetime': row['cancel_date'].isoformat() + 'Z' if row['cancel_date'] else None,
                 'odds':  round(row['odds'],2),
                 'euro_odds': round(row['other_odds'],2),
@@ -165,10 +202,10 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_odds': combo_odds,
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
-                # 'selection_won': odds_search['bet_selection_won'],
+                'selection_won': odds_search['bet_selection_won'],
                 'cancel_reason' : row['cancel_reason'],
                 # 'result_detail': self._get_result_detail(
-                #     event_search['result'],
+                #     odds_search['result'],
                 #     row['odds_id']
                 # )
             })
