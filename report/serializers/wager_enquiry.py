@@ -66,14 +66,14 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                         )
                     })
 
-                    # if result_detail:
-                    #     for js in result_detail:
-                    #         odds_id = od_raw.get('id')
-                    #         if odds_id not in odds_result:
-                    #             odds_result[odds_id] = {}
-                    #         odds_result[odds_id].update({
-                    #             'value' : js['value']
-                    #         })
+                    if result_detail:
+                        for js in result_detail:
+                            odds_id = od_raw.get('id')
+                            if odds_id not in odds_result:
+                                odds_result[odds_id] = {}
+                            odds_result[odds_id].update({
+                                'value' : js['value']
+                            })
 
                 #     odds.append({
                 #         'odds_id': od_raw.get('id'),
