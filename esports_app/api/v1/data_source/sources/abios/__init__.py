@@ -187,7 +187,7 @@ class AbiosDataSource(BaseDataSource):
         game_id = self.GAME_TYPE_ID_ABIOS_MAP[series['game']['id']]
         game_profile_list = (
             GameProfile.objects
-            .filter(game_type__id=game_id)
+            .filter(status=True, game_type__id=game_id)
             .values('id', 'game_profile_name')
         )
         for game_profile in game_profile_list:
