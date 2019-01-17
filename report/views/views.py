@@ -324,20 +324,44 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
             else:
                 combo_bet = dict(combo)
-                combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
-
-                if combo_bet['status'] == 'cancelled':
-                    combo_bt = queryset.filter(combo_bet_id=cb, status='cancelled').allow_filtering()
+                combo_bt_first = None
 
                 if combo_bet['result']:
-                    combo_bt = queryset.filter(combo_bet_id=cb,result=combo_bet['result']).allow_filtering()
+                    combo_bt_first = next(
+                        (
+                            bet for bet in combo_bets[cb]
+                            if bet.result == combo_bet['result']
+                        ),
+                        None
+                    )
+                    if not combo_bt_first:
+                        combo_bt_first = BetPlacement.objects.filter(
+                            combo_bet_id=cb,
+                            result=combo_bet['result']
+                        ).allow_filtering().limit(1).first()
+                elif combo_bet['status'] == 'cancelled':
+                    combo_bt_first = next(
+                        (
+                            bet for bet in combo_bets[cb]
+                            if bet.status == 'cancelled'
+                        ),
+                        None
+                    )
+                    if not combo_bt_first:
+                        combo_bt_first = BetPlacement.objects.filter(
+                            combo_bet_id=cb,
+                            status='cancelled'
+                        ).allow_filtering().limit(1).first()
+                else:
+                    combo_bt_first = (
+                        combo_bets[cb][0]
+                        if combo_bets[cb] else None
+                    )
 
-                combo_bt_first = combo_bt.first()
                 if not combo_bt_first:
                     continue
                 combo_dict = dict(combo_bt_first)
                 combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data], context={'request': request})
-
         return Response(serializer.data, status=status.HTTP_200_OK)

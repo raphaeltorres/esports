@@ -1,10 +1,11 @@
-from rest_framework import serializers
+import json
 from .models import *
 from bet.models import *
-from market.models import MarketType, MarketProfileSetting
-from django.core.exceptions import ObjectDoesNotExist
 from role.models import *
-import json
+from market.models import *
+from django.conf import settings
+from rest_framework import serializers
+from django.core.exceptions import ObjectDoesNotExist
 
 class GameMarketProfileSerializer(serializers.ModelSerializer):
 	id = serializers.IntegerField(required=False)
@@ -172,6 +173,14 @@ class GameSerializer(serializers.ModelSerializer):
 	class Meta:
 		model = GameType
 		fields = ('id','name','short_name','game_logo')
+
+	def to_representation(self, obj):
+		return {
+			'id':  obj.id,
+			'name': obj.name,
+			'short_name': obj.short_name,
+			'game_logo': settings.S3_URL + str(obj.game_logo) if obj.game_logo else None,
+		}
 
 	def create(self, validated_data):
 		game_type = GameType.objects.create(**validated_data)
