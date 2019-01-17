@@ -28,6 +28,7 @@ from market.views.winner import WinnerMarketWithNotSettledEventAPI
 from role import views as role
 from partner import views as partner
 from report import views as report
+from report.views.v2 import wager_enquiry as wager_enquiry
 from wallet import views as wallet
 from transaction import views as transaction
 from gcapi import views as gcapi
@@ -90,8 +91,9 @@ router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
 router.register(r'market-settlement', partner.MarketSettlementViewSet,'market-settlement')
 router.register(r'result-processing', competition_api.ResultProcessingViewSet,'result-processing')
 router.register(r'wager-report', report.WagerReportViewSet,'wager-report')
-router.register(r'wager-report-transaction', report.WagerEnquiryViewSet,'wager-report-transaction')
-router.register(r'wager-enquiry', report.WagerEnquiryViewSet,'wager-enquiry')
+router.register(r'wager-report-transaction', wager_enquiry.WagerEnquiryV2ViewSet,'wager-report-transaction')
+router.register(r'wager-enquiry', wager_enquiry.WagerEnquiryV2ViewSet,'wager-enquiry')
+router.register(r'v2/wager-enquiry', wager_enquiry.WagerEnquiryV2ViewSet,'wager-enquiry-v2')
 router.register(r'ip-report', report.IPReportViewSet, 'ip-report')
 
 router.register(r'audit-logs', role.AuditLogsViewSet,'audit-logs')
