@@ -93,7 +93,7 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 live_stream=sourced_competition.get('live_stream')
             )
             LOGGER.debug(
-                'Updated competition %s,%s',
+                'Updated competition %s, %s',
                 sourced_competition['source'],
                 sourced_competition['source_id']
             )
@@ -114,7 +114,7 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
             source_id=sourced_competition.get('source_id')
         )
         LOGGER.debug(
-            'Created competition %s,%s',
+            'Created competition %s, %s',
             sourced_competition['source'],
             sourced_competition['source_id']
         )
@@ -145,11 +145,20 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                     data.get('away_participant')
                 )
 
+            if not home_participant or not away_participant:
+                LOGGER.warning(
+                    'Not going to create event source_id: %s with '
+                    'no home/away participant (%s | %s)',
+                    data.get('source_id'), home_participant, away_participant
+                )
+                continue
+
             query = Event.objects.filter(
                 source=data['source'],
                 source_id=data['source_id']
             )
 
+            LOGGER.debug('Creating/updating event %s', data)
             if query.exists():
                 query.update(
                     name=data.get('name'),

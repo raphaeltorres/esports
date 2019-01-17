@@ -26,8 +26,8 @@ LOGGING = {
     'formatters': {
         'verbose': {
             'format': (
-                '{levelname} {asctime} {module} '
-                '{process:d} {thread:d} {message}'
+                '{levelname} {asctime} [ {pathname} {funcName} ] '
+                '{message}'
             ),
             'style': '{',
         },
@@ -43,11 +43,11 @@ LOGGING = {
     },
     'handlers': {
         'logfile': {
-            'level': 'WARNING',
+            'level': 'WARNING' if ENVIRONMENT == 'live' else 'DEBUG',
             'formatter': 'verbose',
             'class': 'logging.handlers.RotatingFileHandler',
             'filename': os.path.join(BASE_DIR, 'logs/app.log'),
-            'maxBytes': 30000,
+            'maxBytes': 250000,
             'backupCount': 10
         },
         'console': {
@@ -76,7 +76,7 @@ LOGGING = {
             'handlers': (
                 ['logfile', 'console', 'slack']
                 if ENVIRONMENT in ['dev', 'live']
-                else ['console']
+                else ['console', 'logfile']
             ),
             'level': 'DEBUG',
         },
