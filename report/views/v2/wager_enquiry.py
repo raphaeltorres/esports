@@ -105,18 +105,15 @@ class WagerEnquiryV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         combo_bets = {}
         combo_bet_ids = []
         combo_bet_data = {}
-        event_ids = []
         odds_ids = []
 
         for row in queryset.limit(None):
-            if row.event_id not in event_ids:
-                event_ids.append(row.event_id)
 
             if row.odds_id not in odds_ids:
                 odds_ids.append(row.odds_id)
 
             if not row.combo_status:
-                data = {**dict(row), **{'event_ids' : event_ids, 'odds_ids' : odds_ids}}
+                data = {**dict(row), **{'odds_ids' : odds_ids}}
                 bet_data.append(data)
             elif row.combo_status:
                 combo_bet_id = str(row.combo_bet_id)
@@ -148,7 +145,7 @@ class WagerEnquiryV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         combo_bet.pop('result')
                         combo_bet.pop('settlement_date_created')
                         combo_bet.pop('date_created')
-                        combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
+                        combo_data.append({**combo_dict, **combo_bet, **{'odds_ids' : odds_ids}})
                 else:
                     combo_bet = dict(combo)
                     combo_bt = queryset.filter(combo_bet_id=cb).allow_filtering()
@@ -163,7 +160,7 @@ class WagerEnquiryV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     if not combo_bt_first:
                         continue
                     combo_dict = dict(combo_bt_first)
-                    combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
+                    combo_data.append({**combo_dict, **combo_bet, **{'odds_ids' : odds_ids}})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data], context={'request': request})
 

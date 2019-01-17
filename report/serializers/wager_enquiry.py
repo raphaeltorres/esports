@@ -40,7 +40,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                         co.event_id,
                         bet_type_name,
                         bet_selection_won,
-                        rp.result as result
+                        rp.result as result,
+                        rp.result->'$[*].odds_id' as result_odds,
+                        rp.result->'$[*].value' as result_value
                     FROM competition_odds co
                     LEFT JOIN competition_resultprocessing rp ON
                         co.event_id = rp.event_id
@@ -51,17 +53,34 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
                 for od in cursor.fetchall():
                     od_raw = dict(zip([col[0] for col in desc], od))
-                    result_detail =  json.loads(od_raw.get('result')) if od_raw.get('result') else None
+                    oid = od_raw.get('id')
+                    result_detail = json.loads(od_raw.get('result')) if od_raw.get('result') else None
+                    result_odds = json.loads(od_raw.get('result_odds')) if od_raw.get('result_odds') else None
+                    result_value = json.loads(od_raw.get('result_value')) if od_raw.get('result_value') else None
 
-                    odds.append({
+                    if oid not in odds_data:
+                        odds_data[oid] = {}
+                    odds_data[oid].update({
                         'odds_id': od_raw.get('id'),
                         'result_detail': result_detail,
+                        'result_value': result_value,
+                        'result_odds' : result_odds,
                         'bet_type_name': od_raw.get('bet_type_name'),
                         'bet_selection_won': (
                             od_raw.get('bet_selection_won')
                             if od_raw.get('bet_selection_won') else ""
                         )
                     })
+
+                    # odds.append({
+                    #     'odds_id': od_raw.get('id'),
+                    #     'result_detail': result_detail,
+                    #     'bet_type_name': od_raw.get('bet_type_name'),
+                    #     'bet_selection_won': (
+                    #         od_raw.get('bet_selection_won')
+                    #         if od_raw.get('bet_selection_won') else ""
+                    #     )
+                    # })
 
                     # if result_detail:
                     #     for js in result_detail:
@@ -77,7 +96,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
 
    
         for row in obj:
-            odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
+            # odds_search = next((item for item in odds if item["odds_id"] == row['odds_id']), False)
+            odds_search = odds_data[row['odds_id']]
             original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
             exchange_amount = round((original_amount * row['exchange_rate']),2)
             stakef = original_amount
@@ -120,6 +140,15 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
             if q_bet_type and odds_search['bet_type_name'] != q_bet_type:
                 continue
 
+            result_detail = ''
+
+            if odds_search['result_value']:
+                result_odd = odds_search['result_odds']
+                result_value = odds_search['result_value']
+                odds_idx = result_odd.index(row['odds_id'])
+                result_detail = result_value[odds_idx] if result_value[odds_idx] else ''
+
+
             data.append({
                 'id': counter,
                 'bet_id': row['id'],
@@ -153,6 +182,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
                 'cancel_reason' : row['cancel_reason'],
+                'result_details' : result_detail 
                 # 'result_details' : odds_result[row['odds_id']]['value']
                 # 'result_detail': self._get_result_detail(
                 #     odds_search['result_detail'],
