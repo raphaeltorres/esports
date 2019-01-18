@@ -177,10 +177,11 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
                 'cancel_reason' : row['cancel_reason'],
-                'result_detail': self._get_result_detail(
-                    event_search['result'],
-                    row['odds_id']
-                )
+                'result_detail' : '0:0'
+                # 'result_detail': self._get_result_detail(
+                #     event_search['result'],
+                #     row['odds_id']
+                # )
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
