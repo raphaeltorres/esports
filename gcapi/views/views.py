@@ -1099,9 +1099,6 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                         om['max_bet_amount'] = raw.get('max_bet') * om['max_bet_weightage']
                         om.pop('max_bet_weightage')
 
-                        om['max_bet_amount'] = raw.get('max_bet') * om['max_bet_weightage']
-                        om.pop('max_bet_weightage')
-
                         markets.append(om)
                     markets = self._ordered_market_list(markets)
 
