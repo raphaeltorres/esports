@@ -928,7 +928,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         return Response(dates)
 
     def list(self, request):
-        WEB_AGENT_RE=re.compile(r".*(Mozilla|Macintosh|Chrome|Safari)",re.IGNORECASE)
+        WEB_AGENT_RE=re.compile(r".*(Macintosh|Windows)",re.IGNORECASE)
         if WEB_AGENT_RE.match(request.META.get('HTTP_USER_AGENT')):
             channel = 'web'
         else:
