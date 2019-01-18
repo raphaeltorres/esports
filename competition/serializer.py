@@ -332,9 +332,6 @@ class EventSerializer(serializers.ModelSerializer):
         return instance
 
     def to_representation(self, obj):
-        game_profile_id = obj.competition.game_profile.id
-        game_profile_name = obj.competition.game_profile.game_profile_name
-
         if obj.game_profile:
             game_profile_id = obj.game_profile.id
             game_profile_name = obj.game_profile.game_profile_name

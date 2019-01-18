@@ -33,7 +33,10 @@ class AbiosClient:
         )
 
         if response.status_code != 200:
-            LOGGER.warning('Unable to login in abios system')
+            LOGGER.warning(
+                'Unable to login in abios system, %s, %s',
+                response.status_code, response.content
+            )
             return False
 
         response_data = response.json()
