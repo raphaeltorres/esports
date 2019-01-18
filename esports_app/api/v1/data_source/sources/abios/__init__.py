@@ -3,6 +3,8 @@ from datetime import datetime
 import logging
 import re
 
+from django.conf import settings
+
 from game.models import GameProfile
 
 from ..base import BaseDataSource
@@ -24,8 +26,8 @@ class AbiosDataSource(BaseDataSource):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.client = AbiosClient(
-            username='rapidinc',
-            password='8367857ee8dd9ccce59eaa30fa83dac8c2611691c133eeead1'
+            username=settings.DATA_SOURCE_ABIOS_USERNAME,
+            password=settings.DATA_SOURCE_ABIOS_PASSWORD
         )
 
     def get_competitions(
@@ -52,7 +54,7 @@ class AbiosDataSource(BaseDataSource):
                     competition.get('end') + 'T23:59:59'
                     if competition.get('end') else None
                 ),
-                'game_type_id': (
+                'game_type': (
                     self.GAME_TYPE_ID_ABIOS_MAP[game.get('id')]
                     if game.get('id') else None
                 ),
@@ -172,7 +174,7 @@ class AbiosDataSource(BaseDataSource):
         return {
             'name': participant.get('name'),
             'short_name': participant.get('short_name'),
-            'game_type_id': (
+            'game_type': (
                 self.GAME_TYPE_ID_ABIOS_MAP[game.get('id')]
                 if game and game.get('id') else None
             ),
@@ -200,7 +202,7 @@ class AbiosDataSource(BaseDataSource):
             if int(matches.group('bet_of_num')) == int(series.get('bestOf')):
                 return game_profile['id']
 
-        LOGGER.warning(
+        GER.warning(
             'No game profile found for game_id: %s, bestOf: %s',
             game_id, series.get('bestOf')
         )

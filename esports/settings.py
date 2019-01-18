@@ -1,5 +1,7 @@
+import json
 import os.path
 import sys
+
 
 ENVIRONMENT = None
 SLACK_LOGGER_API_KEY = None
@@ -8,13 +10,41 @@ SLACK_ENV_CHANNEL = {
     'live': 'esports-live-logs'
 }
 
+# Data source integration
+DATA_SOURCE_ESPORTS_USERNAME = None
+DATA_SOURCE_ESPORTS_PASSWORD = None
+DATA_SOURCE_ESPORTS_BASE_API_URL = None
+DATA_SOURCE_ABIOS_USERNAME = None
+DATA_SOURCE_ABIOS_PASSWORD = None
+
+
+json_settings_filepath = None
 if(os.path.isfile('/etc/config/production.json')):
     from esports.production import *
+    json_settings_filepath = '/etc/config/production.json'
 elif(os.path.isfile('/etc/config/development.json')):
     from esports.development import *
+    json_settings_filepath = '/etc/config/development.json'
 else:
     from esports.local import *
 
+json_settings = {}
+if json_settings_filepath:
+    with open(json_settings_filepath) as fp:
+        json_settings = json.load(fp)
+
+if 'esports-data-source' in json_settings:
+    ds_settings = json_settings.get('esports-data-source')
+    DATA_SOURCE_ESPORTS_USERNAME = \
+            ds_settings.get('DATA_SOURCE_ESPORTS_USERNAME')
+    DATA_SOURCE_ESPORTS_PASSWORD = \
+            ds_settings.get('DATA_SOURCE_ESPORTS_PASSWORD')
+    DATA_SOURCE_ESPORTS_BASE_API_URL = \
+            ds_settings.get('DATA_SOURCE_ESPORTS_BASE_API_URL')
+    DATA_SOURCE_ABIOS_USERNAME = \
+            ds_settings.get('DATA_SOURCE_ABIOS_USERNAME')
+    DATA_SOURCE_ABIOS_PASSWORD = \
+            ds_settings.get('DATA_SOURCE_ABIOS_PASSWORD')
 
 INSTALLED_APPS += [
     'esports_app'

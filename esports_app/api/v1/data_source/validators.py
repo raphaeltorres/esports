@@ -9,7 +9,7 @@ SOURCE_EVENT_CREATED = 'source_event_created'
 class Participant(Schema):
     name = fields.Str()
     short_name = fields.Str(required=False, allow_none=True)
-    game_type_id = fields.Integer()
+    game_type = fields.Integer()
     participant_type = fields.Str()
     status = fields.Boolean(default=True)
     source = fields.Str(required=True)
@@ -45,7 +45,7 @@ class Competition(Schema):
     order_number = fields.Integer(required=False, default=1)
     market_profile = fields.Integer(required=False, allow_none=True)
     status = fields.Boolean(default=True)
-    game_type_id = fields.Integer()
+    game_type = fields.Integer()
     combo_bet = fields.Boolean(default=True)
     start_date = fields.DateTime()
     end_date = fields.DateTime(required=False, allow_none=True)
