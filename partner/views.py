@@ -417,10 +417,6 @@ class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                                       WHERE log_datetime >= DATE_SUB(NOW(), INTERVAL 10 MINUTE) 
                                       GROUP BY partner_id, channel) temp 
                      WHERE p.id = temp.partner_id"""
-            # sql = """SELECT name, partner_id, channel, count(DISTINCT(member_code)) as channel_count
-            #          FROM partner_member_log pml, partner p WHERE pml.partner_id = p.id
-            #          AND log_datetime >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)
-            #          GROUP BY partner_id, channel""".format(ids)
 
             cursor.execute(sql)
             desc = cursor.description
