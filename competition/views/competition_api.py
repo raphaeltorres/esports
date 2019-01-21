@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import render
 from django.contrib.auth import authenticate
 from django.db.models import Case, When , Value
@@ -23,6 +25,10 @@ import logging
 from django.conf import settings
 from datetime import datetime,tzinfo,timedelta
 from esports.utils import *
+
+
+LOGGER = logging.getLogger(__name__)
+
 
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -445,23 +451,27 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             event = connection.cursor()
             odd = connection.cursor()
 
-            sql = """SELECT
-                        ev.id as event_id,
-                        ev.name,
-                        ev.event_date,
-                        cp.name as competition_name,
-                        gm.name as game_type_name,
-                        rp.id,
-                        rp.id as result_process_id,
-                        rp.result,
-                        rp.result_status,
-                        rp.settlement_status
-                     FROM event ev
-                     LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
-                     LEFT JOIN competition cp ON cp.id = ev.competition_id
-                     LEFT JOIN game_type gm ON gm.id = cp.game_type_id
-                     WHERE ev.id IN ({})
-                     ORDER BY {} ASC""".format(ids, sort)
+            sql = """
+                SELECT
+                    ev.id as event_id,
+                    ev.name,
+                    ev.event_date,
+                    cp.name as competition_name,
+                    gm.name as game_type_name,
+                    rp.id,
+                    rp.id as result_process_id,
+                    rp.result,
+                    rp.result_status,
+                    rp.settlement_status,
+                    ev.source as source,
+                    ev.source_id as source_id
+                FROM event ev
+                LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
+                LEFT JOIN competition cp ON cp.id = ev.competition_id
+                LEFT JOIN game_type gm ON gm.id = cp.game_type_id
+                WHERE ev.id IN ({})
+                ORDER BY {} ASC
+            """.format(ids, sort)
 
             event.execute(sql)
             event_desc = event.description
@@ -599,16 +609,18 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                 rounds = sorted(round_market, key=lambda k: k['game_market_name'])
 
                 data = {
-                         "event_id": raw['event_id'],
-                         "result_process_id" : raw['result_process_id'],
-                         "event_name": raw['name'],
-                         "event_date": raw['event_date'].isoformat() + 'Z',
-                         "game_type_name": raw['game_type_name'],
-                         "competition_name": raw['competition_name'],
-                         "result_status": result_status,
-                         "settlement_status": settlement_status,
-                         "result": [*matches, *maps, *rounds]
-                    }
+                    "event_id": raw['event_id'],
+                    "result_process_id": raw['result_process_id'],
+                    "event_name": raw['name'],
+                    "event_date": raw['event_date'].isoformat() + 'Z',
+                    "game_type_name": raw['game_type_name'],
+                    "competition_name": raw['competition_name'],
+                    "result_status": result_status,
+                    "settlement_status": settlement_status,
+                    'source': raw['source'],
+                    'source_id': raw['source_id'],
+                    "result": [*matches, *maps, *rounds]
+                }
 
                 result_process.append(data)
 
