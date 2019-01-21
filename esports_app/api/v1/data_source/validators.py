@@ -37,6 +37,8 @@ class Event(Schema):
         allow_none=True
     )
     ground_type = fields.Str(required=False, default='Neutral')
+    max_bet = fields.Float(required=False, default=10000)
+    max_payout = fields.Float(required=False, default=10000)
 
 class Competition(Schema):
     name = fields.Str()
