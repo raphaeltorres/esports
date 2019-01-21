@@ -225,7 +225,8 @@ class EventSerializer(serializers.ModelSerializer):
             # if we have source & source_id check if name already exists
             # and just update it
             instance = Event.objects.filter(
-                name=validated_data.get('name')
+                name=validated_data.get('name'),
+                event_date=validated_data.get('event_date')
             ).first()
             if instance:
                 return self.update(instance, validated_data)
