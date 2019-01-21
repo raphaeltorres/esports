@@ -738,7 +738,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'partner' : row['partner_name'],
                     'member_code' : row['member_code'],
                     'ip_address' : row['ip_address'],
-                    'event_name' : event_search['event_name'],
+                    'event_name' : row['event_name'],
                     'competition_id' : event_search['competition_id'],
                     'competition_name' :row['competition_name'],
                     'game_type_name' : row['game_type_name'],
