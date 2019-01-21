@@ -1729,7 +1729,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             'game_logo': game_logo,
             'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
             'competition_id': raw.get('competition_id'),
-            'competition_name': competition_name,
+            'competition_name': competition_short_name if competition_short_name else competition_name,
             'competition_short_name': competition_short_name if competition_short_name else competition_name,
             'participant_home': raw.get('participant_home'),
             'participant_home_logo': participant_home_logo if participant_home_logo else game_logo,
@@ -1992,7 +1992,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'game_logo': game_logo,
                     'competition_logo': settings.S3_URL + raw.get('competition_logo') if raw.get('competition_logo') else None,
                     'competition_id': raw.get('competition_id'),
-                    'competition_name': competition_name,
+                    'competition_name': competition_short_name if competition_short_name else competition_name,
                     'competition_short_name': competition_short_name if competition_short_name else competition_name,
                     'participant_home_name': (
                         raw.get('participant_home_short_name')
