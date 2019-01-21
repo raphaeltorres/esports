@@ -17,6 +17,9 @@ from django.utils import timezone
 from esports.utils import *
 
 
+LOGGER = logging.getLogger(__name__)
+
+
 class CompetitionSerializer(serializers.ModelSerializer):
     game_type = serializers.PrimaryKeyRelatedField(
         required=True,
@@ -91,6 +94,21 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return competition
 
     def update(self, instance, validated_data):
+        is_from_integration = False
+        request = self.context.get('request')
+        if request:
+            is_from_integration = \
+                'esports-data' in request.META.get('HTTP_USER_AGENT')
+
+        if is_from_integration:
+            if 'game_profile' in validated_data:
+                validated_data.pop('game_profile')
+            if 'live_stream' in validated_data:
+                validated_data.pop('live_stream')
+            if 'game_type' in validated_data:
+                validated_data.pop('game_type')
+            LOGGER.debug('Got Competition update from data integration')
+
         instance.name = validated_data.get('name', instance.name)
         instance.short_name = validated_data.get('short_name', instance.short_name)
         instance.game_type = validated_data.get('game_type', instance.game_type)
@@ -212,7 +230,15 @@ class EventSerializer(serializers.ModelSerializer):
             if instance:
                 return self.update(instance, validated_data)
 
+        validated_data['game_profile_id'] = (
+            validated_data.pop('game_profile')
+            if 'game_profile' in validated_data else None
+        )
         event = Event.objects.create(**validated_data)
+        validated_data['game_profile'] = (
+            validated_data.pop('game_profile_id')
+            if 'game_profile_id' in validated_data else None
+        )
 
         game_profile = event.competition.game_profile
         if validated_data.get('game_profile'):
@@ -314,6 +340,27 @@ class EventSerializer(serializers.ModelSerializer):
         return event
 
     def update(self, instance, validated_data):
+        is_from_integration = False
+        request = self.context.get('request')
+        if request:
+            is_from_integration = \
+                'esports-data' in request.META.get('HTTP_USER_AGENT')
+
+        if is_from_integration:
+            if 'game_profile' in validated_data:
+                validated_data.pop('game_profile')
+            if 'live_stream' in validated_data:
+                validated_data.pop('live_stream')
+            if 'game_type' in validated_data:
+                validated_data.pop('game_type')
+            if 'max_bet' in validated_data:
+                validated_data.pop('max_bet')
+            if 'max_payout' in validated_data:
+                validated_data.pop('max_payout')
+            if 'scoreline' in validated_data:
+                validated_data.pop('scoreline')
+            LOGGER.debug('Got Event update from data integration')
+
         instance.name = validated_data.get('name', instance.name)
         instance.competition = validated_data.get('competition', instance.competition)
         instance.home_participant = validated_data.get('home_participant', instance.home_participant)
@@ -347,7 +394,6 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data['away_participant'] = instance.away_participant.id
         validated_data['event_date'] = instance.event_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_date', False) else None
         validated_data['event_closed_date'] = instance.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_closed_date', False) else None
-
 
         request = self.context['request']
         audit = CassAuditLogs.esport_audit_logs(instance.id, 'Update', 'Event', 'Event', validated_data, request.user.username)
@@ -450,7 +496,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
                 'source_id' in validated_data:
             instance = Participant.objects.filter(
                 name=validated_data.get('name'),
-                game_type__id=validated_data.get('game_type'),
+                game_type=validated_data.get('game_type'),
                 participant_type=validated_data.get('participant_type')
             ).first()
             if instance:

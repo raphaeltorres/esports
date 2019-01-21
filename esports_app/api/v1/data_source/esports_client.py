@@ -93,6 +93,7 @@ class EsportsClient:
         competition = self._get_competition(data)
 
         if competition:
+            data.pop('game_profile')
             response = self.request_session.patch(
                 '{0}{1}/{2}'.format(
                     self.base_api_url,
@@ -135,6 +136,10 @@ class EsportsClient:
         event = self._get_event(data)
 
         if event:
+            data.pop('max_bet')
+            data.pop('max_payout')
+            data.pop('live_stream')
+            data.pop('game_profile')
             response = self.request_session.patch(
                 '{0}{1}/{2}'.format(
                     self.base_api_url,

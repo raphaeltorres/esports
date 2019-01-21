@@ -135,7 +135,7 @@ class AbiosDataSource(BaseDataSource):
                 ),
                 'game_profile': self._get_game_profile_id(series),
                 'live_stream': (
-                    series.get('casters')[0].get('ur')
+                    series.get('casters')[0].get('url')
                     if series.get('casters') else None
                 ),
                 'source_competition_id': competition.get('id'),

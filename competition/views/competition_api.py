@@ -135,13 +135,20 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
 
     def create(self, request):
         response = {}
-        serializer = CompetitionSerializer(data=request.data, context={'request': request})
+        serializer = CompetitionSerializer(
+            data=request.data, context={'request': request}
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_serializer(self, *args, **kwargs):
+        return CompetitionSerializer(
+            *args, **kwargs, context={'request': self.request}
+        )
 
 class CompetitionUnsettledViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -245,13 +252,20 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
 
     def create(self, request):
         response = {}
-        serializer = EventSerializer(data=request.data, context={'request': request})
+        serializer = EventSerializer(
+            data=request.data, context={'request': request}
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_serializer(self, *args, **kwargs):
+        return EventSerializer(
+            *args, **kwargs, context={'request': self.request}
+        )
 
 class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
