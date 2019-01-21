@@ -43,6 +43,9 @@ class AbiosDataSource(BaseDataSource):
             if not game:
                 continue
 
+            if competition.get('deleted_at'):
+                continue
+
             events = self._get_events(competition)
             yield {
                 'name': competition.get('title'),
@@ -65,7 +68,8 @@ class AbiosDataSource(BaseDataSource):
                 'game_profile': (
                     events[0].get('game_profile')
                     if events else None
-                )
+                ),
+                'status': (competition.get('deleted_at') is None)
             }
 
     def _get_competitions(
@@ -105,6 +109,10 @@ class AbiosDataSource(BaseDataSource):
 
         for series in series_list:
             home_participant = self._get_participant(series, 0)
+
+            if series.get('deleted_at'):
+                continue
+
             if not home_participant:
                 LOGGER.info(
                     'Not going to process series %s without home participant',
