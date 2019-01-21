@@ -122,7 +122,6 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 )
                 continue
 
-            LOGGER.warning('competition %s', competition)
             data['competition'] = competition['id']
             data['home_participant'] = (
                 home_participant.get('id')
