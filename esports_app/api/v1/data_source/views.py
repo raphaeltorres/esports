@@ -80,9 +80,10 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 continue
 
             LOGGER.debug(
-                'Created competition %s, %s',
+                'Created competition %s, %s, %s',
                 data['source'],
-                data['source_id']
+                data['source_id'],
+                data
             )
 
             self._create_events(created_competition, events_list)
@@ -122,7 +123,6 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 )
                 continue
 
-            LOGGER.warning('competition %s', competition)
             data['competition'] = competition['id']
             data['home_participant'] = (
                 home_participant.get('id')

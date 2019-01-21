@@ -71,7 +71,10 @@ class CompetitionSerializer(serializers.ModelSerializer):
         )
         validated_data['market_profile'] = None
         validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
-        validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
+        validated_data['end_date'] = (
+            competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
+            if competition.end_date else None
+        )
         validated_data['competition_logo'] = None
 
         request = self.context['request']
@@ -187,6 +190,16 @@ class EventSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        if 'source' in validated_data and \
+                'source_id' in validated_data:
+            # if we have source & source_id check if name already exists
+            # and just update it
+            instance = Event.objects.filter(
+                name=validated_data.get('name')
+            ).first()
+            if instance:
+                return self.update(instance, validated_data)
+
         event = Event.objects.create(**validated_data)
 
         game_profile = event.competition.game_profile
@@ -299,11 +312,14 @@ class EventSerializer(serializers.ModelSerializer):
         instance.event_date = validated_data.get('event_date', instance.event_date)
         instance.event_closed_date = validated_data.get('event_closed_date', instance.event_closed_date)
         instance.ground_type = validated_data.get('ground_type', instance.ground_type)
-        instance.live_stream  = validated_data.get('live_stream', instance.live_stream)
+        instance.live_stream = validated_data.get('live_stream', instance.live_stream)
         instance.status = validated_data.get('status', instance.status)
         instance.scoreline = validated_data.get('scoreline', instance.scoreline)
         instance.max_bet = validated_data.get('max_bet', instance.max_bet)
         instance.max_payout = validated_data.get('max_payout', instance.max_payout)
+        instance.source = validated_data.get('source', instance.source)
+        instance.source_id = \
+            validated_data.get('source_id', instance.source_id)
 
         if validated_data.get('event_date'):
             event_date = instance.event_date.strftime("%Y%m%d%H%M%S")
@@ -316,6 +332,7 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data['away_participant'] = instance.away_participant.id
         validated_data['event_date'] = instance.event_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_date', False) else None
         validated_data['event_closed_date'] = instance.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_closed_date', False) else None
+
 
         request = self.context['request']
         audit = CassAuditLogs.esport_audit_logs(instance.id, 'Update', 'Event', 'Event', validated_data, request.user.username)
@@ -332,6 +349,8 @@ class EventSerializer(serializers.ModelSerializer):
         return instance
 
     def to_representation(self, obj):
+        game_profile_id = None
+        game_profile_name = None
         if obj.game_profile:
             game_profile_id = obj.game_profile.id
             game_profile_name = obj.game_profile.game_profile_name

@@ -83,12 +83,18 @@ class AbiosDataSource(BaseDataSource):
             for key, value in tournament_series_map.items():
                 tournament = self.client.get_tournament(key)
                 tournament['series'] = value
+                if value:
+                    tournament['game_profile_id'] = \
+                        value[0].get('game_profile_id')
                 yield tournament
             tournament_series_map = {}
 
         for key, value in tournament_series_map.items():
             tournament = self.client.get_tournament(key)
             tournament['series'] = value
+            if value:
+                tournament['game_profile_id'] = \
+                    value[0].get('game_profile_id')
             yield tournament
 
     def _get_events(self, competition: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -150,6 +156,7 @@ class AbiosDataSource(BaseDataSource):
                 'source_id': str(series.get('id')),
                 'home_participant': home_participant,
                 'away_participant': away_participant,
+                'status': (series.get('deleted_at') is None)
             }
             events_list.append(data)
         return events_list
