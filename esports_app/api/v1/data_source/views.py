@@ -69,9 +69,9 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
             if not valid:
                 continue
 
-            status, created_competition = \
+            succeed, created_competition = \
                     self.esports_client.create_competition(data)
-            if not status:
+            if not succeed:
                 LOGGER.debug(
                     'Unable to create competition %s, %s',
                     data['source'],
@@ -80,10 +80,11 @@ class ProcessDataSourceViewSet(viewsets.ViewSet):
                 continue
 
             LOGGER.debug(
-                'Created competition %s, %s, %s',
+                'Created competition %s, %s, %s, <<<<<---- %s',
                 data['source'],
                 data['source_id'],
-                data
+                data,
+                competition
             )
 
             self._create_events(created_competition, events_list)

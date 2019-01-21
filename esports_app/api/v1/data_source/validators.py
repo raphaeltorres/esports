@@ -21,7 +21,7 @@ class Event(Schema):
     event_date = fields.DateTime(required=False, allow_none=True)
     event_closed_date = fields.DateTime(required=False, allow_none=True)
     status = fields.Boolean(default=True)
-    game_profile_id = fields.Integer()
+    game_profile = fields.Integer()
     live_stream = fields.Url(required=False, allow_none=True)
     source_competition_id = fields.Integer(required=True)
     source = fields.Str(required=True)
@@ -41,7 +41,7 @@ class Event(Schema):
 class Competition(Schema):
     name = fields.Str()
     short_name = fields.Str(required=False, allow_none=True)
-    game_profile_id = fields.Integer(required=False, allow_none=True)
+    game_profile = fields.Integer(required=False, allow_none=True)
     order_number = fields.Integer(required=False, default=1)
     market_profile = fields.Integer(required=False, allow_none=True)
     status = fields.Boolean(default=True)
