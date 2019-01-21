@@ -43,9 +43,10 @@ class AbiosDataSource(BaseDataSource):
             if not game:
                 continue
 
+            events = self._get_events(competition)
             yield {
                 'name': competition.get('title'),
-                'short_name': competition.get('abbrev'),
+                'short_name': competition.get('short_title'),
                 'start_date': (
                     competition.get('start') + 'T00:00:00'
                     if competition.get('start') else None
@@ -60,7 +61,11 @@ class AbiosDataSource(BaseDataSource):
                 ),
                 'source': 'abios',
                 'source_id': str(competition.get('id')),
-                'events': self._get_events(competition)
+                'events': events,
+                'game_profile': (
+                    events[0].get('game_profile')
+                    if events else None
+                )
             }
 
     def _get_competitions(
@@ -83,18 +88,12 @@ class AbiosDataSource(BaseDataSource):
             for key, value in tournament_series_map.items():
                 tournament = self.client.get_tournament(key)
                 tournament['series'] = value
-                if value:
-                    tournament['game_profile_id'] = \
-                        value[0].get('game_profile_id')
                 yield tournament
             tournament_series_map = {}
 
         for key, value in tournament_series_map.items():
             tournament = self.client.get_tournament(key)
             tournament['series'] = value
-            if value:
-                tournament['game_profile_id'] = \
-                    value[0].get('game_profile_id')
             yield tournament
 
     def _get_events(self, competition: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -134,9 +133,9 @@ class AbiosDataSource(BaseDataSource):
                     self._reformat_dt(series.get('end'))
                     if series.get('end') else None
                 ),
-                'game_profile_id': self._get_game_profile_id(series),
+                'game_profile': self._get_game_profile_id(series),
                 'live_stream': (
-                    series.get('casters')[0].get('ur')
+                    series.get('casters')[0].get('url')
                     if series.get('casters') else None
                 ),
                 'source_competition_id': competition.get('id'),
@@ -190,7 +189,6 @@ class AbiosDataSource(BaseDataSource):
             'source': 'abios',
             'source_id': str(participant.get('id'))
         }
-
 
     def _get_game_profile_id(self, series: Dict[str, Any]) -> Optional[int]:
         game_id = self.GAME_TYPE_ID_ABIOS_MAP[series['game']['id']]
