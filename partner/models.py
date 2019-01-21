@@ -66,6 +66,7 @@ class Partner(ChangesMixin, models.Model):
     exchange_rate = models.FloatField(default=1.0, null=True, blank=True, help_text="Partner Exchange Rate")
     auth_token = models.UUIDField(default=uuid.uuid4, db_index=True, editable=True, help_text="Partners Auth Token")
     callback = models.CharField(max_length=255, null=True, blank=True, help_text="Call back url of the partner.")
+    virtual = models.BooleanField(default=False)
 
     class Meta:
     	db_table = "partner"

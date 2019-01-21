@@ -177,6 +177,7 @@ class BetPlacement(Model):
     member_status = columns.Text(required=False)
     handicap = columns.Float(required=False)
     status = columns.Text(required=True, index=True)
+    virtual = columns.Boolean(required=False, index=False, default=False)
     combo_status = columns.Boolean(required=False, index=True, default=False)
     combo_bet_status = columns.Integer(required=False, default=0)
     cancel_date = columns.DateTime()
