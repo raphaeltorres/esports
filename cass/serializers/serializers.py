@@ -487,6 +487,8 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.competition_short_name = odds_data.event.competition.short_name
         bets.partner_account_data = partner_account_data
 
+        bets.virtual = partner_account_data.partner_account.virtual
+
         try:
             bets.account_category_name = partner_account_data.category.category_name
             bets.account_category_color_code = partner_account_data.category.color_code
@@ -523,11 +525,15 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         if errors:
             raise serializers.ValidationError(errors)
 
-        market_rules = odds_data.apply_market_rules(bets)
+        if bets.virtual:
+            market_rules = bets.odds_id
+        else:
 
-        if isinstance(market_rules,dict):
-            if 'errors' in market_rules:
-                raise serializers.ValidationError(market_rules)
+            market_rules = odds_data.apply_market_rules(bets)
+
+            if isinstance(market_rules,dict):
+                if 'errors' in market_rules:
+                    raise serializers.ValidationError(market_rules)
 
         bets.odds_id = validated_data.get('odds_id')
 

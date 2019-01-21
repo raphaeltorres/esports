@@ -619,7 +619,8 @@ class PartnerSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Partner
-		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 'status', 'callback', 'auth_token', 'exchange_rate')
+		fields = ('id','name', 'partner_code', 'url', 'currency', 'royalty_settings', 
+				  'status', 'callback', 'auth_token', 'exchange_rate', 'virtual')
 
 	def create(self, validated_data):
 		partner = Partner.objects.create(**validated_data)
@@ -634,6 +635,7 @@ class PartnerSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 		instance.callback = validated_data.get('callback', instance.callback)
 		instance.exchange_rate = validated_data.get('exchange_rate', instance.exchange_rate)
+		instance.virtual = validated_data.get('virtual', instance.virtual)
 
 		audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Partner', 'Partner', validated_data)
 
