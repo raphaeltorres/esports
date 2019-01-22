@@ -202,12 +202,13 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'total_bets_draw', total_bets_draw ) as odds_json 
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
-                            ORDER BY event_id ASC""".format(ids)
-            
+                            ORDER BY competition_odds.game_market_name, competition_odds.order_number ASC""".format(ids)
+                            
             odd.execute(odds_sql)
             odd_desc = odd.description
 
             odds_data = []
+            odds = {}
 
             for rw in odd.fetchall():
                 h = ['home', 'odd', 'over', 'yes']
@@ -216,6 +217,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                 
                 odds_raw = dict(zip([col[0] for col in odd_desc], rw))
                 odd_js = json.loads(odds_raw.get('odds_json'))
+                odds_id = odd_js['odds_id']
+                event_id = odds_raw.get('event_id')
 
                 handicap = False
                 if odd_js['interval'] !='NA' and (odd_js['handicap_from'] != 0 and odd_js['handicap_to'] != 0):
@@ -242,7 +245,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
                 event_odds = {
                     'event_id' : odds_raw.get('event_id'),
-                    'odds_id' : odd_js['odds_id'],
+                    'odds_id' : odds_id,
                     'market_option' : odd_js['market_option'],
                     'game_market_name' : odd_js['game_market_name'] if odd_js['game_market_name'] else odd_js['market_type_name'],
                     'market_name' : odd_js['market_type_name'],
@@ -304,11 +307,17 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                             'number_bets_draw': 0
                     })
 
+
+                if event_id not in odds:
+                    odds[event_id] = []
+                odds[event_id].append(event_odds)
+
                 odds_data.append(event_odds)
 
             for row in event.fetchall():
                 raw = dict(zip([col[0] for col in event_desc], row))
-                event_odds = [rw for rw in odds_data if rw.get('event_id') == raw.get('id')]
+                # event_odds = [rw for rw in odds_data if rw.get('event_id') == raw.get('id')]
+                event_odds = odds[raw['id']]
 
                 event_data = {
                         'event_id' : raw['id'],
