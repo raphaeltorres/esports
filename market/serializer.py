@@ -506,6 +506,7 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 
 		order_number = validated_data.get('order_number', None)
 		instance.order_number = order_number
+		instance.save()
 
 		return instance
 
