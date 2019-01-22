@@ -97,7 +97,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         is_from_integration = False
         request = self.context.get('request')
-        if request:
+        if request and request.META and \
+                'HTTP_USER_AGENT' in request.META:
             is_from_integration = \
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
@@ -368,7 +369,8 @@ class EventSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         is_from_integration = False
         request = self.context.get('request')
-        if request:
+        if request and request.META and \
+                'HTTP_USER_AGENT' in request.META:
             is_from_integration = \
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
