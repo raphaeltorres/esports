@@ -454,7 +454,8 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 
 	class Meta:
 		model = Odds
-		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 'handicap_from', 'handicap_to', 'interval', 'odds','base_spread','max_bet_weightage')
+		fields = ('id','event','bet_type','game_market_name','market_option', 'market_type_name', 'market_type_short_name', 
+			'handicap_from', 'handicap_to', 'interval', 'odds','base_spread','max_bet_weightage', 'order_number')
 
 	def validate(self, data):
 		request = self.context['request']
@@ -500,6 +501,14 @@ class MarketOddsSerializer(serializers.ModelSerializer):
 		audit = AuditLogs.esport_audit_logs(odds.id, 'Create', 'odds', 'odds', validated_data)
 
 		return odds
+
+	def update(self, instance, validated_data):
+
+		order_number = validated_data.get('order_number', None)
+		instance.order_number = order_number
+		instance.save()
+
+		return instance
 
 
 

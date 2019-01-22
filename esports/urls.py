@@ -151,4 +151,6 @@ urlpatterns = [
     url(r'^gameclient/event/(?P<id>[0-9]+)$', gameclient.events, name='event-view'),
     url(r'^gameclient/event/detail/(?P<id>[0-9]+)$', gameclient.event_detail, name='event-detail'),
     url(r'^gameclient/place-bet$', gameclient.place_bet, name='place-bet'),
+
+    url(r'^', include('esports_app.urls')),
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)

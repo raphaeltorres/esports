@@ -8,6 +8,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
 from django.db.models import Q
+from django.db import transaction
 import re, collections
 from cass.models import CassAuditLogs, CassAuditChanges
 
@@ -17,14 +18,18 @@ from django.utils import timezone
 from esports.utils import *
 
 
+LOGGER = logging.getLogger(__name__)
+
+
 class CompetitionSerializer(serializers.ModelSerializer):
     game_type = serializers.PrimaryKeyRelatedField(
         required=True,
         queryset=GameType.objects.all()
     )
     game_profile = serializers.PrimaryKeyRelatedField(
-        required=True,
-        queryset=GameProfile.objects.all()
+        required=False,
+        queryset=GameProfile.objects.all(),
+        allow_null=True
     )
     source = serializers.CharField(
         required=False,
@@ -61,13 +66,27 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        if 'source' in validated_data and \
+                'source_id' in validated_data:
+            instance = Competition.objects.filter(
+                name=validated_data.get('name')
+            ).first()
+            if instance:
+                return self.update(instance, validated_data)
+
         competition = Competition.objects.create(**validated_data)
 
         validated_data['game_type'] = competition.game_type.id
-        validated_data['game_profile'] = competition.game_profile.id
+        validated_data['game_profile'] = (
+            competition.game_profile.id
+            if competition.game_profile else None
+        )
         validated_data['market_profile'] = None
         validated_data['start_date'] = competition.start_date.strftime('%Y-%m-%d %H:%M:%S')
-        validated_data['end_date'] = competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
+        validated_data['end_date'] = (
+            competition.end_date.strftime('%Y-%m-%d %H:%M:%S')
+            if competition.end_date else None
+        )
         validated_data['competition_logo'] = None
 
         request = self.context['request']
@@ -76,6 +95,21 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return competition
 
     def update(self, instance, validated_data):
+        is_from_integration = False
+        request = self.context.get('request')
+        if request:
+            is_from_integration = \
+                'esports-data' in request.META.get('HTTP_USER_AGENT')
+
+        if is_from_integration:
+            if 'game_profile' in validated_data:
+                validated_data.pop('game_profile')
+            if 'live_stream' in validated_data:
+                validated_data.pop('live_stream')
+            if 'game_type' in validated_data:
+                validated_data.pop('game_type')
+            LOGGER.debug('Got Competition update from data integration')
+
         instance.name = validated_data.get('name', instance.name)
         instance.short_name = validated_data.get('short_name', instance.short_name)
         instance.game_type = validated_data.get('game_type', instance.game_type)
@@ -88,9 +122,16 @@ class CompetitionSerializer(serializers.ModelSerializer):
         instance.end_date = validated_data.get('end_date', instance.end_date)
         instance.live_stream = validated_data.get('live_stream', instance.live_stream)
         instance.competition_logo = validated_data.get('competition_logo', instance.competition_logo)
+        instance.source = validated_data.get('source', instance.source)
+        instance.source_id = validated_data.get(
+            'source_id', instance.source_id
+        )
 
         validated_data['game_type'] = instance.game_type.id
-        validated_data['game_profile'] = instance.game_profile.id
+        validated_data['game_profile'] = (
+            instance.game_profile.id
+            if instance.game_profile else None
+        )
         validated_data['start_date'] = instance.start_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('start_date', False) else None
         validated_data['end_date'] = instance.end_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('end_date', False) else None
         validated_data['competition_logo'] = None
@@ -111,29 +152,36 @@ class CompetitionSerializer(serializers.ModelSerializer):
 
     def to_representation(self, obj):
         return {
-            'id' : obj.id,
-            'name' : obj.name,
-            'short_name' : obj.short_name,
-            'game_type_id' : obj.game_type.id,
-            'game_type_name' : obj.game_type.name,
-            'game_profile_id' : obj.game_profile.id,
-            'game_profile_name' : obj.game_profile.game_profile_name,
-            'market_profile_id' : None,
-            'market_profile_name' : None,
+            'id': obj.id,
+            'name': obj.name,
+            'short_name': obj.short_name,
+            'game_type_id': obj.game_type.id,
+            'game_type_name': obj.game_type.name,
+            'game_profile_id': (
+                obj.game_profile.id
+                if obj.game_profile else None
+            ),
+            'game_profile_name': (
+                obj.game_profile.game_profile_name
+                if obj.game_profile else None
+            ),
+            'market_profile_id': None,
+            'market_profile_name': None,
             'order_number': obj.order_number,
-            'status' : obj.status,
+            'status': obj.status,
             'combo_bet': obj.combo_bet,
             'start_date': obj.start_date,
-            'end_date' : obj.end_date,
-            'live_stream' : obj.live_stream,
-            'competition_logo' : settings.BASE_URL + settings.MEDIA_URL + str(obj.competition_logo) if obj.competition_logo else None,
+            'end_date': obj.end_date,
+            'live_stream': obj.live_stream,
+            'competition_logo': settings.BASE_URL + settings.MEDIA_URL + str(obj.competition_logo) if obj.competition_logo else None,
         }
 
 class EventSerializer(serializers.ModelSerializer):
     in_play = serializers.BooleanField(required=False, default=False)
     in_play_trigger = serializers.BooleanField(required=False, default=False)
     event_closed_date = serializers.DateTimeField(required=False)
-    game_profile_id = serializers.IntegerField(required=False)
+    game_profile = serializers.IntegerField(required=False)
+    game_profile_id = serializers.IntegerField(required=False)  # legacy
     source = serializers.CharField(
         required=False,
         allow_null=True,
@@ -152,7 +200,8 @@ class EventSerializer(serializers.ModelSerializer):
             'away_participant', 'description', 'live_stream', 'max_bet',
             'max_payout', 'in_play', 'in_play_trigger', 'auto_pause',
             'event_date', 'event_closed_date', 'ground_type', 'order_number',
-            'status', 'scoreline', 'game_profile_id', 'source', 'source_id'
+            'status', 'scoreline', 'game_profile_id', 'source', 'source_id',
+            'game_profile'
         )
 
     def validate(self, data):
@@ -173,13 +222,47 @@ class EventSerializer(serializers.ModelSerializer):
 
         return data
 
+    @transaction.atomic
     def create(self, validated_data):
+        if 'source' in validated_data and \
+                'source_id' in validated_data:
+            # if we have source & source_id check if name already exists
+            # and just update it
+            instance = Event.objects.filter(
+                Q(
+                    name=validated_data.get('name'),
+                    event_date=validated_data.get('event_date')
+                ) |
+                Q(
+                    source=validated_data.get('source'),
+                    source_id=validated_data.get('source_id')
+                )
+            ).first()
+            if instance:
+                return self.update(instance, validated_data)
+
+        if 'order_number' not in validated_data:
+            validated_data['order_number'] = Event.objects.filter(
+                    competition_id=validated_data.get('competition')
+            ).count() + 1
+
+        validated_data['game_profile_id'] = (
+            validated_data.pop('game_profile')
+            if 'game_profile' in validated_data else None
+        )
         event = Event.objects.create(**validated_data)
+        validated_data['game_profile'] = (
+            validated_data.pop('game_profile_id')
+            if 'game_profile_id' in validated_data else None
+        )
 
         game_profile = event.competition.game_profile
         if validated_data.get('game_profile_id'):
             game_profile = GameProfile.objects.\
                     get(id=validated_data.get('game_profile_id'))
+        if validated_data.get('game_profile'):
+            game_profile = GameProfile.objects.\
+                    get(id=validated_data.get('game_profile'))
 
         num_maps = game_profile.num_maps
         game_profile = game_profile.profilemarket.\
@@ -187,6 +270,7 @@ class EventSerializer(serializers.ModelSerializer):
             order_by('order_number', 'id')
         round_maps = game_profile.filter(market_option='round')
 
+        odds_order_number = 1
         if round_maps.count() > 0 and num_maps > 0:
             i = 1
             for i in range(i, num_maps + 1):
@@ -205,7 +289,7 @@ class EventSerializer(serializers.ModelSerializer):
                         'market_type_name' : rm.market_type.name,
                         'market_type_short_name' : rm.market_type.short_name,
                         'market_option': rm.market_option,
-                        'order_number': rm.order_number,
+                        'order_number': odds_order_number,
                         'interval' : rm.market_type.interval,
                         'handicap_from' : rm.market_type.handicap_from,
                         'handicap_to' : rm.market_type.handicap_to,
@@ -227,6 +311,7 @@ class EventSerializer(serializers.ModelSerializer):
                     }
 
                     odds_id = Odds.objects.create(**odds)
+                    odds_order_number += 1
 
         for row in game_profile.exclude(market_option='round'):
             odd_data = {}
@@ -248,7 +333,7 @@ class EventSerializer(serializers.ModelSerializer):
                 'interval' : row.market_type.interval,
                 'handicap_from' : row.market_type.handicap_from,
                 'handicap_to' : row.market_type.handicap_to,
-                'order_number': row.order_number,
+                'order_number': odds_order_number,
                 'bet_type_name' : row.market_type.bet_type.short_name,
                 'bet_category' : row.market_type.bet_type.category,
                 'bet_result_type' : row.market_type.bet_type.result_type,
@@ -263,11 +348,15 @@ class EventSerializer(serializers.ModelSerializer):
             }
 
             odds = Odds.objects.create(**odds)
+            odds_order_number += 1
 
         validated_data['competition'] = event.competition.id
         validated_data['home_participant'] = event.home_participant.id
         validated_data['away_participant'] = event.away_participant.id
-        validated_data['event_date'] = event.event_date.strftime('%Y-%m-%d %H:%M:%S')
+        validated_data['event_date'] = (
+            event.event_date.strftime('%Y-%m-%d %H:%M:%S')
+            if event.event_date else None
+        )
         validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
         request = self.context['request']
@@ -275,7 +364,29 @@ class EventSerializer(serializers.ModelSerializer):
 
         return event
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        is_from_integration = False
+        request = self.context.get('request')
+        if request:
+            is_from_integration = \
+                'esports-data' in request.META.get('HTTP_USER_AGENT')
+
+        if is_from_integration:
+            if 'game_profile' in validated_data:
+                validated_data.pop('game_profile')
+            if 'live_stream' in validated_data:
+                validated_data.pop('live_stream')
+            if 'game_type' in validated_data:
+                validated_data.pop('game_type')
+            if 'max_bet' in validated_data:
+                validated_data.pop('max_bet')
+            if 'max_payout' in validated_data:
+                validated_data.pop('max_payout')
+            if 'scoreline' in validated_data:
+                validated_data.pop('scoreline')
+            LOGGER.debug('Got Event update from data integration')
+
         instance.name = validated_data.get('name', instance.name)
         instance.competition = validated_data.get('competition', instance.competition)
         instance.home_participant = validated_data.get('home_participant', instance.home_participant)
@@ -286,11 +397,17 @@ class EventSerializer(serializers.ModelSerializer):
         instance.event_date = validated_data.get('event_date', instance.event_date)
         instance.event_closed_date = validated_data.get('event_closed_date', instance.event_closed_date)
         instance.ground_type = validated_data.get('ground_type', instance.ground_type)
-        instance.live_stream  = validated_data.get('live_stream', instance.live_stream)
+        instance.live_stream = validated_data.get('live_stream', instance.live_stream)
         instance.status = validated_data.get('status', instance.status)
         instance.scoreline = validated_data.get('scoreline', instance.scoreline)
         instance.max_bet = validated_data.get('max_bet', instance.max_bet)
         instance.max_payout = validated_data.get('max_payout', instance.max_payout)
+        instance.source = validated_data.get('source', instance.source)
+        instance.source_id = \
+            validated_data.get('source_id', instance.source_id)
+        instance.game_profile_id = validated_data.get(
+            'game_profile', instance.game_profile_id
+        )
 
         if validated_data.get('event_date'):
             event_date = instance.event_date.strftime("%Y%m%d%H%M%S")
@@ -319,6 +436,12 @@ class EventSerializer(serializers.ModelSerializer):
         return instance
 
     def to_representation(self, obj):
+        game_profile_id = None
+        game_profile_name = None
+        if obj.game_profile:
+            game_profile_id = obj.game_profile.id
+            game_profile_name = obj.game_profile.game_profile_name
+
         return {
             "id": obj.id,
             "game_type_id" : obj.competition.game_type.id,
@@ -342,7 +465,9 @@ class EventSerializer(serializers.ModelSerializer):
             "status": obj.status,
             "scoreline" : obj.scoreline,
             "max_bet" : obj.max_bet,
-            "max_payout" : obj.max_payout
+            "max_payout" : obj.max_payout,
+            "game_profile_id" : game_profile_id,
+            "game_profile_name" : game_profile_name
         }
 
 
@@ -368,13 +493,13 @@ class ParticipantSerializer(serializers.ModelSerializer):
     def validate(self, data):
         request = self.context['request']
 
-        if request.method == 'POST':
-            game_type = data['game_type']
-            name = data['name']
-            duplicate = Participant.objects.filter(game_type=game_type,name=name)
+        #if request.method == 'POST':
+        #    game_type = data['game_type']
+        #    name = data['name']
+        #    duplicate = Participant.objects.filter(game_type=game_type,name=name)
 
-            if duplicate.count() != 0:
-                raise serializers.ValidationError({"name": "Participant name should be unique."})
+        #    if duplicate.count() != 0:
+        #        raise serializers.ValidationError({"name": "Participant name should be unique."})
 
         if request.method == 'PUT' or request.method == 'PATCH':
             path_info = request.META['PATH_INFO']
@@ -384,15 +509,25 @@ class ParticipantSerializer(serializers.ModelSerializer):
             game_type = data.get('game_type', False)
             name = data.get('name', False)
 
-            if name:
-                if name != participant.name:
-                    duplicate = Participant.objects.filter(Q(game_type=participant.game_type,name=name) | Q(game_type=game_type,name=name))
+            #if name:
+            #    if name != participant.name:
+            #        duplicate = Participant.objects.filter(Q(game_type=participant.game_type,name=name) | Q(game_type=game_type,name=name))
 
-                    if duplicate.count() != 0:
-                        raise serializers.ValidationError({"name": "Participant name should be unique."})
+            #        if duplicate.count() != 0:
+            #            raise serializers.ValidationError({"name": "Participant name should be unique."})
         return data
 
     def create(self, validated_data):
+        if 'source' in validated_data and \
+                'source_id' in validated_data:
+            instance = Participant.objects.filter(
+                name=validated_data.get('name'),
+                game_type=validated_data.get('game_type'),
+                participant_type=validated_data.get('participant_type')
+            ).first()
+            if instance:
+                return self.update(instance, validated_data)
+
         participant = Participant.objects.create(**validated_data)
 
         validated_data['game_type'] = participant.game_type.id
@@ -409,6 +544,10 @@ class ParticipantSerializer(serializers.ModelSerializer):
         instance.participant_type = validated_data.get('participant_type', instance.participant_type)
         instance.participant_logo = validated_data.get('participant_logo', instance.participant_logo)
         instance.status = validated_data.get('status', instance.status)
+        instance.source = validated_data.get('source', instance.source)
+        instance.source_id = validated_data.get(
+            'source_id', instance.source_id
+        )
 
         validated_data['game_type'] = instance.game_type.id
         validated_data.pop('participant_logo', False)
@@ -888,6 +1027,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
         if data_result:
 
             proposition = event_odds.filter(bet_result_type="P")
+
             for pr in proposition:
                 instance, rp_result, odds_result_search = self.result_odds_search(instance, rp_result, data_result, pr.id)
                 odds_result_search = next((item for item in data_result if item["odds_id"] == pr.id), False)
@@ -1018,7 +1158,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                             map_markets = map_markets.filter(**{'game_market_name__contains' : ''.join(map_number)}).exclude(bet_type__result_type='P')
 
                             for markets in map_markets:
-
                                 home_score = home
                                 away_score = away
 
@@ -1055,7 +1194,7 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                                             elif (home+away) < map_handicap_value:
                                                 map_winnner = map_selection[1]
                                             elif (home+away) == map_handicap_value:
-                                                winner = 'draw'
+                                                map_winnner = 'draw'
                                             markets.bet_selection_won = map_winnner
                                             markets.save()
 
@@ -1111,7 +1250,6 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
             result_processing = ResultProcessing.objects.get(event=event)
         except ObjectDoesNotExist:
             odds = Odds.objects.filter(event=event.id, status='resulting')
-            can_settle = True
 
             for row in odds:
                 odds_id = row.id
@@ -1124,14 +1262,13 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
 
                 if not any(d.get('odds_id', None) == odds_id for d in data.get('result')):
                     data.get('result').append({
-                            "odds_id": odds_id,
-                            "game_market_name": game_market_name,
-                            "market_option" : row.market_option,
-                            "result_type": result_type,
-                            "value": ""
-                        })
+                        "odds_id": odds_id,
+                        "game_market_name": game_market_name,
+                        "market_option" : row.market_option,
+                        "result_type": result_type,
+                        "value": ""
+                    })
 
-            can_settle = False
             data['result_status'] = 'Resulted'
             result_processing = ResultProcessing.objects.create(**data)
 

@@ -1,5 +1,8 @@
+import logging
+
 from django.shortcuts import render
 from django.contrib.auth import authenticate
+from django.db.models import Case, When , Value
 from rest_framework.parsers import JSONParser
 from rest_framework import filters
 from rest_framework import viewsets, mixins, filters, status
@@ -23,6 +26,10 @@ from django.conf import settings
 from datetime import datetime,tzinfo,timedelta
 from esports.utils import *
 
+
+LOGGER = logging.getLogger(__name__)
+
+
 class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a competition.
@@ -39,7 +46,7 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         if self.queryset.count() == 0:
             raise Http404
         competition = self.list(request, True)
-        return Response(next(iter(competition)), status=status.HTTP_200_OK) 
+        return Response(next(iter(competition)), status=status.HTTP_200_OK)
 
     def list(self, request, callback=False):
         competition_id = request.query_params.get('id')
@@ -48,6 +55,8 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         market_profile_id = request.query_params.get('market_profile_id')
         name = request.query_params.get('name')
         cstatus = request.query_params.get('status')
+        q_source = request.query_params.get('source')
+        q_source_id = request.query_params.get('source_id')
 
         queryset = self.queryset
 
@@ -69,6 +78,11 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         if cstatus:
             queryset = queryset.filter(status=cstatus)
 
+        if q_source:
+            queryset = queryset.filter(source=q_source)
+        if q_source_id:
+            queryset = queryset.filter(source_id=q_source_id)
+
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         competition_list = []
 
@@ -76,7 +90,7 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
             competition = connection.cursor()
 
             sql = """
-                    SELECT *, 
+                    SELECT *,
                         competition.id as competition_id,
                         competition.name as competition_name,
                         competition.short_name as competition_short_name,
@@ -84,7 +98,7 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
                         game_type.id as game_type_id,
                         game_type.name as game_type_name,
                         game_profile.id as game_profile_id
-                    FROM competition 
+                    FROM competition
                     LEFT JOIN game_type on competition.game_type_id = game_type.id
                     LEFT JOIN game_profile on game_profile.id = competition.game_profile_id WHERE competition.id IN ({})
                     ORDER BY competition.name ASC""".format(ids)
@@ -121,13 +135,20 @@ class CompetitionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
 
     def create(self, request):
         response = {}
-        serializer = CompetitionSerializer(data=request.data, context={'request': request})
+        serializer = CompetitionSerializer(
+            data=request.data, context={'request': request}
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_serializer(self, *args, **kwargs):
+        return CompetitionSerializer(
+            *args, **kwargs, context={'request': self.request}
+        )
 
 class CompetitionUnsettledViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -170,7 +191,9 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
         game_name = request.query_params.get('game_name')
         start_date = request.query_params.get('from_date')
         end_date = request.query_params.get('to_date')
-        
+        q_source = request.query_params.get('source')
+        q_source_id = request.query_params.get('source_id')
+
         queryset = Event.objects.extra(select={'event_ph_date': "convert_tz(event_date,'+00:00','+08:00')"}).all().order_by('order_number')
 
         if game_name:
@@ -185,7 +208,10 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
             end_date = datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             queryset = queryset.filter(event_date__range=[start_date, end_date])
 
-        # serializer = EventSerializer(queryset, many=True)
+        if q_source:
+            queryset = queryset.filter(source=q_source)
+        if q_source_id:
+            queryset = queryset.filter(source_id=q_source_id)
 
         serializer = queryset.values(
                              "id",
@@ -210,19 +236,36 @@ class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.Li
                              home_participant_id=models.F('home_participant__id'),
                              home_participant_name=models.F('home_participant__name'),
                              away_participant_id=models.F('away_participant__id'),
-                             away_participant_name=models.F('away_participant__name'))
+                             away_participant_name=models.F('away_participant__name'),
+                             game_profile_id=Case(
+                                When(game_profile=None, then=models.F('competition__game_profile__id')),
+                                default=models.F('game_profile__id')
+                            ),
+                            game_profile_name=Case(
+                                When(game_profile=None, then=models.F('competition__game_profile__game_profile_name')),
+                                default=models.F('game_profile__game_profile_name')
+                            ),
+
+                    )
 
         return Response(serializer, status=status.HTTP_200_OK)
 
     def create(self, request):
         response = {}
-        serializer = EventSerializer(data=request.data, context={'request': request})
+        serializer = EventSerializer(
+            data=request.data, context={'request': request}
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         response['errors'] = serializer.errors
         #return error if data didn't passed the serialization.
         return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_serializer(self, *args, **kwargs):
+        return EventSerializer(
+            *args, **kwargs, context={'request': self.request}
+        )
 
 class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
@@ -238,9 +281,11 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
     def list(self, request):
         participant_id = request.query_params.get('id')
         game_type_id = request.query_params.get('game_type_id')
-        name = request.query_params.get('name') 
-        cstatus= request.query_params.get('status') 
+        name = request.query_params.get('name')
+        cstatus= request.query_params.get('status')
         participant_type = request.query_params.get('participant_type')
+        q_source = request.query_params.get('source')
+        q_source_id = request.query_params.get('source_id')
 
         queryset = self.queryset
 
@@ -259,6 +304,11 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
         if participant_type:
             queryset = queryset.filter(participant_type=participant_type)
 
+        if q_source:
+            queryset = queryset.filter(source=q_source)
+        if q_source_id:
+            queryset = queryset.filter(source_id=q_source_id)
+
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         participant_list = []
 
@@ -270,7 +320,7 @@ class ParticipantViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mix
                     participant.id as participant_id,
                     participant.name as participant_name,
                     participant.status as participant_status,
-                    game_type.name as game_type_name , 
+                    game_type.name as game_type_name ,
                     participant.short_name as participant_short_name
                    FROM participant LEFT JOIN game_type ON game_type.id = participant.game_type_id
                    WHERE participant.id IN ({})
@@ -331,11 +381,11 @@ class EventResultingViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         try:
             resulting = []
             closed = []
-            
+
             event = Event.objects.get(pk=pk)
             event_odds = event.odds_event.all()
             winner_market = [match.id for match in event_odds.filter(bet_type=1)]
-            
+
             for row in event_odds.exclude(bet_type=1):
                 if (sum(row.total_bets_home) > 0 or sum(row.total_bets_away) > 0 or sum(row.total_bets_draw) > 0):
                     resulting.append(row.id)
@@ -381,7 +431,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         sorting = request.query_params.get('sort', False)
         sort = 'cp.name, ev.event_date'
 
-        if sorting:    
+        if sorting:
             if sorting.lower() == 'timing':
                 sort = 'ev.event_date'
 
@@ -415,24 +465,28 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             event = connection.cursor()
             odd = connection.cursor()
 
-            sql = """SELECT 
-                        ev.id as event_id,
-                        ev.name,
-                        ev.event_date,
-                        cp.name as competition_name,
-                        gm.name as game_type_name,
-                        rp.id,
-                        rp.id as result_process_id,
-                        rp.result,
-                        rp.result_status,
-                        rp.settlement_status
-                     FROM event ev
-                     LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
-                     LEFT JOIN competition cp ON cp.id = ev.competition_id
-                     LEFT JOIN game_type gm ON gm.id = cp.game_type_id
-                     WHERE ev.id IN ({})
-                     ORDER BY {} ASC""".format(ids, sort)
-            
+            sql = """
+                SELECT
+                    ev.id as event_id,
+                    ev.name,
+                    ev.event_date,
+                    cp.name as competition_name,
+                    gm.name as game_type_name,
+                    rp.id,
+                    rp.id as result_process_id,
+                    rp.result,
+                    rp.result_status,
+                    rp.settlement_status,
+                    ev.source as source,
+                    ev.source_id as source_id
+                FROM event ev
+                LEFT JOIN competition_resultprocessing rp ON ev.id = rp.event_id
+                LEFT JOIN competition cp ON cp.id = ev.competition_id
+                LEFT JOIN game_type gm ON gm.id = cp.game_type_id
+                WHERE ev.id IN ({})
+                ORDER BY {} ASC
+            """.format(ids, sort)
+
             event.execute(sql)
             event_desc = event.description
 
@@ -450,11 +504,11 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                                 'bet_type_name', bet_type.name,
                                 'bet_type_short_name', bet_type.short_name,
                                 'bet_type_id', bet_type.id,
-                                'result_type', bet_type.result_type) as odds_json 
+                                'result_type', bet_type.result_type) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({}) AND competition_odds.status = 'resulting'
                             ORDER BY event_id ASC""".format(ids)
-            
+
             odd.execute(odds_sql)
             odd_desc = odd.description
 
@@ -499,7 +553,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         odds_search = next((item for item in json.loads(results) if item["odds_id"] == odds['odds_id']), False)
                         selection = [v for k,v in enumerate(odds['odds'])]
                         result_type = 'Scoreline' if odds['result_type'] == 'S' else 'Proposition'
-                        
+
                         if odds_search:
                             odds_search.update({
                                 'game_market_name' : odds['game_market_name'] if odds['game_market_name'] is not None else odds['market_type_name'],
@@ -529,7 +583,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             if result_type.lower() == 'proposition':
                                 x.update({'selection' : reversed(sorted([v for k,v in enumerate(odds['odds'])])) if 'ou' not in odds['bet_type_short_name'].lower() else sorted([v for k,v in enumerate(odds['odds'])])})
                                 # x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
-                            
+
                             result_json.append(x)
                     elif not results:
                         # if (odds['market_option'] =='match') or (odds['market_option'] =='map' and odds['bet_type_id'] ==1) or odds['result_type'] == 'P':
@@ -548,7 +602,7 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         if result_type.lower() == 'proposition':
                             x.update({'selection' : reversed(sorted([v for k,v in enumerate(odds['odds'])])) if 'ou' not in odds['bet_type_short_name'].lower() else sorted([v for k,v in enumerate(odds['odds'])])})
                             # x.update({"selection" : reversed(sorted([v for k,v in enumerate(odds['odds'])]))})
-                        
+
                         result_json.append(x)
 
                 match_market = []
@@ -565,23 +619,25 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         round_market.append(res)
 
                 matches = sorted(match_market, key=lambda k: k['game_market_name'])
-                maps = sorted(map_market, key=lambda k: k['game_market_name']) 
-                rounds = sorted(round_market, key=lambda k: k['game_market_name']) 
-                       
+                maps = sorted(map_market, key=lambda k: k['game_market_name'])
+                rounds = sorted(round_market, key=lambda k: k['game_market_name'])
+
                 data = {
-                         "event_id": raw['event_id'],
-                         "result_process_id" : raw['result_process_id'],
-                         "event_name": raw['name'],
-                         "event_date": raw['event_date'].isoformat() + 'Z',
-                         "game_type_name": raw['game_type_name'],
-                         "competition_name": raw['competition_name'],
-                         "result_status": result_status,
-                         "settlement_status": settlement_status,
-                         "result": [*matches, *maps, *rounds]
-                    }
+                    "event_id": raw['event_id'],
+                    "result_process_id": raw['result_process_id'],
+                    "event_name": raw['name'],
+                    "event_date": raw['event_date'].isoformat() + 'Z',
+                    "game_type_name": raw['game_type_name'],
+                    "competition_name": raw['competition_name'],
+                    "result_status": result_status,
+                    "settlement_status": settlement_status,
+                    'source': raw['source'],
+                    'source_id': raw['source_id'],
+                    "result": [*matches, *maps, *rounds]
+                }
 
                 result_process.append(data)
-  
+
         # serializer = ListResultProcessingSerializer(queryset, many=True)
         return Response(result_process, status=status.HTTP_200_OK)
 

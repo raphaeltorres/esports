@@ -11,7 +11,6 @@ cerberus==1.2
 django-hashid-field==2.1.1
 numpy==1.14.3
 django_filters
-requests
 Pillow==5.1.0
 pyopenssl==18.0.0
 celery==4.2.1
@@ -21,3 +20,5 @@ django-model-changes-py3==0.15.1
 django-currentuser==0.2.3
 redis==2.10.6
 slacker-log-handler==1.7.1
+requests==2.21.0
+marshmallow==2.18.0
