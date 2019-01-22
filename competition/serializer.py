@@ -8,6 +8,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
 from django.db.models import Q
+from django.db import transaction
 import re, collections
 from cass.models import CassAuditLogs, CassAuditChanges
 
@@ -219,17 +220,29 @@ class EventSerializer(serializers.ModelSerializer):
 
         return data
 
+    @transaction.atomic
     def create(self, validated_data):
         if 'source' in validated_data and \
                 'source_id' in validated_data:
             # if we have source & source_id check if name already exists
             # and just update it
             instance = Event.objects.filter(
-                name=validated_data.get('name'),
-                event_date=validated_data.get('event_date')
+                Q(
+                    name=validated_data.get('name'),
+                    event_date=validated_data.get('event_date')
+                ) |
+                Q(
+                    source=validated_data.get('source'),
+                    source_id=validated_data.get('source_id')
+                )
             ).first()
             if instance:
                 return self.update(instance, validated_data)
+
+        if 'order_number' not in validated_data:
+            validated_data['order_number'] = Event.objects.filter(
+                    competition_id=validated_data.get('competition')
+            ).count() + 1
 
         validated_data['game_profile_id'] = (
             validated_data.pop('game_profile')
@@ -252,6 +265,7 @@ class EventSerializer(serializers.ModelSerializer):
             order_by('order_number', 'id')
         round_maps = game_profile.filter(market_option='round')
 
+        odds_order_number = 1
         if round_maps.count() > 0 and num_maps > 0:
             i = 1
             for i in range(i, num_maps + 1):
@@ -270,7 +284,7 @@ class EventSerializer(serializers.ModelSerializer):
                         'market_type_name' : rm.market_type.name,
                         'market_type_short_name' : rm.market_type.short_name,
                         'market_option': rm.market_option,
-                        'order_number': rm.order_number,
+                        'order_number': odds_order_number,
                         'interval' : rm.market_type.interval,
                         'handicap_from' : rm.market_type.handicap_from,
                         'handicap_to' : rm.market_type.handicap_to,
@@ -292,6 +306,7 @@ class EventSerializer(serializers.ModelSerializer):
                     }
 
                     odds_id = Odds.objects.create(**odds)
+                    odds_order_number += 1
 
         for row in game_profile.exclude(market_option='round'):
             odd_data = {}
@@ -313,7 +328,7 @@ class EventSerializer(serializers.ModelSerializer):
                 'interval' : row.market_type.interval,
                 'handicap_from' : row.market_type.handicap_from,
                 'handicap_to' : row.market_type.handicap_to,
-                'order_number': row.order_number,
+                'order_number': odds_order_number,
                 'bet_type_name' : row.market_type.bet_type.short_name,
                 'bet_category' : row.market_type.bet_type.category,
                 'bet_result_type' : row.market_type.bet_type.result_type,
@@ -328,6 +343,7 @@ class EventSerializer(serializers.ModelSerializer):
             }
 
             odds = Odds.objects.create(**odds)
+            odds_order_number += 1
 
         validated_data['competition'] = event.competition.id
         validated_data['home_participant'] = event.home_participant.id
@@ -343,6 +359,7 @@ class EventSerializer(serializers.ModelSerializer):
 
         return event
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         is_from_integration = False
         request = self.context.get('request')
