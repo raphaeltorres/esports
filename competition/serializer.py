@@ -8,6 +8,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from cerberus import Validator
 from django.conf import settings
 from django.db.models import Q
+from django.db import transaction
 import re, collections
 from cass.models import CassAuditLogs, CassAuditChanges
 
@@ -219,17 +220,29 @@ class EventSerializer(serializers.ModelSerializer):
 
         return data
 
+    @transaction.atomic
     def create(self, validated_data):
         if 'source' in validated_data and \
                 'source_id' in validated_data:
             # if we have source & source_id check if name already exists
             # and just update it
             instance = Event.objects.filter(
-                name=validated_data.get('name'),
-                event_date=validated_data.get('event_date')
+                Q(
+                    name=validated_data.get('name'),
+                    event_date=validated_data.get('event_date')
+                ) |
+                Q(
+                    source=validated_data.get('source'),
+                    source_id=validated_data.get('source_id')
+                )
             ).first()
             if instance:
                 return self.update(instance, validated_data)
+
+        if 'order_number' not in validated_data:
+            validated_data['order_number'] = Event.objects.filter(
+                    competition_id=validated_data.get('competition')
+            ).count() + 1
 
         validated_data['game_profile_id'] = (
             validated_data.pop('game_profile')
@@ -343,6 +356,7 @@ class EventSerializer(serializers.ModelSerializer):
 
         return event
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         is_from_integration = False
         request = self.context.get('request')
