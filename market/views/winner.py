@@ -1,4 +1,6 @@
 from datetime import datetime
+from math import floor
+import math
 
 from rest_framework import generics, pagination, serializers
 
@@ -48,13 +50,19 @@ class WinnerMarketWithNotSettledEventSerializer(serializers.ModelSerializer):
         return odds.event.away_participant.name
 
     def get_home_odds(self, odds: Odds) -> str:
-        return odds.odds.get('home', 0)
+        odds = odds.odds.get('home', 0)
+        return self.convert_to_euro_odds(odds)
 
     def get_away_odds(self, odds: Odds) -> str:
-        return odds.odds.get('away', 0)
+        odds = odds.odds.get('away', 0)
+        return self.convert_to_euro_odds(odds)
 
     def get_event_start_date(self, odds: Odds) -> str:
         return odds.event.event_date
+
+    def convert_to_euro_odds(self, odds):
+        euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
+        return euro_odds
 
 
 class WinnerMarketWithNotSettledEventAPI(generics.ListAPIView):
