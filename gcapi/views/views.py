@@ -1046,7 +1046,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             AND competition_odds.status IN ('open','pause','resulting') {}
-                            ORDER BY game_market_name ASC""".format(ids, mt_option)
+                            ORDER BY order_number ASC""".format(ids, mt_option)
 
             odds.execute(odds_sql)
             odds_desc = odds.description
@@ -1100,7 +1100,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                         om.pop('max_bet_weightage')
 
                         markets.append(om)
-                    markets = self._ordered_market_list(markets)
+                    # markets = self._ordered_market_list(markets)
 
                 game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
 
