@@ -10,7 +10,7 @@ ENV_CONF = {
         'branch': 'development',
         'servers': [
             'ubuntu@13.250.39.179',  # esports-dev-api
-            'ubuntu@13.250.127.50',  # esports-dev-gc
+            'ubuntu@3.0.184.75',  # esports-dev-gc
         ],
     },
     LIVE_ENV: {
