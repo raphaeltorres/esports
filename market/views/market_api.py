@@ -204,7 +204,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'total_bets_draw', total_bets_draw ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
-                            ORDER BY competition_odds.game_market_name, competition_odds.order_number ASC""".format(ids)
+                            ORDER BY competition_odds.order_number ASC""".format(ids)
 
             odd.execute(odds_sql)
             odd_desc = odd.description
