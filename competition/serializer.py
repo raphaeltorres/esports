@@ -66,8 +66,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
-        if 'source' in validated_data and \
-                'source_id' in validated_data:
+        if validated_data.get('source') and \
+                validated_data.get('source_id'):
             instance = Competition.objects.filter(
                 name=validated_data.get('name')
             ).first()
@@ -225,8 +225,8 @@ class EventSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        if 'source' in validated_data and \
-                'source_id' in validated_data:
+        if validated_data.get('source') and \
+                validated_data.get('source_id'):
             # if we have source & source_id check if name already exists
             # and just update it
             instance = Event.objects.filter(
@@ -520,8 +520,8 @@ class ParticipantSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
-        if 'source' in validated_data and \
-                'source_id' in validated_data:
+        if validated_data.get('source') and \
+                validated_data.get('source_id'):
             instance = Participant.objects.filter(
                 name=validated_data.get('name'),
                 game_type=validated_data.get('game_type'),
