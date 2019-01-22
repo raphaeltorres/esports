@@ -332,7 +332,10 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data['competition'] = event.competition.id
         validated_data['home_participant'] = event.home_participant.id
         validated_data['away_participant'] = event.away_participant.id
-        validated_data['event_date'] = event.event_date.strftime('%Y-%m-%d %H:%M:%S')
+        validated_data['event_date'] = (
+            event.event_date.strftime('%Y-%m-%d %H:%M:%S')
+            if event.event_date else None
+        )
         validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
         request = self.context['request']
