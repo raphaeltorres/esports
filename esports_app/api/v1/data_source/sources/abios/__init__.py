@@ -69,7 +69,8 @@ class AbiosDataSource(BaseDataSource):
                     events[0].get('game_profile')
                     if events else None
                 ),
-                'status': (competition.get('deleted_at') is None)
+                'status': (competition.get('deleted_at') is None),
+                'combo_bet': True
             }
 
     def _get_competitions(
