@@ -52,7 +52,7 @@ class MarketTypeViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixi
 
     def retrieve(self, request, pk=None):
         response = {}
-        
+
         try:
             market = MarketType.objects.get(pk=pk)
             serializer = MarketTypeSerializer(market)
@@ -97,7 +97,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
 
         if end_date < start_date:
             raise ParseError('Invalid date range.')
-            
+
     # def retrieve(self, request, pk=None):
     #     try:
     #         event = Event.objects.get(pk=pk)
@@ -108,14 +108,14 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
     #         return Response(serializer.data,status=status.HTTP_200_OK)
     #     except ObjectDoesNotExist:
     #         raise Http404
-    
+
     def retrieve(self, request, pk):
         # self.queryset = Event.objects.filter(pk=pk,status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('competition__name','event_date').distinct()
         self.queryset = Event.objects.filter(pk=pk,status=True).order_by('competition__name','event_date').distinct()
         if self.queryset.count() == 0:
             raise Http404
         event =  self.list(request, True)
-        return Response(next(iter(event)), status=status.HTTP_200_OK) 
+        return Response(next(iter(event)), status=status.HTTP_200_OK)
 
     def list(self, request, callback=False):
         competition_id = request.query_params.get('competition_id', False)
@@ -125,7 +125,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
         sorting = request.query_params.get('sort', False)
         sort = 'cp.name, ev.event_date'
 
-        if sorting:    
+        if sorting:
             if sorting.lower() == 'timing':
                 sort = 'ev.event_date'
 
@@ -158,6 +158,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         ev.in_play,
                         ev.in_play_trigger,
                         ev.name as event_name,
+                        ev.source as source,
+                        ev.source_id as source_id,
                         cp.id as competition_id,
                         cp.name as competition_name,
                         cp.competition_logo,
@@ -167,12 +169,12 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})
                      ORDER BY {} ASC""" .format(ids, sort)
-      
+
             event.execute(sql)
             event_desc = event.description
 
@@ -199,11 +201,11 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json 
+                                'total_bets_draw', total_bets_draw ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY competition_odds.game_market_name, competition_odds.order_number ASC""".format(ids)
-                            
+
             odd.execute(odds_sql)
             odd_desc = odd.description
 
@@ -214,7 +216,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                 h = ['home', 'odd', 'over', 'yes']
                 a = ['away', 'even', 'under', 'no']
                 d = ['draw']
-                
+
                 odds_raw = dict(zip([col[0] for col in odd_desc], rw))
                 odd_js = json.loads(odds_raw.get('odds_json'))
                 odds_id = odd_js['odds_id']
@@ -232,7 +234,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-        
+
                     if interval == 0.50:
                         handicap = [x for x in handcap if not x.is_integer()]
                     else:
@@ -271,7 +273,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     try:
                         if selection_type_name in selection_odds:
                             total_bets = 0
-                            numbers_bets = 0 
+                            numbers_bets = 0
 
                             total_bet_number = bets.filter(bet_selection_type=selection_type_name).allow_filtering()
                             tbn = total_bet_number.first()
@@ -279,7 +281,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                             if tbn:
                                 total_bets = tbn.total_bets
                                 numbers_bets = tbn.numbers_bets
-                            
+
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                                 'total_bets_{}'.format(selection_type_name):millify(total_bets),
@@ -290,8 +292,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         obj = total_bets_draw.first()
 
                         total_bet_draw = 0
-                        num_market_draw = 0 
-                        
+                        num_market_draw = 0
+
                         if obj:
                             total_bet_draw = obj.total_bets
                             numbers_bets_draw = obj.numbers_bets
@@ -337,6 +339,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         'live_stream' : raw['ev_live'],
                         'num_markets' : raw['num_markets'],
                         'event_max_bet' : raw['max_bet'],
+                        'source': raw.get('source'),
+                        'source_id': raw.get('source_id'),
                         'odds' : event_odds
                 }
 
@@ -360,7 +364,7 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
         if self.queryset.count() == 0:
             raise Http404
         event =  self.list(request, True)
-        return Response(next(iter(event)), status=status.HTTP_200_OK) 
+        return Response(next(iter(event)), status=status.HTTP_200_OK)
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -374,7 +378,7 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
         if end_date < start_date:
             raise ParseError('Invalid date range.')
-    
+
     def list(self, request, callback=False):
         competition_id = request.query_params.get('competition_id', False)
         game_type_id = request.query_params.get('game_type_id', False)
@@ -417,12 +421,12 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})
                      ORDER BY cp.name, ev.event_date ASC""" .format(ids)
-      
+
             event.execute(sql)
             event_desc = event.description
 
@@ -448,11 +452,11 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json 
+                                'total_bets_draw', total_bets_draw ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY event_id ASC""".format(ids)
-            
+
             odd.execute(odds_sql)
             odd_desc = odd.description
 
@@ -462,7 +466,7 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                 h = ['home', 'odd', 'over', 'yes']
                 a = ['away', 'even', 'under', 'no']
                 d = ['draw']
-                
+
                 odds_raw = dict(zip([col[0] for col in odd_desc], rw))
                 odd_js = json.loads(odds_raw.get('odds_json'))
 
@@ -478,7 +482,7 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    
+
                     if interval == 0.50:
                         handicap = [x for x in handcap if not x.is_integer()]
                     else:
@@ -514,7 +518,7 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     try:
                         if selection_type_name in selection_odds:
                             total_bets = list(bets.filter(bet_selection_type=selection_type_name).values_list('bet_amount', flat=True).allow_filtering())
-                            
+
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                             'total_bets_{}'.format(selection_type_name):millify(sum(total_bets)),
@@ -579,7 +583,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
         if self.queryset.count() == 0:
             raise Http404
         event =  self.list(request, True)
-        return Response(next(iter(event)), status=status.HTTP_200_OK) 
+        return Response(next(iter(event)), status=status.HTTP_200_OK)
 
     def datevalidation(self, start_date, end_date):
         if not start_date and not end_date:
@@ -593,7 +597,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
         if end_date < start_date:
             raise ParseError('Invalid date range.')
-    
+
     def list(self, request, callback=False):
         competition_id = request.query_params.get('competition_id', False)
         game_type_id = request.query_params.get('game_type_id', False)
@@ -635,12 +639,12 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                      (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
                      (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
                      (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
-                     FROM event AS ev 
+                     FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
                      WHERE ev.id IN ({})
                      ORDER BY cp.name, ev.event_date ASC""" .format(ids)
-      
+
             event.execute(sql)
             event_desc = event.description
 
@@ -666,11 +670,11 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json 
+                                'total_bets_draw', total_bets_draw ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY event_id ASC""".format(ids)
-            
+
             odd.execute(odds_sql)
             odd_desc = odd.description
 
@@ -680,7 +684,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                 h = ['home', 'odd', 'over', 'yes']
                 a = ['away', 'even', 'under', 'no']
                 d = ['draw']
-                
+
                 odds_raw = dict(zip([col[0] for col in odd_desc], rw))
                 odd_js = json.loads(odds_raw.get('odds_json'))
 
@@ -696,7 +700,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     handcap = list(frange(hf, ht, interval))
                     if handcap[-1] < ht:
                         handcap.append(ht)
-                    
+
                     if interval == 0.50:
                         handicap = [x for x in handcap if not x.is_integer()]
                     else:
@@ -732,7 +736,7 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     try:
                         if selection_type_name in selection_odds:
                             total_bets = list(bets.filter(bet_selection_type=selection_type_name).values_list('bet_amount', flat=True).allow_filtering())
-                            
+
                             event_odds.update({
                             selection_type_name : "%.2f" % round(selection_odds[selection_type_name], 2),
                             'total_bets_{}'.format(selection_type_name):millify(sum(total_bets)),
@@ -781,5 +785,5 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
 
         if callback:
             return market_straight
-            
+
         return Response(market_straight, status=status.HTTP_200_OK)
