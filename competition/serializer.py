@@ -181,6 +181,7 @@ class EventSerializer(serializers.ModelSerializer):
     in_play_trigger = serializers.BooleanField(required=False, default=False)
     event_closed_date = serializers.DateTimeField(required=False)
     game_profile = serializers.IntegerField(required=False)
+    game_profile_id = serializers.IntegerField(required=False)  # legacy
     source = serializers.CharField(
         required=False,
         allow_null=True,
@@ -199,7 +200,8 @@ class EventSerializer(serializers.ModelSerializer):
             'away_participant', 'description', 'live_stream', 'max_bet',
             'max_payout', 'in_play', 'in_play_trigger', 'auto_pause',
             'event_date', 'event_closed_date', 'ground_type', 'order_number',
-            'status', 'scoreline', 'game_profile', 'source', 'source_id'
+            'status', 'scoreline', 'game_profile_id', 'source', 'source_id',
+            'game_profile'
         )
 
     def validate(self, data):
@@ -255,6 +257,9 @@ class EventSerializer(serializers.ModelSerializer):
         )
 
         game_profile = event.competition.game_profile
+        if validated_data.get('game_profile_id'):
+            game_profile = GameProfile.objects.\
+                    get(id=validated_data.get('game_profile_id'))
         if validated_data.get('game_profile'):
             game_profile = GameProfile.objects.\
                     get(id=validated_data.get('game_profile'))
