@@ -170,22 +170,23 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                     })
                     obj.append(srl)
 
-            for row in obj:
-                bet_handicap = row['odds'].pop('bet_handicap_value')
-                handicap_value = row['odds'].pop('handicap_value')
+            if not request.user.partner_account.virtual:
+                for row in obj:
+                    bet_handicap = row['odds'].pop('bet_handicap_value')
+                    handicap_value = row['odds'].pop('handicap_value')
 
-                row['odds'].update({'handicap_value' : bet_handicap})
-                odds_data = {"room" : "odds", "event": "update", "data" : [row['odds']] }
-                odds_push = requests.post(url, json=odds_data)
-                print('====================ODDS ROOM========================')
-                print(odds_push.json())
+                    row['odds'].update({'handicap_value' : bet_handicap})
+                    odds_data = {"room" : "odds", "event": "update", "data" : [row['odds']] }
+                    odds_push = requests.post(url, json=odds_data)
+                    print('====================ODDS ROOM========================')
+                    print(odds_push.json())
 
-                row['odds'].update({'handicap_value' : handicap_value})
-                bet_data = {"room": "bets", "event": "order", "data": row }
-                bet_push = requests.post(url, json=bet_data)
+                    row['odds'].update({'handicap_value' : handicap_value})
+                    bet_data = {"room": "bets", "event": "order", "data": row }
+                    bet_push = requests.post(url, json=bet_data)
 
-                print('====================BET ROOM========================')
-                print(row)
+                    print('====================BET ROOM========================')
+                    print(row)
 
             return Response(obj, status=status.HTTP_201_CREATED)
 
