@@ -103,12 +103,9 @@ class CompetitionSerializer(serializers.ModelSerializer):
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
         if is_from_integration:
-            if 'game_profile' in validated_data:
-                validated_data.pop('game_profile')
-            if 'live_stream' in validated_data:
-                validated_data.pop('live_stream')
-            if 'game_type' in validated_data:
-                validated_data.pop('game_type')
+            validated_data.pop('game_profile', None)
+            validated_data.pop('live_stream', None)
+            validated_data.pop('game_type', None)
             LOGGER.debug('Got Competition update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
@@ -375,18 +372,12 @@ class EventSerializer(serializers.ModelSerializer):
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
         if is_from_integration:
-            if 'game_profile' in validated_data:
-                validated_data.pop('game_profile')
-            if 'live_stream' in validated_data:
-                validated_data.pop('live_stream')
-            if 'game_type' in validated_data:
-                validated_data.pop('game_type')
-            if 'max_bet' in validated_data:
-                validated_data.pop('max_bet')
-            if 'max_payout' in validated_data:
-                validated_data.pop('max_payout')
-            if 'scoreline' in validated_data:
-                validated_data.pop('scoreline')
+            validated_data.pop('game_profile', None)
+            validated_data.pop('live_stream', None)
+            validated_data.pop('game_type', None)
+            validated_data.pop('max_bet', None)
+            validated_data.pop('max_payout', None)
+            validated_data.pop('scoreline', None)
             LOGGER.debug('Got Event update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
@@ -540,6 +531,19 @@ class ParticipantSerializer(serializers.ModelSerializer):
         return participant
 
     def update(self, instance, validated_data):
+        is_from_integration = False
+        request = self.context.get('request')
+        if request and request.META and \
+                'HTTP_USER_AGENT' in request.META:
+            is_from_integration = \
+                'esports-data' in request.META.get('HTTP_USER_AGENT')
+
+        if is_from_integration:
+            if instance.short_name:
+                # Don't update instance short_name if its not empty
+                validated_data.pop('short_name', None)
+            LOGGER.debug('Got Participant update from data integration')
+
         instance.name = validated_data.get('name', instance.name)
         instance.game_type = validated_data.get('game_type', instance.game_type)
         instance.short_name = validated_data.get('short_name', instance.short_name)
