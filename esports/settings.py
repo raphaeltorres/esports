@@ -104,7 +104,7 @@ LOGGING = {
     'loggers': {
         '': {
             'handlers': (
-                ['logfile', 'console', 'slack']
+                ['logfile', 'console']  # no slack for now , 'slack']
                 if ENVIRONMENT in ['dev', 'live']
                 else ['console', 'logfile']
             ),
@@ -114,4 +114,5 @@ LOGGING = {
 }
 
 if not ENVIRONMENT or ENVIRONMENT not in ['dev', 'live']:
-    LOGGING['handlers'].pop('slack')
+    if 'slack' in LOGGING['handlers']:
+        LOGGING['handlers'].pop('slack')
