@@ -18,8 +18,8 @@ class Participant(Schema):
 
 class Event(Schema):
     name = fields.Str()
-    event_date = fields.DateTime(required=False, allow_none=True)
-    event_closed_date = fields.DateTime(required=False, allow_none=True)
+    event_date = fields.DateTime(required=True)
+    event_closed_date = fields.DateTime(required=True)
     status = fields.Boolean(default=True)
     game_profile = fields.Integer()
     live_stream = fields.Url(required=False, allow_none=True)
