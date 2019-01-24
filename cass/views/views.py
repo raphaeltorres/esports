@@ -1,34 +1,37 @@
-import datetime, requests, re
-from django.shortcuts import render
+from functools import reduce
+import datetime
+import math
+import re
+import requests
+
+from cassandra.cluster import Cluster
+from cassandra.query import SimpleStatement
+from cassandra.util import datetime_from_uuid1, uuid_from_time
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.http import Http404
-from rest_framework.response import Response
+from django.shortcuts import render
+from django.utils import timezone
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.core.exceptions import ObjectDoesNotExist
-from django.contrib.auth.models import User
-from game.models import GameSettings
-from cass.serializers import *
-from role.serializer import UserSerializer, AuditLogsSerializer
-from esports.authentication import *
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from datetime import timedelta
-from cass.models import *
-from django.conf import settings
-from cassandra.query import SimpleStatement
-from cassandra.cluster import Cluster
-from functools import reduce
-import math
+
 from cass.exceptions import InsufficientWalletBalance
-from django.utils import timezone
-from django.db import transaction
-from rest_framework.request import Request
-from django.http import Http404
+from cass.models import *
+from cass.serializers import *
+from esports.authentication import *
+from game.models import GameSettings
+from role.serializer import UserSerializer, AuditLogsSerializer
+
 
 class BetsViewSet(
     mixins.UpdateModelMixin, mixins.ListModelMixin,
@@ -318,8 +321,8 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
 
-            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - datetime.timedelta(hours=8)
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - datetime.timedelta(hours=8)
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
 
