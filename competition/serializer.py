@@ -377,6 +377,10 @@ class EventSerializer(serializers.ModelSerializer):
             validated_data['event_date'] = old_validated_data.get('event_date')
             validated_data['source'] = old_validated_data.get('source')
             validated_data['source_id'] = old_validated_data.get('source_id')
+            if not instance.event_closed_date:
+                validated_data['event_closed_date'] = old_validated_data.get(
+                    'event_closed_date', validated_data.get('event_date')
+                )
             LOGGER.debug('Got Event update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
