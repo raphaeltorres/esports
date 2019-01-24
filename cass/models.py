@@ -223,27 +223,31 @@ class BetPlacement(Model):
 
 
     def return_balance(self, odds):
-        partner_account = PartnerAccount.objects.get(pk=self.partner_account)
+        with transaction.atomic():
+            partner_account = PartnerAccount.objects.select_for_update().get(pk=self.partner_account)
+            cancel_transaction_exist = Transaction.objects.filter(reference_no=self.id, transaction_type='cancel')
 
-        trans = Transaction.objects.create(**{
-            'operator_id' : partner_account.partner_account.id,
-            'member' : partner_account,
-            'transaction_type' : 'cancel',
-            'description' : 'Cancel Bet',
-            'currency' : 'RMB',
-            'amount' : self.bet_amount,
-            'reference_no' : self.id,
-            'odd' : odds
-        })
+            if cancel_transaction_exist.count() == 0:
+              
+                trans = Transaction.objects.create(**{
+                    'operator_id' : partner_account.partner_account.id,
+                    'member' : partner_account,
+                    'transaction_type' : 'cancel',
+                    'description' : 'Cancel Bet',
+                    'currency' : 'RMB',
+                    'amount' : self.bet_amount,
+                    'reference_no' : self.id,
+                    'odd' : odds
+                })
 
-        balance = Balance.objects.create(**{
-            "transaction_id": trans,
-            "member": partner_account,
-            "operator_id": partner_account.partner_account.id,
-            "currency": 'RMB',
-            "balance": self.bet_amount})
+                balance = Balance.objects.create(**{
+                    "transaction_id": trans,
+                    "member": partner_account,
+                    "operator_id": partner_account.partner_account.id,
+                    "currency": 'RMB',
+                    "balance": self.bet_amount})
 
-        print('return cancelled bets')
+            print('return cancelled bets')
 
     def deduct_wallet(self, partner_account, odds):
         with transaction.atomic():
