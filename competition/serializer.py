@@ -106,6 +106,12 @@ class CompetitionSerializer(serializers.ModelSerializer):
             validated_data.pop('game_profile', None)
             validated_data.pop('live_stream', None)
             validated_data.pop('game_type', None)
+            validated_data.pop('status', None)
+            validated_data.pop('combo_bet', None)
+            validated_data.pop('order_number', None)
+            validated_data.pop('market_profile', None)
+            if instance.short_name:
+                validated_data.pop('short_name', None)
             LOGGER.debug('Got Competition update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
