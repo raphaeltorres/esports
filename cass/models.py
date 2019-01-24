@@ -6,6 +6,7 @@ import re
 import time
 import uuid
 
+from django.utils import timezone
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from cassandra.util import datetime_from_uuid1, uuid_from_time
@@ -13,6 +14,7 @@ from cassandra.util import uuid_from_time, datetime_from_uuid1
 from django.db import transaction
 from django_currentuser.db.models import CurrentUserField
 
+from cass.utils import generate_bet_id
 from partner.models import PartnerAccount
 from transaction.models import *
 from .exceptions import InsufficientWalletBalance
@@ -135,7 +137,7 @@ class BetsTotalNumber(Model):
 class BetPlacement(Model):
     __table_name__ = 'bets'
 
-    id = columns.UUID(primary_key=True, default=uuid.uuid4)
+    id = columns.Text(primary_key=True)
     bet_selection_type = columns.Text(required=True)
     ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
     country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
@@ -183,7 +185,10 @@ class BetPlacement(Model):
     cancel_date = columns.DateTime()
     cancel_reason = columns.Text(required=False)
     settlement_date_created = columns.DateTime()
-    date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+    date_created = columns.DateTime(
+        default=timezone.now, primary_key=True,
+        index=True, clustering_order="DESC"
+    )
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
     __original_status = None
@@ -291,8 +296,16 @@ class BetPlacement(Model):
         self.__original_status = self.status
 
     def save(self, *args, **kwargs):
-        super(BetPlacement, self).save(*args, **kwargs)
+        if not self.date_created:
+            self.date_created = timezone.now()
+        if not self.id:
+            self.id = self._generate_id()
+
+        super().save(*args, **kwargs)
         self.__original_status = self.status
+
+    def _generate_id(self) -> str:
+        return generate_bet_id(self.partner_account, self.date_created)
 
 
 class ComboBets(Model):
