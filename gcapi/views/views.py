@@ -1987,7 +1987,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'event_id': event_id,
                     'event_name': raw.get('name'),
                     'event_date': raw.get('event_date').isoformat() + 'Z',
-                    'event_closed_date': ,
+                    'event_closed_date': event_closed_date,
                     'game_type_id': raw.get('game_type_id'),
                     'game_type_name': raw.get('game_type_name'),
                     'game_logo': game_logo,
