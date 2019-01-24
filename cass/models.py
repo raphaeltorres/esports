@@ -174,7 +174,7 @@ class BetPlacement(Model):
     partner_id = columns.Integer(primary_key=True, index=True)
     game_type_id = columns.Integer(primary_key=True, index=True)
     event_id = columns.Integer(required=True, index=True)
-    combo_bet_id = columns.UUID(required=False, index=True)
+    combo_bet_id = columns.Text(required=False, index=True)
 
     member_status = columns.Text(required=False)
     handicap = columns.Float(required=False)
@@ -311,7 +311,7 @@ class BetPlacement(Model):
 class ComboBets(Model):
     __table_name__ = 'combo_bets'
 
-    id = columns.UUID(primary_key=True, default=uuid.uuid4)
+    id = columns.Text(primary_key=True)
     combo_odds = columns.Float(required=False)
     combo_amount = columns.Float(required=False)
 
@@ -322,8 +322,20 @@ class ComboBets(Model):
     status = columns.Text(required=True, index=True, default=False)
     cancel_date = columns.DateTime()
     settlement_date_created = columns.DateTime()
-    date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+    date_created = columns.DateTime(
+        default=timezone.now, primary_key=True,
+        index=True, clustering_order="DESC"
+    )
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
+
+    partner_account = columns.Integer(required=False, index=True)
+
+    def save(self, *args, **kwargs) -> None:
+        if not self.date_created:
+            self.date_created = timezone.now()
+        if not self.id:
+            self.id = generate_bet_id(self.partner_account, self.date_created)
+        super().save(*args, **kwargs)
 
     def cancel_combo_bet(self, partner_account):
         with transaction.atomic():

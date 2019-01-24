@@ -27,53 +27,43 @@ import math
 from cass.exceptions import InsufficientWalletBalance
 from django.utils import timezone
 from django.db import transaction
+from rest_framework.request import Request
+from django.http import Http404
 
-# Create your views here.
-class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
-    permission_classes = [IsAuthenticated, IsAdminUser,]
-    queryset = BetPlacement.objects.all()
-    serializer_class = UserSerializer
+class BetsViewSet(
+    mixins.UpdateModelMixin, mixins.ListModelMixin,
+    mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    permission_classes = [IsAuthenticated]
+    serializer_class = BetsSerializer
 
-    def retrieve(self, request, pk):
-        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+    def get_queryset(self):
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return BetPlacement.objects.all()
+        return BetPlacement.objects.filter(partner_account=self.request.user.id)
 
-        if uuid_patern.match(pk):
-            bet = BetPlacement.objects.filter(id=pk)
-            if bet:
-                return Response(BetPlacement.objects.get(id=pk), status=status.HTTP_200_OK)
-        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+    def retrieve(self, request: Request, pk: str) -> Response:
+        try:
+            serializer = BetsSerializer(self.get_queryset().get(id=pk))
+            return Response(serializer.data)
+        except BetPlacement.DoesNotExist:
+            raise Http404
 
     def list(self, request):
-        queryset = [dict(row) for row in BetPlacement.objects.all()]
-        serializer = BetsSerializer(queryset, many=True)
+        data = [dict(row) for row in self.get_queryset()]
+        serializer = BetsSerializer(data, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def update(self, request, pk, *args, **kwargs):
-        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-
-        if uuid_patern.match(pk):
-            bet = BetPlacement.objects.filter(id=pk)
-            # combo_bets = ComboBets.objects.filter(id=pk)
-
-            if bet:
-                queryset = bet.first()
-                serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
-                if serializer.is_valid():
-                    serializer.save()
-                    return Response(queryset, status=status.HTTP_200_OK)
-                #return error if data didn't passed the serialization.
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-            # if combo_bets:
-            #     combo_bet = combo_bets.first()
-            #     serializer = ComboBetsSerializer(combo_bet, data=request.data, context={'request': request})
-            #     if serializer.is_valid():
-            #         serializer.save()
-            #         return Response(combo_bet, status=status.HTTP_200_OK)
-            #     #return error if data didn't passed the serialization.
-            #     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+        try:
+            bet = BetPlacement.objects.get(id=pk)
+            serializer = BetsSerializer(bet, data=request.data, context={'request': request})
+            if serializer.is_valid():
+                serializer.save()
+                return Response(bet, status=status.HTTP_200_OK)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except BetPlacement.DoesNotExist:
+            return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
 
 class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -147,6 +137,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
+            combo_bets.partner_account = request.user.id
 
             try:
                 combo_bets.deduct_wallet(request.user.id)

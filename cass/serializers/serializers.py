@@ -97,7 +97,6 @@ class BetsSerializer(serializers.BaseSerializer):
             if not cancel_reason:
                 errors.update({'cancel_reason': ['This is a required field for cancelled status.']})
 
-
         if errors:
             raise serializers.ValidationError({'errors' : errors})
 
@@ -345,7 +344,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
                 with transaction.atomic():
                     partner_account = PartnerAccount.objects.select_for_update().get(pk=partner_account_id)
                     wallet_balance = partner_account.wallet_balance
-                    
+
                     if not combo_bet_id:
                         if not partner_account.status:
                             errors.update({'partner_account': ['户口已被暂停']})
