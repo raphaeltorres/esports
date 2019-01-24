@@ -361,6 +361,10 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 if not combo_bt_first:
                     continue
                 combo_dict = dict(combo_bt_first)
+                if combo_bt_first.event_id not in event_ids:
+                    event_ids.append(combo_bt_first.event_id)
+                if combo_bt_first.odds_id not in odds_ids:
+                    event_ids.append(combo_bt_first.odds_id)
                 combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data], context={'request': request})
