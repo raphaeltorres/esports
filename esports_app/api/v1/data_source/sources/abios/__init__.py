@@ -198,7 +198,7 @@ class AbiosDataSource(BaseDataSource):
                 if game and game.get('id') else None
             ),
             'participant_type': 'Team',
-            'status': 'True',
+            'status': participant.get('deleted_at') is None,
             'source': 'abios',
             'source_id': str(participant.get('id'))
         }
