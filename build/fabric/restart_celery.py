@@ -30,7 +30,8 @@ if os.path.isdir(CELERY_PID_FOLDER):
                 '--pidfile=$HOME/celery/pids/%p.pid '
                 '--logfile=$HOME/celery/logs/%p.log'
             ).format(env=env_source, worker=pid_file[:-4]),
-            shell=True
+            shell=True,
+            executable="/bin/bash"
         )
         open_processes.append(p)
     exit_codes = [p.wait() for p in open_processes]
