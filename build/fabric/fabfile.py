@@ -125,11 +125,11 @@ if __name__ == '__main__':
     if len(sys.argv) > 3 and sys.argv[3]:
         include_db = True
 
-    servers = *ENV_CONF[env]['servers']
+    servers = ENV_CONF[env]['servers']
     if os.getenv(ESPORTS_SERVERS_ENV_KEY):
         servers = [
             item.trim() for item in
             os.getenv(ESPORTS_SERVER_ENV_KEY).split(',')
         ]
-    pool = SerialGroup()
+    pool = SerialGroup(*servers)
     deploy(pool, branch, env, include_db)
