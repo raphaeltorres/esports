@@ -8,9 +8,9 @@ class WagerEnquiryQueryParamSerializer(serializers.Serializer):
     to_date = serializers.DateField(required=False)
     partner_id = serializers.IntegerField(required=False)
     member_code = serializers.CharField(required=False)
-    bet_id = serializers.UUIDField(required=False)
+    bet_id = serializers.CharField(required=False)
     game_type_id = serializers.IntegerField(required=False)
-    wager_no = serializers.UUIDField(required=False)
+    wager_no = serializers.CharField(required=False)
     event_id = serializers.IntegerField(required=False)
     enquiry_status = serializers.CharField(required=False)
     q_bet_type = serializers.CharField(required=False)
@@ -30,3 +30,17 @@ class WagerEnquiryQueryParamSerializer(serializers.Serializer):
             )
 
         return data
+
+    def validate_wager_no(self, value: str) -> str:
+        if value == '':
+            raise serializers.ValidationError(
+                'Invalid wager_no value'
+            )
+        return value
+
+    def validate_bet_id(self, value: str) -> str:
+        if value == '':
+            raise serializers.ValidationError(
+                'Invalid bet_id value'
+            )
+        return value

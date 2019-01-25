@@ -58,6 +58,7 @@ class EventTest(TestCase):
     def test_basic_get_sucess(self) -> None:
         with patch('gcapi.views.EventV2ViewSet') as event_viewset:
             event_viewset.authentication_class = ()
+            event_viewset._track_channel = MagicMock()
 
             client = APIClient()
             response = client.get('/api/game-client/v2/event')
@@ -66,6 +67,7 @@ class EventTest(TestCase):
     def test_undefined_in_id_query_params(self) -> None:
         with patch('gcapi.views.EventV2ViewSet') as event_viewset:
             event_viewset.authentication_class = ()
+            event_viewset._track_channel = MagicMock()
 
             client = APIClient()
             response = client.get(
@@ -80,6 +82,7 @@ class EventTest(TestCase):
     def test_undefined_date_query_param(self) -> None:
         with patch('gcapi.views.EventV2ViewSet') as event_viewset:
             event_viewset.authentication_class = ()
+            event_viewset._track_channel = MagicMock()
 
             client = APIClient()
             response = client.get(

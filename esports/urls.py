@@ -84,7 +84,7 @@ router.register(r'account-category', partner.AccountCategoryViewSet,'account-cat
 router.register(r'partner-account-balance', wallet.PartnerAccountBalanceViewSet,'partner-account-balance')
 router.register(r'negative-account-balance', wallet.NegativeAccountBalanceViewSet,'negative-account-balance')
 router.register(r'wrong-payout', wallet.WrongPayoutViewSet,'wrong-payout')
-router.register(r'bets', cass.BetsViewSet,'bets')
+router.register(r'bets', cass.BetsViewSet, 'bets')
 router.register(r'cancelled-bets', cass.CancelledBetsViewSet,'cancelled-bets')
 
 router.register(r'bet-settlement', partner.BetSettlement,'bets-settlement')
