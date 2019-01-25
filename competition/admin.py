@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.db.models import Count
 from django.utils.translation import gettext_lazy as _
 
-from .models import Competition, Event, Participant
+from .models import Competition, Event, Odds, Participant
 
 
 class DataSourceFilter(admin.SimpleListFilter):
@@ -41,9 +41,33 @@ class ParticipantAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'game_type')
 
 
+class EventOddsTabularInline(admin.StackedInline):
+    model = Odds
+    fields = ('id', 'bet_type_name', 'status', 'odds')
+
+
 class EventAdmin(admin.ModelAdmin):
+    fieldsets = (
+        (None, {
+            'fields': (
+                ('name', 'competition'),
+                ('home_participant', 'away_participant'),
+                'description',
+                ('status', 'in_play', 'auto_pause'),
+                ('event_date', 'event_closed_date'),
+                ('ground_type', 'scoreline', 'order_number'),
+                ('max_bet', 'max_payout'),
+                ('game_profile', 'live_stream'),
+            ),
+        }),
+        ('Advanced options', {
+            'classes': ('collapse',),
+            'fields': ('source', 'source_id'),
+        })
+    )
     list_filter = ('competition__game_type', DataSourceFilter,)
     list_display = ('__str__', 'competition', 'game_type', 'event_date')
+    inlines = [EventOddsTabularInline]
 
     def game_type(self, obj):
         return obj.competition.game_type.name
@@ -54,3 +78,4 @@ class EventAdmin(admin.ModelAdmin):
 admin.site.register(Competition, CompetitionAdmin)
 admin.site.register(Participant, ParticipantAdmin)
 admin.site.register(Event, EventAdmin)
+admin.site.register(Odds)
