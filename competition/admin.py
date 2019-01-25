@@ -65,8 +65,9 @@ class EventAdmin(admin.ModelAdmin):
             'fields': ('source', 'source_id'),
         })
     )
-    list_filter = ('competition__game_type', DataSourceFilter,)
+    list_filter = ('competition__game_type', 'status', DataSourceFilter,)
     list_display = ('__str__', 'competition', 'game_type', 'event_date')
+    search_fields = ['name', 'competition__name']
     inlines = [EventOddsTabularInline]
 
     def game_type(self, obj):
