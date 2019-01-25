@@ -126,7 +126,8 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 	@transaction.atomic
 	def create(self, data):
-		account =  PartnerAccount.objects.get(member_code=data.get('member'), partner_account=data.get("operator_id"))
+		# TODO: Let's do this db transaction inside Transaction model's save
+		account =  PartnerAccount.objects.select_for_update().get(member_code=data.get('member'), partner_account=data.get("operator_id"))
 		data.update({'member' : account, 'operator_id' : account.partner_account.pk})
 		sid = transaction.savepoint()
 
