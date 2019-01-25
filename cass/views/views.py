@@ -141,6 +141,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
             combo_bets.partner_account = request.user.id
+            combo_bets.generate_id()
 
             try:
                 combo_bets.deduct_wallet(request.user.id)

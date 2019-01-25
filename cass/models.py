@@ -233,7 +233,7 @@ class BetPlacement(Model):
             cancel_transaction_exist = Transaction.objects.filter(reference_no=self.id, transaction_type='cancel')
 
             if cancel_transaction_exist.count() == 0:
-              
+
                 trans = Transaction.objects.create(**{
                     'operator_id' : partner_account.partner_account.id,
                     'member' : partner_account,
@@ -299,13 +299,13 @@ class BetPlacement(Model):
         if not self.date_created:
             self.date_created = timezone.now()
         if not self.id:
-            self.id = self._generate_id()
+            self.generate_id()
 
         super().save(*args, **kwargs)
         self.__original_status = self.status
 
-    def _generate_id(self) -> str:
-        return generate_bet_id(self.partner_account, self.date_created)
+    def generate_id(self) -> None:
+        self.id = generate_bet_id(self.partner_account, self.date_created)
 
 
 class ComboBets(Model):
@@ -334,8 +334,11 @@ class ComboBets(Model):
         if not self.date_created:
             self.date_created = timezone.now()
         if not self.id:
-            self.id = generate_bet_id(self.partner_account, self.date_created)
+            self.generate_id(self.partner_account, self.date_created)
         super().save(*args, **kwargs)
+
+    def generate_id(self) -> None:
+        self.id = generate_bet_id(self.partner_account, self.date_created)
 
     def cancel_combo_bet(self, partner_account):
         with transaction.atomic():
