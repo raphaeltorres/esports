@@ -1981,12 +1981,13 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 market_list = self._ordered_market_list(market_list)
                 competition_name = raw.get('competition_name')
                 competition_short_name = raw.get('competition_short_name')
+                event_closed_date = raw.get('event_closed_date').isoformat() + 'Z' if raw.get('event_closed_date') else None
 
                 data = {
                     'event_id': event_id,
                     'event_name': raw.get('name'),
                     'event_date': raw.get('event_date').isoformat() + 'Z',
-                    'event_closed_date': raw.get('event_closed_date').isoformat() + 'Z',
+                    'event_closed_date': event_closed_date,
                     'game_type_id': raw.get('game_type_id'),
                     'game_type_name': raw.get('game_type_name'),
                     'game_logo': game_logo,

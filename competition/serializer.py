@@ -106,6 +106,12 @@ class CompetitionSerializer(serializers.ModelSerializer):
             validated_data.pop('game_profile', None)
             validated_data.pop('live_stream', None)
             validated_data.pop('game_type', None)
+            validated_data.pop('status', None)
+            validated_data.pop('combo_bet', None)
+            validated_data.pop('order_number', None)
+            validated_data.pop('market_profile', None)
+            if instance.short_name:
+                validated_data.pop('short_name', None)
             LOGGER.debug('Got Competition update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
@@ -372,12 +378,15 @@ class EventSerializer(serializers.ModelSerializer):
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
         if is_from_integration:
-            validated_data.pop('game_profile', None)
-            validated_data.pop('live_stream', None)
-            validated_data.pop('game_type', None)
-            validated_data.pop('max_bet', None)
-            validated_data.pop('max_payout', None)
-            validated_data.pop('scoreline', None)
+            old_validated_data = validated_data
+            validated_data = {}
+            validated_data['event_date'] = old_validated_data.get('event_date')
+            validated_data['source'] = old_validated_data.get('source')
+            validated_data['source_id'] = old_validated_data.get('source_id')
+            if not instance.event_closed_date:
+                validated_data['event_closed_date'] = old_validated_data.get(
+                    'event_closed_date', validated_data.get('event_date')
+                )
             LOGGER.debug('Got Event update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
