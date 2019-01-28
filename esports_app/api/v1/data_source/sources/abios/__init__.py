@@ -166,6 +166,10 @@ class AbiosDataSource(BaseDataSource):
                 'away_participant': away_participant,
                 'status': (series.get('deleted_at') is None)
             }
+
+            if not data.get('event_closed_date'):
+                data['event_closed_date'] = data.get('event_date')
+
             events_list.append(data)
         return events_list
 
@@ -194,7 +198,7 @@ class AbiosDataSource(BaseDataSource):
                 if game and game.get('id') else None
             ),
             'participant_type': 'Team',
-            'status': 'True',
+            'status': participant.get('deleted_at') is None,
             'source': 'abios',
             'source_id': str(participant.get('id'))
         }

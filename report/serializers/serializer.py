@@ -142,6 +142,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'id': counter,
                 'bet_id': row['id'],
                 'partner': row['partner_name'],
+                'partner_id': row.get('partner_id'),
                 'member_code': row['member_code'],
                 'ip_address': row['ip_address'],
                 'event_name': event_search.get('event_name'),

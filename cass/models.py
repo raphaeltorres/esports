@@ -6,6 +6,7 @@ import re
 import time
 import uuid
 
+from django.utils import timezone
 from cassandra.cqlengine import columns
 from cassandra.cqlengine.models import Model
 from cassandra.util import datetime_from_uuid1, uuid_from_time
@@ -13,6 +14,7 @@ from cassandra.util import uuid_from_time, datetime_from_uuid1
 from django.db import transaction
 from django_currentuser.db.models import CurrentUserField
 
+from cass.utils import generate_bet_id
 from partner.models import PartnerAccount
 from transaction.models import *
 from .exceptions import InsufficientWalletBalance
@@ -135,7 +137,7 @@ class BetsTotalNumber(Model):
 class BetPlacement(Model):
     __table_name__ = 'bets'
 
-    id = columns.UUID(primary_key=True, default=uuid.uuid4)
+    id = columns.Text(primary_key=True)
     bet_selection_type = columns.Text(required=True)
     ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
     country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
@@ -172,7 +174,7 @@ class BetPlacement(Model):
     partner_id = columns.Integer(primary_key=True, index=True)
     game_type_id = columns.Integer(primary_key=True, index=True)
     event_id = columns.Integer(required=True, index=True)
-    combo_bet_id = columns.UUID(required=False, index=True)
+    combo_bet_id = columns.Text(required=False, index=True)
 
     member_status = columns.Text(required=False)
     handicap = columns.Float(required=False)
@@ -183,7 +185,10 @@ class BetPlacement(Model):
     cancel_date = columns.DateTime()
     cancel_reason = columns.Text(required=False)
     settlement_date_created = columns.DateTime()
-    date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+    date_created = columns.DateTime(
+        default=timezone.now, primary_key=True,
+        index=True, clustering_order="DESC"
+    )
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
     __original_status = None
@@ -223,27 +228,31 @@ class BetPlacement(Model):
 
 
     def return_balance(self, odds):
-        partner_account = PartnerAccount.objects.get(pk=self.partner_account)
+        with transaction.atomic():
+            partner_account = PartnerAccount.objects.select_for_update().get(pk=self.partner_account)
+            cancel_transaction_exist = Transaction.objects.filter(reference_no=self.id, transaction_type='cancel')
 
-        trans = Transaction.objects.create(**{
-            'operator_id' : partner_account.partner_account.id,
-            'member' : partner_account,
-            'transaction_type' : 'cancel',
-            'description' : 'Cancel Bet',
-            'currency' : 'RMB',
-            'amount' : self.bet_amount,
-            'reference_no' : self.id,
-            'odd' : odds
-        })
+            if cancel_transaction_exist.count() == 0:
 
-        balance = Balance.objects.create(**{
-            "transaction_id": trans,
-            "member": partner_account,
-            "operator_id": partner_account.partner_account.id,
-            "currency": 'RMB',
-            "balance": self.bet_amount})
+                trans = Transaction.objects.create(**{
+                    'operator_id' : partner_account.partner_account.id,
+                    'member' : partner_account,
+                    'transaction_type' : 'cancel',
+                    'description' : 'Cancel Bet',
+                    'currency' : 'RMB',
+                    'amount' : self.bet_amount,
+                    'reference_no' : self.id,
+                    'odd' : odds
+                })
 
-        print('return cancelled bets')
+                balance = Balance.objects.create(**{
+                    "transaction_id": trans,
+                    "member": partner_account,
+                    "operator_id": partner_account.partner_account.id,
+                    "currency": 'RMB',
+                    "balance": self.bet_amount})
+
+            print('return cancelled bets')
 
     def deduct_wallet(self, partner_account, odds):
         with transaction.atomic():
@@ -287,14 +296,22 @@ class BetPlacement(Model):
         self.__original_status = self.status
 
     def save(self, *args, **kwargs):
-        super(BetPlacement, self).save(*args, **kwargs)
+        if not self.date_created:
+            self.date_created = timezone.now()
+        if not self.id:
+            self.generate_id()
+
+        super().save(*args, **kwargs)
         self.__original_status = self.status
+
+    def generate_id(self) -> None:
+        self.id = generate_bet_id(self.partner_account, self.date_created)
 
 
 class ComboBets(Model):
     __table_name__ = 'combo_bets'
 
-    id = columns.UUID(primary_key=True, default=uuid.uuid4)
+    id = columns.Text(primary_key=True)
     combo_odds = columns.Float(required=False)
     combo_amount = columns.Float(required=False)
 
@@ -305,8 +322,23 @@ class ComboBets(Model):
     status = columns.Text(required=True, index=True, default=False)
     cancel_date = columns.DateTime()
     settlement_date_created = columns.DateTime()
-    date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+    date_created = columns.DateTime(
+        default=timezone.now, primary_key=True,
+        index=True, clustering_order="DESC"
+    )
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
+
+    partner_account = columns.Integer(required=False, index=True)
+
+    def save(self, *args, **kwargs) -> None:
+        if not self.date_created:
+            self.date_created = timezone.now()
+        if not self.id:
+            self.generate_id(self.partner_account, self.date_created)
+        super().save(*args, **kwargs)
+
+    def generate_id(self) -> None:
+        self.id = generate_bet_id(self.partner_account, self.date_created)
 
     def cancel_combo_bet(self, partner_account):
         with transaction.atomic():

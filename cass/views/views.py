@@ -1,79 +1,72 @@
-import datetime, requests, re
-from django.shortcuts import render
+from functools import reduce
+import datetime
+import math
+import re
+import requests
+
+from cassandra.cluster import Cluster
+from cassandra.query import SimpleStatement
+from cassandra.util import datetime_from_uuid1, uuid_from_time
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.http import Http404
-from rest_framework.response import Response
+from django.shortcuts import render
+from django.utils import timezone
 from rest_framework import viewsets, mixins, filters, status
-from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
-from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.decorators import detail_route, list_route
 from rest_framework.exceptions import ParseError
+from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.parsers import JSONParser
+from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.core.exceptions import ObjectDoesNotExist
-from django.contrib.auth.models import User
-from game.models import GameSettings
-from cass.serializers import *
-from role.serializer import UserSerializer, AuditLogsSerializer
-from esports.authentication import *
-from cassandra.util import datetime_from_uuid1, uuid_from_time
-from datetime import timedelta
-from cass.models import *
-from django.conf import settings
-from cassandra.query import SimpleStatement
-from cassandra.cluster import Cluster
-from functools import reduce
-import math
+
 from cass.exceptions import InsufficientWalletBalance
-from django.utils import timezone
-from django.db import transaction
+from cass.models import *
+from cass.serializers import *
+from esports.authentication import *
+from game.models import GameSettings
+from role.serializer import UserSerializer, AuditLogsSerializer
 
-# Create your views here.
-class BetsViewSet(mixins.UpdateModelMixin, viewsets.GenericViewSet):
-    permission_classes = [IsAuthenticated, IsAdminUser,]
-    queryset = BetPlacement.objects.all()
-    serializer_class = UserSerializer
 
-    def retrieve(self, request, pk):
-        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
+class BetsViewSet(
+    mixins.UpdateModelMixin, mixins.ListModelMixin,
+    mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    permission_classes = [IsAuthenticated]
+    serializer_class = BetsSerializer
 
-        if uuid_patern.match(pk):
-            bet = BetPlacement.objects.filter(id=pk)
-            if bet:
-                return Response(BetPlacement.objects.get(id=pk), status=status.HTTP_200_OK)
-        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+    def get_queryset(self):
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return BetPlacement.objects.all()
+        return BetPlacement.objects.filter(partner_account=self.request.user.id)
+
+    def retrieve(self, request: Request, pk: str) -> Response:
+        try:
+            serializer = BetsSerializer(self.get_queryset().get(id=pk))
+            return Response(serializer.data)
+        except BetPlacement.DoesNotExist:
+            raise Http404
 
     def list(self, request):
-        queryset = [dict(row) for row in BetPlacement.objects.all()]
-        serializer = BetsSerializer(queryset, many=True)
+        data = [dict(row) for row in self.get_queryset()]
+        serializer = BetsSerializer(data, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def update(self, request, pk, *args, **kwargs):
-        uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-
-        if uuid_patern.match(pk):
-            bet = BetPlacement.objects.filter(id=pk)
-            # combo_bets = ComboBets.objects.filter(id=pk)
-
-            if bet:
-                queryset = bet.first()
-                serializer = BetsSerializer(queryset, data=request.data, context={'request': request})
-                if serializer.is_valid():
-                    serializer.save()
-                    return Response(queryset, status=status.HTTP_200_OK)
-                #return error if data didn't passed the serialization.
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-            # if combo_bets:
-            #     combo_bet = combo_bets.first()
-            #     serializer = ComboBetsSerializer(combo_bet, data=request.data, context={'request': request})
-            #     if serializer.is_valid():
-            #         serializer.save()
-            #         return Response(combo_bet, status=status.HTTP_200_OK)
-            #     #return error if data didn't passed the serialization.
-            #     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-        return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
+        try:
+            bet = BetPlacement.objects.get(id=pk)
+            serializer = BetsSerializer(bet, data=request.data, context={'request': request})
+            if serializer.is_valid():
+                serializer.save()
+                return Response(bet, status=status.HTTP_200_OK)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except BetPlacement.DoesNotExist:
+            return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
 
 class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -147,6 +140,8 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             combo_bets.combo_amount = combo_amount
             combo_bets.winnings = round(combo_winnings,2)
             combo_bets.date_created = timezone.now()
+            combo_bets.partner_account = request.user.id
+            combo_bets.generate_id()
 
             try:
                 combo_bets.deduct_wallet(request.user.id)
@@ -312,9 +307,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             queryset = queryset.filter(member_code=member_code).allow_filtering()
 
         if wager_no:
-            uuid_patern = re.compile(r'^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$', re.IGNORECASE)
-            if uuid_patern.match(wager_no) is not None:
-                queryset = queryset.filter(id=wager_no)
+            queryset = queryset.filter(id=wager_no)
 
         if event_id:
             if event_id:
@@ -328,8 +321,8 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
         if  start_date and end_date:
             self.datevalidation(start_date, end_date)
 
-            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
-            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
+            start_date = datetime.datetime.strptime('{} 00:00:00'.format(start_date), '%Y-%m-%d %H:%M:%S') - datetime.timedelta(hours=8)
+            end_date = datetime.datetime.strptime('{} 23:59:59'.format(end_date), '%Y-%m-%d %H:%M:%S') - datetime.timedelta(hours=8)
             queryset = queryset.filter(date_created__gte=start_date, date_created__lte=end_date).allow_filtering()
 
 

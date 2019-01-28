@@ -86,6 +86,11 @@ LOGGING = {
             'formatter': 'simple',
             'class': 'logging.StreamHandler',
         },
+        'console_verbose': {
+            'level': 'DEBUG',
+            'formatter': 'verbose',
+            'class': 'logging.StreamHandler',
+        },
         'slack': {
             'level': (
                 'ERROR'
@@ -104,7 +109,7 @@ LOGGING = {
     'loggers': {
         '': {
             'handlers': (
-                ['logfile', 'console']  # no slack for now , 'slack']
+                ['logfile', 'console_verbose']  # no slack for now , 'slack']
                 if ENVIRONMENT in ['dev', 'live']
                 else ['console', 'logfile']
             ),

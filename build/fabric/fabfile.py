@@ -1,28 +1,29 @@
+import os
 import sys
 
 from fabric import Connection, SerialGroup
 
 DEV_ENV = 'dev'
 LIVE_ENV = 'live'
-LIVE_API_SERVER_CONN='ubuntu@18.136.84.140'
 ENV_CONF = {
     DEV_ENV: {
         'branch': 'development',
         'servers': [
-            'ubuntu@13.250.127.50',  # esports-dev-api
-            'ubuntu@3.0.184.75',  # esports-dev-gc
+            'ubuntu@r4pid-test-api.r4espt.com',
+            'ubuntu@r4pid-test-espine.r4espt.com',
         ],
     },
     LIVE_ENV: {
         'branch': 'master',
         'servers': [
-            LIVE_API_SERVER_CONN, # esports-live-api
-            'ubuntu@13.251.112.122',  # esports-live-gc
+            'ubuntu@espine.r4espt.com', # esports-live-api
+            'ubuntu@api.r4espt.com',  # esports-live-gc
         ],
     }
 }
 
 ESPORTS_PYENV = '~/Env/esports/bin/activate'
+ESPORTS_SERVERS_ENV_KEY = 'ESPORTS_DEPLOY_TARGETS'
 
 class Prefix:
     def __init__(self, connection, prefix: str) -> None:
@@ -67,26 +68,13 @@ class PyEnv(Prefix):
         super().__init__(connection, 'source {0}'.format(activate_path))
 
 
-def restart_celery_in_api():
-    with Connection(LIVE_API_SERVER_CONN) as api_con:
-        with Directory(api_con, '~/esports') as cur_dir:
-            with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
-                pyenv.run(
-                    'celery multi restart '
-                        'esports-worker-1 '
-                        '-A esports -l info '
-                        '-c8 --beat '
-                        '--scheduler=django_celery_beat.schedulers:DatabaseScheduler '
-                        '--pidfile=$HOME/celery/pids/%n.pid '
-                        '--logfile=$HOME/celery/logs/%n.log '
-                )
-
 def migrate_db(connection_uri):
     with Connection(connection_uri) as connection:
         with Directory(connection, '~/esports/') as cur_dir:
             with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
                 pyenv.run('python manage.py sync_cassandra')
                 pyenv.run('python manage.py migrate')
+
 
 def deploy(connection, branch, env, include_db):
     print('Deploying in ', env, ' with branch: ', branch)
@@ -106,15 +94,13 @@ def deploy(connection, branch, env, include_db):
         with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
             pyenv.run('pip install --upgrade pip')
             pyenv.run('pip install -r requirements.txt')
-
-    if include_db:
-        migrate_db(ENV_CONF[env]['servers'][0])
+            if include_db:
+                pyenv.run('python manage.py sync_cassandra')
+                pyenv.run('python manage.py migrate')
+            pyenv.run('python build/fabric/restart_celery.py')
 
     connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
     connection.run('sudo systemctl reload nginx')
-
-    if branch == 'master':
-        restart_celery_in_api()
 
 
 if __name__ == '__main__':
@@ -139,5 +125,11 @@ if __name__ == '__main__':
     if len(sys.argv) > 3 and sys.argv[3]:
         include_db = True
 
-    pool = SerialGroup(*ENV_CONF[env]['servers'])
+    servers = ENV_CONF[env]['servers']
+    if os.getenv(ESPORTS_SERVERS_ENV_KEY):
+        servers = [
+            item.trim() for item in
+            os.getenv(ESPORTS_SERVER_ENV_KEY).split(',')
+        ]
+    pool = SerialGroup(*servers)
     deploy(pool, branch, env, include_db)
