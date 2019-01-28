@@ -698,6 +698,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
 
             # Partner Account
             pa = connection.cursor()
+            partner_account = [pa for pa in partner_account if pa]
             pa_query = """SELECT * FROM partner_account where id IN ({})""".format(','.join(map(str, partner_account)))
             pa.execute(pa_query)
             pa_desc = pa.description
@@ -772,7 +773,7 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'account_category' : row['account_category_name'],
                     'account_color' : row['account_category_color_code'],
                     'event_datetime' : str(event_search['event_date'].isoformat() + 'Z'),
-                    'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z'),
+                    'partner_account_date_created' : str(partner_account_search['partner_account_date_created'].isoformat() + 'Z') if partner_account_search else None,
                     'cancel_datetime' : str(row['cancel_date'].isoformat() + 'Z') if row['cancel_date'] else None,
                     'combo_id' : row['combo_bet_id'],
                     'cancel_reason' : row['cancel_reason'],
