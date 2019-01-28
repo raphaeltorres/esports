@@ -97,7 +97,6 @@ class BetsSerializer(serializers.BaseSerializer):
             if not cancel_reason:
                 errors.update({'cancel_reason': ['This is a required field for cancelled status.']})
 
-
         if errors:
             raise serializers.ValidationError({'errors' : errors})
 
@@ -212,7 +211,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         event_max_bet = obj.event.max_bet
         max_payout = obj.event.max_payout
         event_id = obj.event.id
-        odds = kwargs.get('odd') if kwargs.get('odd') else None
+        odds = kwargs.get('odd')
         bet_amount = kwargs.get('bet_amount')
         partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
         category_multiplier = partner_account.category.multiplier if partner_account else None
@@ -345,7 +344,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
                 with transaction.atomic():
                     partner_account = PartnerAccount.objects.select_for_update().get(pk=partner_account_id)
                     wallet_balance = partner_account.wallet_balance
-                    
+
                     if not combo_bet_id:
                         if not partner_account.status:
                             errors.update({'partner_account': ['户口已被暂停']})
@@ -488,6 +487,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.partner_account_data = partner_account_data
 
         bets.virtual = partner_account_data.partner_account.virtual
+
+        bets.partner_account = partner_account_data.id
+        bets.date_created = timezone.now()
+        bets.generate_id()
 
         try:
             bets.account_category_name = partner_account_data.category.category_name

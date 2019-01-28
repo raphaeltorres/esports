@@ -22,6 +22,7 @@ from rest_framework.exceptions import NotFound, ParseError
 from rest_framework.generics import CreateAPIView, GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAdminUser, AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from cass.models import *
@@ -928,29 +929,7 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
         return Response(dates)
 
     def list(self, request):
-        WEB_AGENT_RE=re.compile(r".*(Macintosh|Windows)",re.IGNORECASE)
-        if WEB_AGENT_RE.match(request.META.get('HTTP_USER_AGENT')):
-            channel = 'web'
-        else:
-            channel = 'wap'
-
-        try:
-            valid_channels = ['web', 'mobile', 'wap']
-            partner = request.user
-            token = partner.token
-
-            member_log_data = {
-                    'token' : str(partner.token),
-                    'member_code' : partner.member_code,
-                    'partner_id' : partner.partner_account.id,
-                    'log_type' : 'IN',
-                    'channel' : channel if channel in valid_channels else 'web',
-                    'ip_address' : get_client_ip(request)
-            }
-
-            partner_member_log(member_log_data)
-        except:
-            pass
+        self._track_channel()
 
         map_option = request.query_params.get('map_option')
         market_name = request.query_params.get('market_name')
@@ -1208,6 +1187,34 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
             )
 
         return queryset
+
+    def _track_channel(self) -> None:
+        request = self.request
+        if not request.META.get('HTTP_USER_AGENT'):
+            return
+
+        WEB_AGENT_RE = re.compile(r".*(Macintosh|Windows)", re.IGNORECASE)
+        if WEB_AGENT_RE.match(request.META.get('HTTP_USER_AGENT')):
+            channel = 'web'
+        else:
+            channel = 'wap'
+
+        try:
+            valid_channels = ['web', 'mobile', 'wap']
+            partner = request.user
+
+            member_log_data = {
+                'token': str(partner.token),
+                'member_code': partner.member_code,
+                'partner_id': partner.partner_account.id,
+                'log_type': 'IN',
+                'channel': channel if channel in valid_channels else 'web',
+                'ip_address': get_client_ip(request)
+            }
+
+            partner_member_log(member_log_data)
+        except:
+            pass
 
 
 class ResultEventViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):

@@ -63,7 +63,7 @@ class WagerEnquiryTest(TestCase):
             viewset.authentication_classes = (SessionAuthentication,)
 
             client = create_superuser_session_client()
-            response = client.get(self.API_ENDPOINT)
+            response = client.get(self.API_ENDPOINT, {'bet_id': '1234567'})
             self.assertEqual(200, response.status_code, response.content)
 
     def test_basic_get_query_param_sucess(self) -> None:
@@ -81,35 +81,3 @@ class WagerEnquiryTest(TestCase):
                 }
             )
             self.assertEqual(200, response.status_code, response.content)
-
-    def test_invalid_wager_query_param_fail(self) -> None:
-        with patch('report.views.WagerEnquiryViewSet') as viewset:
-            viewset.permission_classes = []
-            viewset.authentication_classes = (SessionAuthentication,)
-
-            client = create_superuser_session_client()
-            response = client.get(
-                self.API_ENDPOINT,
-                {
-                    'wager_no': (
-                        '480eb2fe-21aa-4899-9d8f-c538dd356b51fac93f21'
-                        '-5e42-4475-ad1 e-9104ba4cfa95'
-                    )
-                }
-            )
-            self.assertEqual(400, response.status_code, response.content)
-
-    def test_get_reversted_dates_fail(self) -> None:
-        with patch('report.views.WagerEnquiryViewSet') as viewset:
-            viewset.permission_classes = []
-            viewset.authentication_classes = (SessionAuthentication,)
-
-            client = create_superuser_session_client()
-            response = client.get(
-                self.API_ENDPOINT,
-                {
-                    'from_date': '2019-01-10',
-                    'to_date': '2019-01-01',
-                }
-            )
-            self.assertEqual(400, response.status_code, response.content)
