@@ -19,6 +19,7 @@ from .serializer import *
 from .models import *
 from datetime import datetime
 from django.db import connection
+from esports.authentication import EsportsAuthentication
 from cass.models import *
 import json
 
@@ -27,7 +28,8 @@ class AuthUserViewSet(viewsets.ViewSet):
     Login Authentication
     """
     model = User
-    permission_classes = [IsAuthenticated, IsAdminUser,]
+    permission_classes = [IsAuthenticated, ]
+    authentication_classes = (EsportsAuthentication, )
     serializer_class = AuthSerializer
     queryset = User.objects.all()
 
@@ -41,6 +43,7 @@ class AuthUserViewSet(viewsets.ViewSet):
             password = data['password']
 
             user = authenticate(username=username, password=password)
+            print(user)
             if user is not None:
                 expiry_date = datetime.datetime.now() + datetime.timedelta(hours=24)
                 

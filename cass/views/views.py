@@ -358,6 +358,7 @@ class CancelledBetsViewSet(viewsets.GenericViewSet):
             combo_dict.pop('settlement_date_created')
             combo_dict.pop('date_created')
             combo_dict.pop('winnings')
+            combo_dict.pop('partner_account', None)
 
             for bt in combo_bets[cb]:
                 combo_bet = dict(bt)
