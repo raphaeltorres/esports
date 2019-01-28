@@ -321,6 +321,7 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_bet.pop('result')
                     combo_bet.pop('settlement_date_created')
                     combo_bet.pop('date_created')
+                    combo_bet.pop('partner_account', None)
                     combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
             else:
                 combo_bet = dict(combo)
