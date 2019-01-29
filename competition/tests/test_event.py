@@ -164,3 +164,52 @@ class EventTest(TestCase):
         response = client.get(self.API_ENDPOINT, params)
         self.assertEqual(200, response.status_code, response.content)
         self.assertEqual(1, len(response.json()))
+
+    def test_update_event_data_without_source(self) -> None:
+        client = create_superuser_session_client()
+        event = Event.objects.create(**{
+            'name': 'test-event',
+            'competition_id': self.competition.id,
+            'home_participant_id': self.participant_home.id,
+            'away_participant_id': self.participant_away.id,
+            'description': 'test description',
+            'ground_type': 'Home',
+            'status': True,
+            'event_date': '2019-01-01 23:05:00',
+            'event_closed_date': '2019-01-07 23:05:00',
+            'source': 'abios',
+            'source_id': '2'
+        })
+        data = {
+            'id': event.id,
+            'name': 'new name',
+            'source': '',
+            'source_id': '',
+        }
+        url = '{}/{}'.format(self.API_ENDPOINT, event.id)
+        response = client.patch(url, data=data)
+        self.assertEqual(400, response.status_code, response.content)
+
+    def test_event_response_with_source(self) -> None:
+        client = create_superuser_session_client()
+        event = Event.objects.create(**{
+            'name': 'test-event',
+            'competition_id': self.competition.id,
+            'home_participant_id': self.participant_home.id,
+            'away_participant_id': self.participant_away.id,
+            'description': 'test description',
+            'ground_type': 'Home',
+            'status': True,
+            'event_date': '2019-01-01 23:05:00',
+            'event_closed_date': '2019-01-07 23:05:00',
+            'source': 'abios',
+            'source_id': '2'
+        })
+        url = '{}/{}'.format(self.API_ENDPOINT, event.id)
+        response = client.get(url)
+        self.assertEqual(200, response.status_code, response.content)
+        json_data = response.json()
+        assert 'source' in json_data
+        assert 'source_id' in json_data
+        self.assertEqual('abios', json_data['source'])
+        self.assertEqual('2', json_data['source_id'])

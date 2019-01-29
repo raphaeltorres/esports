@@ -178,6 +178,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
             'end_date': obj.end_date,
             'live_stream': obj.live_stream,
             'competition_logo': settings.BASE_URL + settings.MEDIA_URL + str(obj.competition_logo) if obj.competition_logo else None,
+            'source': obj.source,
+            'source_id': obj.source_id
         }
 
 class EventSerializer(serializers.ModelSerializer):
@@ -446,8 +448,8 @@ class EventSerializer(serializers.ModelSerializer):
 
         return {
             "id": obj.id,
-            "game_type_id" : obj.competition.game_type.id,
-            "game_type_name" : obj.competition.game_type.name,
+            "game_type_id": obj.competition.game_type.id,
+            "game_type_name": obj.competition.game_type.name,
             "competition_id": obj.competition.id,
             "competition_name": obj.competition.name,
             "home_participant_id": obj.home_participant.id,
@@ -456,7 +458,7 @@ class EventSerializer(serializers.ModelSerializer):
             "away_participant_name": obj.away_participant.name,
             "name": obj.name,
             "description": obj.description,
-            "live_stream" : obj.live_stream,
+            "live_stream": obj.live_stream,
             "in_play": obj.in_play,
             "in_play_tigger": obj.in_play_trigger,
             "auto_pause": obj.auto_pause,
@@ -465,11 +467,13 @@ class EventSerializer(serializers.ModelSerializer):
             "ground_type": obj.ground_type,
             "order_number": obj.order_number,
             "status": obj.status,
-            "scoreline" : obj.scoreline,
-            "max_bet" : obj.max_bet,
-            "max_payout" : obj.max_payout,
-            "game_profile_id" : game_profile_id,
-            "game_profile_name" : game_profile_name
+            "scoreline": obj.scoreline,
+            "max_bet": obj.max_bet,
+            "max_payout": obj.max_payout,
+            "game_profile_id": game_profile_id,
+            "game_profile_name": game_profile_name,
+            'source': obj.source,
+            'source_id': obj.source_id
         }
 
 
@@ -584,14 +588,16 @@ class ParticipantSerializer(serializers.ModelSerializer):
     def to_representation(self, obj):
         participant_logo = formaturl(obj.participant_logo)
         return {
-            'id' : obj.id,
-            'game_type_id' : obj.game_type.id,
-            'game_type_name' : obj.game_type.name,
-            'name' : obj.name,
-            'short_name' : obj.short_name,
-            'participant_type' : obj.participant_type,
-            'participant_logo' : participant_logo,
-            'status' : obj.status
+            'id': obj.id,
+            'game_type_id': obj.game_type.id,
+            'game_type_name': obj.game_type.name,
+            'name': obj.name,
+            'short_name': obj.short_name,
+            'participant_type': obj.participant_type,
+            'participant_logo': participant_logo,
+            'status': obj.status,
+            'source': obj.source,
+            'source_id': obj.source_id
         }
 
 class OddsSerializer(serializers.ModelSerializer):
