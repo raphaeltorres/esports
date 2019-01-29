@@ -18,6 +18,10 @@ class CompetitionTest(TestCase):
             game_type_id=1,
             game_profile_name='test'
         )
+        self.game_profile_2 = GameProfile.objects.create(
+            game_type_id=2,
+            game_profile_name='test'
+        )
 
     def test_basic_create_competition(self) -> None:
         client = create_superuser_session_client()
@@ -43,6 +47,77 @@ class CompetitionTest(TestCase):
         self.assertEqual(data['status'], competition.status)
         self.assertEqual(None, competition.source)
         self.assertEqual(None, competition.source_id)
+
+    def test_create_competition_with_same_name_no_source(self) -> None:
+        comp = Competition.objects.create(**{
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type_id': 1,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile,
+        })
+        client = create_superuser_session_client()
+        data = {
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type': 1,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile.id,
+            'source': 'abios',
+            'source_id': '2',
+        }
+        response = client.post(self.API_ENDPOINT, data, format='json')
+        self.assertEqual(response.status_code, 201, response.content)
+
+        comp = Competition.objects.get(id=comp.id)
+        self.assertEqual(comp.source, data['source'])
+        self.assertEqual(comp.source_id, data['source_id'])
+
+    def test_create_competition_with_same_name_not_game_no_source(self) -> None:
+        comp = Competition.objects.create(**{
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type_id': 1,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile,
+        })
+        client = create_superuser_session_client()
+        data = {
+            'name': 'test-competition',
+            'short_name': 'test',
+            'order_number': 1,
+            'status': True,
+            'game_type': 2,
+            'combo_bet': True,
+            'start_date': '2019-01-01 21:25:00',
+            'end_date': '2019-01-07 21:25:00',
+            'live_stream': None,
+            'game_profile': self.game_profile_2.id,
+            'source': 'abios',
+            'source_id': '2',
+        }
+        response = client.post(self.API_ENDPOINT, data, format='json')
+        self.assertEqual(response.status_code, 201, response.content)
+
+        new_comp = Competition.objects.get(id=response.json()['id'])
+        self.assertNotEqual(comp.id, new_comp.id)
+        self.assertNotEqual(comp.source, new_comp.source)
+        self.assertNotEqual(comp.source_id, new_comp.source_id)
 
     def test_create_competition_data_source(self)-> None:
         client = create_superuser_session_client()

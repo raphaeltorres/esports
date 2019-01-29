@@ -69,7 +69,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
         if validated_data.get('source') and \
                 validated_data.get('source_id'):
             instance = Competition.objects.filter(
-                name=validated_data.get('name')
+                name=validated_data.get('name'),
+                game_type_id=validated_data.get('game_type')
             ).first()
             if instance:
                 return self.update(instance, validated_data)
