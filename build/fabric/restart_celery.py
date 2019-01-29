@@ -28,7 +28,7 @@ if os.path.isdir(CELERY_PID_FOLDER):
                 '-A esports -l info -c8 --beat '
                 '--scheduler=django_celery_beat.schedulers:DatabaseScheduler '
                 '--pidfile=$HOME/celery/pids/%p.pid '
-                '--logfile=$HOME/celery/logs/%p.log'
+                '--logfile=/var/log/esports/celery/logs/%p.log'
             ).format(env=env_source, worker=pid_file[:-4]),
             shell=True,
             executable="/bin/bash"
