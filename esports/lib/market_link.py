@@ -19,41 +19,20 @@ def crossmarket(obj, odds):
 			link_odds_key = ok
 			link_odds_val = ov
 
-	# obj.odds.pop(oddsA_key)
-	# link_odds_key = ''.join(obj.odds.keys()) if obj.odds.keys() else None
-	# link_odds_val = obj.odds.get(link_odds_key)
-
-	# print("=======================")
-	# print("ODDS: {}".format(odds))
-	# print(oddsA_key, oddsA_val)
-	# print(obj.id, obj.odds)
-	# print("=======================")
-
 	conn, desc = get_market_links(obj)
 
 	for row in conn.fetchall():
 		raw = dict(zip([col[0] for col in desc], row))
-		# print("---------------------")
-		# print(raw['id'],raw['odds'])
-		# print("---------------------")
 
 		link_odds_id = raw.get('id') # odds_id
 		market_link = json.loads(raw.get('market_link')) # grouping
 
 		for k, v in market_link.items():
-			# print(obj.odds)
-			# print(k, v)
-			# print(link_odds_key,link_odds_val)
-			# print("\n\r")
 			o = Odds.objects.get(pk=link_odds_id)
-
-			print("LINK ODDS ID: {}".format(link_odds_id))
-			print("LINK ODDS BASE_SPREAD: {}".format(o.base_spread))
 
 			if v == 1.2:
 				sets = handle_sets(o, k, link_odds_val)
 			if v == 1.1:
-				# print("1.1=========")
 				sets = handle_sets(o, k, oddsA_val)
 
 
@@ -97,11 +76,6 @@ def handle_sets(obj, key, val):
 	obj.odds[selectionA] = oddA
 	obj.odds[selectionB] = oddB
 	obj.save()
-
-	print("MANUAL BASE SPREAD: {}".format(manual_base_spread))
-	print("SPREAD: {}".format(spread))
-	print("ODD A: {}".format(oddA))
-	print("ODD B: {}".format(oddB))
-	print("\n\r")
+	obj.odds_socket
 
 
