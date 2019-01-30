@@ -111,7 +111,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         from_balance = request.query_params.get('from_balance')
         to_balance = request.query_params.get('to_balance')
         page = request.query_params.get('page', 1)
-        size = 5
+        size = 100
         start_page = 0
 
         if member_code:
@@ -228,7 +228,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
             url_page = '&page=' if len(parameters) > 0 else 'page='
             url_params = urlencode(parameters)
-            
+
         data = {
             'results' : partner_account
         }
