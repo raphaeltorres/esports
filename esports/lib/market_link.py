@@ -69,12 +69,19 @@ def handle_sets(obj, key, val):
 	if manual_base_spread:
 		spread = float(base_spread) / 100
 	else:
+		print("\n\rMARKETLINK SPREAD RANGE")
+		print(obj.odds)
+		print({selectionA:oddA})
+		print('---------------------')
 		base_spread = base_spread_range(obj.odds)
 		spread = float(base_spread) / 100
 
 	oddB = round( -1-(spread-(1-oddA)) if (spread-(1-oddA)) < 0 else 1-(spread-(1-oddA)), 2)
 	obj.odds[selectionA] = oddA
 	obj.odds[selectionB] = oddB
+	obj.base_spread = base_spread
+	print("=============")
+	print(base_spread)
 	obj.save()
 	obj.odds_socket
 
