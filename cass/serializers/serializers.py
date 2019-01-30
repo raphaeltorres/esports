@@ -23,6 +23,7 @@ from esports.utils import *
 import ipaddress
 import operator
 import functools
+from esports.lib import market_link
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
