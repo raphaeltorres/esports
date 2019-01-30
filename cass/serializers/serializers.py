@@ -534,6 +534,9 @@ class PlaceBetSerializer(serializers.BaseSerializer):
 
             market_rules = odds_data.apply_market_rules(bets)
 
+            # For Cross Market Link
+            market_link.crossmarket(bets.odds_id, bets.odds)
+
             if isinstance(market_rules,dict):
                 if 'errors' in market_rules:
                     raise serializers.ValidationError(market_rules)

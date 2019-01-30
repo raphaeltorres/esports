@@ -16,6 +16,7 @@ import logging, datetime
 from django.conf import settings
 from django.utils import timezone
 from esports.utils import *
+from esports.lib import market_link
 
 
 LOGGER = logging.getLogger(__name__)
@@ -596,6 +597,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
 
 class OddsSerializer(serializers.ModelSerializer):
     odds = serializers.JSONField(default={})
+    grouping = serializers.JSONField(default={})
     accumulative_home_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
     accumulative_away_amount = serializers.DecimalField(required=False, max_digits=5, decimal_places=2)
     lock_bets = serializers.BooleanField(default=True)
@@ -605,6 +607,7 @@ class OddsSerializer(serializers.ModelSerializer):
         model = Odds
         fields = ( 'id',
                    'odds',
+                   'grouping',
                    'event',
                    'game_market_profile',
                    'game_market_name',
@@ -729,14 +732,18 @@ class OddsSerializer(serializers.ModelSerializer):
                 odds_key = max(instance.odds, key=instance.odds.get)
                 b = float(base_spread) / 100
                 a = ""
+
+                odds_for_link = {}
                 for k,v in instance.odds.items():
                     if k == odds_key:
                         h = v
                         a = round( -1-(b-(1-h)) if (b-(1-h)) < 0 else 1-(b-(1-h)), 2)
+                        odds_for_link.update({k:v})
                     else:
                         second_bst = k
 
                 instance.odds[second_bst] = a
+                market_link.crossmarket(instance, odds_for_link)
 
         if validated_data.get('manual_base_spread', None) == False:
             basespread_range = base_spread_range(instance.odds)
@@ -886,6 +893,7 @@ class OddsSerializer(serializers.ModelSerializer):
         instance.base_spread = validated_data.get('base_spread', instance.base_spread)
         instance.manual_base_spread = validated_data.get('manual_base_spread', instance.manual_base_spread)
         instance.max_bet_weightage = validated_data.get('max_bet_weightage', instance.max_bet_weightage)
+        instance.market_link = validated_data.get('grouping', instance.market_link)
 
         audit_data = {
             'event' : instance.event.id,
@@ -919,6 +927,9 @@ class OddsSerializer(serializers.ModelSerializer):
             CassAuditChanges.data_changes(audit.id, 'odds', json.dumps(json_data), json.dumps(instance.odds))
             odds_socket = instance.odds_socket
         print("UPDATE ODDS: {}".format(instance.odds))
+        if odds:
+            # instance = obj, odds = post parameters
+            market_link.crossmarket(instance, odds)
         return instance
 
     def to_representation(self, obj):
@@ -928,6 +939,7 @@ class OddsSerializer(serializers.ModelSerializer):
         odds_data =  {
             "id": obj.id,
             "odds" : sort_odds,
+            "grouping" : obj.market_link,
             "event_id": obj.event.id,
             "bet_type_id": obj.bet_type.id,
             "handicap_from": obj.handicap_from,
