@@ -29,6 +29,7 @@ from django.db.models import Max, Min, Count, Sum
 from django.core.paginator import Paginator, InvalidPage
 from django.utils.http import urlencode
 import re
+from math import ceil
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -130,6 +131,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             except ValueError:
                 raise ParseError('from_balance/to_balance is invalid.')
 
+        count = queryset.count()
+
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         if ids:
             cursor = connection.cursor()
@@ -175,6 +178,12 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     WHERE pa.id IN ({})
                     ORDER BY pa.id ASC
                     LIMIT {},{}""".format(ids,start_page, size)
+
+            total_pages = ceil(count / size)
+            full_url = request.build_absolute_uri()
+            next_page = '{}?page={}'.format(full_url,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
+            previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
+
 
             cursor.execute(sql)
             desc = cursor.description
@@ -230,6 +239,9 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             url_params = urlencode(parameters)
 
         data = {
+            'count': count,
+            'next_page': next_page,
+            'previous_page': previous_page,
             'results' : partner_account
         }
 
