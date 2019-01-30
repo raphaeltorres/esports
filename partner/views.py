@@ -111,6 +111,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         from_balance = request.query_params.get('from_balance')
         to_balance = request.query_params.get('to_balance')
         page = request.query_params.get('page', 1)
+        size = 5
+        start_page = 0
 
         if member_code:
             queryset = queryset.filter(member_code=member_code)
@@ -131,6 +133,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         if ids:
             cursor = connection.cursor()
+            start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
 
             sql = """SELECT * ,
                         pa.id as partner_account_id,
@@ -170,21 +173,14 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         GROUP BY member_id) w
                     ON pa.id = w.member_id
                     WHERE pa.id IN ({})
-                    ORDER BY pa.id ASC""".format(ids)
+                    ORDER BY pa.id ASC
+                    LIMIT {},{}""".format(ids,start_page, size)
+
             cursor.execute(sql)
             desc = cursor.description
-            dictfetchall = self.dictfetchall(cursor) 
+            res = [dict(zip([col[0] for col in desc], row)) for row in cursor.fetchall()]
 
-            p = Paginator(dictfetchall, 100)
-            next_page = None
-            previous_page = None
-
-            try:
-                pagination = p.page(page)
-            except InvalidPage:
-                pagination = p.page(1)
-
-            for row in pagination.object_list:
+            for row in res:
                 wallet_balance = row.get('wallet_balance') if row.get('wallet_balance') else 0
 
                 pdata = {
@@ -232,14 +228,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
             url_page = '&page=' if len(parameters) > 0 else 'page='
             url_params = urlencode(parameters)
-
-            next_page = '{}?{}{}{}'.format(without_params[0],url_params, url_page, str(pagination.number + 1)) if pagination.has_next() else None
-            previous_page = '{}?{}{}{}'.format(without_params[0],url_params, url_page, str(pagination.number - 1)) if pagination.has_previous() else None
-
+            
         data = {
-            'count' : p.count,
-            'next' : next_page,
-            'previous' : previous_page,
             'results' : partner_account
         }
 
