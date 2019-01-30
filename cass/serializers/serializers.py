@@ -107,8 +107,6 @@ class BetsSerializer(serializers.BaseSerializer):
         status = validated_data.get('status', False)
         cancel_reason = validated_data.get('cancel_reason', False)
 
-        print(cancel_reason)
-
         if status == 'cancelled':
             instance.cancel_reason = cancel_reason if cancel_reason else instance.cancel_reason
             instance.save()
@@ -456,6 +454,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.odds_id = validated_data.get('odds_data')
         bets.partner_account = validated_data.get('partner_account')
         bets.bet_selection_type = validated_data.get('bet_selection_type')
+        bets.bet_result_type = odds_data.bet_result_type
         bets.ip_address = get_client_ip(request)
         bets.odds = validated_data.get('odds')
         bets.bet_amount = validated_data.get('bet_amount') * exchange_rate

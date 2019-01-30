@@ -47,77 +47,78 @@ if 'esports-data-source' in json_settings:
             ds_settings.get('DATA_SOURCE_ABIOS_PASSWORD')
 
 INSTALLED_APPS += [
-    'esports_app'
+    'esports_app',
+    'analysis'
 ]
 
-LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'formatters': {
-        'verbose': {
-            'format': (
-                '{levelname} {asctime} [ {pathname} {funcName} ] '
-                '{message}'
-            ),
-            'style': '{',
-        },
-        'simple': {
-            'format': '{levelname} {message}',
-            'style': '{',
-        },
-    },
-    'filters': {
-        'require_debug_true': {
-            '()': 'django.utils.log.RequireDebugTrue',
-        },
-    },
-    'handlers': {
-        'logfile': {
-            'level': 'WARNING' if ENVIRONMENT == 'live' else 'DEBUG',
-            'formatter': 'verbose',
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': os.path.join(BASE_DIR, 'logs/app.log'),
-            'maxBytes': 250000,
-            'backupCount': 10
-        },
-        'console': {
-            'level': 'DEBUG',
-            'filters': ['require_debug_true'],
-            'formatter': 'simple',
-            'class': 'logging.StreamHandler',
-        },
-        'console_uwsgi': {
-            'level': 'WARNING',
-            'formatter': 'verbose',
-            'class': 'logging.StreamHandler',
-        },
-        'slack': {
-            'level': (
-                'ERROR'
-                if ENVIRONMENT == 'live'
-                else 'WARNING'
-            ),
-            'api_key': SLACK_LOGGER_API_KEY,
-            'class': 'slacker_log_handler.SlackerLogHandler',
-            'channel': (
-                SLACK_ENV_CHANNEL[ENVIRONMENT]
-                if ENVIRONMENT else 'esports-local-logs'
-            ),
-            'formatter': 'simple',
-        },
-    },
-    'loggers': {
-        '': {
-            'handlers': (
-                ['logfile', 'console_uwsgi']  # no slack for now , 'slack']
-                if ENVIRONMENT in ['dev', 'live']
-                else ['console', 'logfile']
-            ),
-            'level': 'DEBUG',
-        },
-    }
-}
+# LOGGING = {
+#     'version': 1,
+#     'disable_existing_loggers': False,
+#     'formatters': {
+#         'verbose': {
+#             'format': (
+#                 '{levelname} {asctime} [ {pathname} {funcName} ] '
+#                 '{message}'
+#             ),
+#             'style': '{',
+#         },
+#         'simple': {
+#             'format': '{levelname} {message}',
+#             'style': '{',
+#         },
+#     },
+#     'filters': {
+#         'require_debug_true': {
+#             '()': 'django.utils.log.RequireDebugTrue',
+#         },
+#     },
+#     'handlers': {
+#         'logfile': {
+#             'level': 'WARNING' if ENVIRONMENT == 'live' else 'DEBUG',
+#             'formatter': 'verbose',
+#             'class': 'logging.handlers.RotatingFileHandler',
+#             'filename': os.path.join(BASE_DIR, 'logs/app.log'),
+#             'maxBytes': 250000,
+#             'backupCount': 10
+#         },
+#         'console': {
+#             'level': 'DEBUG',
+#             'filters': ['require_debug_true'],
+#             'formatter': 'simple',
+#             'class': 'logging.StreamHandler',
+#         },
+#         'console_uwsgi': {
+#             'level': 'WARNING',
+#             'formatter': 'verbose',
+#             'class': 'logging.StreamHandler',
+#         },
+#         'slack': {
+#             'level': (
+#                 'ERROR'
+#                 if ENVIRONMENT == 'live'
+#                 else 'WARNING'
+#             ),
+#             'api_key': SLACK_LOGGER_API_KEY,
+#             'class': 'slacker_log_handler.SlackerLogHandler',
+#             'channel': (
+#                 SLACK_ENV_CHANNEL[ENVIRONMENT]
+#                 if ENVIRONMENT else 'esports-local-logs'
+#             ),
+#             'formatter': 'simple',
+#         },
+#     },
+#     'loggers': {
+#         '': {
+#             'handlers': (
+#                 ['logfile', 'console_uwsgi']  # no slack for now , 'slack']
+#                 if ENVIRONMENT in ['dev', 'live']
+#                 else ['console', 'logfile']
+#             ),
+#             'level': 'DEBUG',
+#         },
+#     }
+# }
 
-if not ENVIRONMENT or ENVIRONMENT not in ['dev', 'live']:
-    if 'slack' in LOGGING['handlers']:
-        LOGGING['handlers'].pop('slack')
+# if not ENVIRONMENT or ENVIRONMENT not in ['dev', 'live']:
+#     if 'slack' in LOGGING['handlers']:
+#         LOGGING['handlers'].pop('slack')

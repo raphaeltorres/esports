@@ -41,7 +41,7 @@ class BetType(ChangesMixin, models.Model):
 
 	def __str__(self):
 		return '{}'.format(self.short_name)
-
+	
 	@property
 	def bet_category(self):
 		if self.category == 'WO':

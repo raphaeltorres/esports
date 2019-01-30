@@ -34,6 +34,7 @@ from transaction import views as transaction
 from gcapi import views as gcapi
 from cass import views as cass
 from spi import views as spi
+from analysis import views as analysis
 # from esports.views import APIRoot
 from esports.router import OrderedDefaultRouter
 
@@ -136,7 +137,7 @@ router.register(r'spi/partner-account-logout', spi.LogoutPartnerAccountViewSet,'
 router.register(r'spi/bet-transaction', spi.SPIBetTransactionViewSet,'bet-transaction')
 
 router.register(r'token/validate', partner.TokenValidateViewSet,'token-validate')
-
+router.register(r'analysis', analysis.ScorelineAnalysisViewSet,'scoreline-analysis')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
