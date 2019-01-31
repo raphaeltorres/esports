@@ -138,52 +138,95 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             cursor = connection.cursor()
             start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
 
-            sql = """SELECT * ,
-                        pa.id as partner_account_id,
-                        pa.date_created as join_date,
-                        (SELECT transaction_type FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
-                         ORDER BY transaction_id DESC LIMIT 1) as last_action,
-                        (SELECT date_created FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
-                         ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
-                        (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id
-                         GROUP by member_id) as wallet_balance,
+            sql = """SELECT 
+                        pa.id as id, 
+                        category_name as category, 
+                        member_code, pa.status, 
+                        color_code as account_color, 
+                        bet_amount_pause, 
+                        token, 
+                        p.name as partner_account, 
+                        remarks, 
+                        pa.date_created as join_date, 
+                        max_ticket_count,  
+                        wa.wallet_balance, 
                         ifnull(pending_ticket,0) as total_pending_tickets,
                         ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket,
                         ifnull(b.bet_amount,0) as total_stake,
                         ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,
-                        ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as margin
-                    FROM partner_account pa
-                    LEFT JOIN partner pt ON pt.id = pa.partner_account_id
-                    LEFT JOIN account_category ac ON ac.id = pa.category_id
-                    LEFT JOIN (
-                        SELECT member_id, count(reference_no) as pending_ticket
-                        FROM (  SELECT member_id, reference_no
-                                FROM transaction t, competition_odds co
-                                WHERE t.odd_id = co.id AND settlement_status IS NULL
-                                GROUP BY member_id, reference_no HAVING count(reference_no) = 1) p
-                        GROUP BY member_id) p
-                    ON pa.id = p.member_id
-                    LEFT JOIN (
-                        SELECT member_id, sum(amount) as bet_amount, count(*) as num_ticket
-                        FROM transaction t, competition_odds co
-                        WHERE t.odd_id = co.id AND settlement_status = 'settled' AND transaction_type = 'bet'
-                        GROUP BY member_id) b
-                    ON pa.id = b.member_id
-                    LEFT JOIN (
-                        SELECT member_id, sum(amount) as winnings
-                        FROM transaction
-                        WHERE transaction_type = 'win'
-                        GROUP BY member_id) w
-                    ON pa.id = w.member_id
-                    WHERE pa.id IN ({})
+                        ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as 
+                        margin, 
+                        t.last_action, 
+                        t.last_action_datetime
+                     FROM partner_account pa 
+                     LEFT OUTER JOIN (
+                            SELECT 
+                                member_id, 
+                                sum(balance) as wallet_balance 
+                                FROM transaction_balance 
+                                WHERE member_id IN ({0}) GROUP by member_id
+                            ) as wa
+                        ON pa.id =  wa.member_id
+                        LEFT OUTER JOIN ( 
+                                        SELECT member_id, sum(amount) as bet_amount, count(*) as num_ticket
+                                            FROM transaction t, competition_odds co
+                                            WHERE t.odd_id = co.id AND settlement_status = 'settled' AND transaction_type = 'bet'
+                                            AND member_id IN ({0})
+                                            GROUP BY member_id
+                                        ) b
+                        ON pa.id = b.member_id
+                        LEFT OUTER JOIN (
+                                            SELECT member_id, sum(amount) as winnings
+                                            FROM transaction
+                                            WHERE transaction_type = 'win'
+                                            AND member_id IN ({0})
+                                            GROUP BY member_id
+                                           ) w
+                        ON pa.id = w.member_id
+                        LEFT OUTER JOIN ( 
+                            SELECT 
+                            member_id, 
+                            count(distinct(reference_no)) as pending_ticket
+                            FROM transaction t, competition_odds co
+                            WHERE t.odd_id = co.id AND settlement_status IS NULL
+                            AND member_id IN ({0})
+                            GROUP BY member_id
+                        ) p
+                        ON pa.id = p.member_id
+                        LEFT OUTER JOIN (
+                            SELECT t.member_id, t.date_created as last_action_datetime, t.transaction_type as last_action
+                            FROM transaction t, 
+                                                (SELECT member_id, max(date_created) as last_action_datetime
+                                                FROM transaction 
+                                                WHERE transaction_type IN ('deposit', 'withdraw', 'bet')
+                                                AND member_id IN ({0})
+                                                GROUP BY member_id) as temp
+                                            WHERE t.member_id = temp.member_id
+                                            AND t.member_id IN ({0})
+                                            AND t.date_created = temp.last_action_datetime
+                                           ) t
+                        ON pa.id = t.member_id,
+                        account_category ac, partner p
+                    WHERE pa.category_id = ac.id 
+                    AND pa.partner_account_id = p.id AND pa.id IN ({0})
                     ORDER BY pa.id ASC
-                    LIMIT {},{}""".format(ids,start_page, size)
+                    LIMIT {1},{2}""".format(ids,start_page, size)
+
+            parameters = {}
+            for rq in request.query_params:
+                params = request.query_params.get(rq)
+                if rq != 'page':
+                    parameters.update({
+                        rq : params
+                })
+
+            url_page = '&page=' if len(parameters) > 0 else '?page='
+            url_params = urlencode(parameters)
 
             total_pages = ceil(count / size)
             full_url = request.build_absolute_uri()
-            next_page = '{}?page={}'.format(full_url,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
+            next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
             previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
-
 
             cursor.execute(sql)
             desc = cursor.description
@@ -193,13 +236,13 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                 wallet_balance = row.get('wallet_balance') if row.get('wallet_balance') else 0
 
                 pdata = {
-                        'id' : row.get('partner_account_id'),
-                        'partner_account' : row.get('name'),
-                        'category' : row.get('category_name'),
+                        'id' : row.get('id'),
+                        'partner_account' : row.get('partner_account'),
+                        'category' : row.get('category'),
                         'remarks' : row.get('remarks'),
                         'member_code' : row.get('member_code'),
                         'status' : True if row.get('status') == 1 else False,
-                        'account_color' : row.get('color_code'),
+                        'account_color' : row.get('account_color'),
                         'token' : row.get('token'),
                         'wallet_balance' : wallet_balance,
                         'max_ticket_count' : row.get('max_ticket_count'),
@@ -223,20 +266,6 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
             if callback:
                 return partner_account
-
-            parameters = {}
-            full_url = request.build_absolute_uri()
-            without_params = full_url.split('?')
-
-            for rq in request.query_params:
-                params = request.query_params.get(rq)
-                if rq != 'page':
-                    parameters.update({
-                        rq : params
-                })
-
-            url_page = '&page=' if len(parameters) > 0 else 'page='
-            url_params = urlencode(parameters)
 
         data = {
             'count': count,
