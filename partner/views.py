@@ -133,8 +133,9 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         count = queryset.count()
         start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
-        queryset = queryset[start_page:start_page+size]
+        # queryset = queryset[start_page:start_page+size]
         flat_id = queryset.values_list('id',flat=True)
+        count = len(flat_id)
 
 
 
@@ -154,8 +155,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
         previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
 
-        ids = ','.join(map(str, flat_id))
-        print(ids)
+        ids = ','.join(map(str, flat_id[start_page:start_page+size]))
+        
         if ids:
             cursor = connection.cursor()
             start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
