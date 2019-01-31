@@ -132,8 +132,29 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                 raise ParseError('from_balance/to_balance is invalid.')
 
         count = queryset.count()
+        start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
+        flat_id = queryset.values_list('id',flat=True)[start_page:start_page+size]
 
-        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+
+
+        parameters = {}
+        for rq in request.query_params:
+            params = request.query_params.get(rq)
+            if rq != 'page':
+                parameters.update({
+                    rq : params
+            })
+
+        url_page = '&page=' if len(parameters) > 0 else '?page='
+        url_params = urlencode(parameters)
+
+        total_pages = ceil(count / size)
+        full_url = request.build_absolute_uri()
+        next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
+        previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
+
+        ids = ','.join(map(str, flat_id))
+        print(ids)
         if ids:
             cursor = connection.cursor()
             start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
@@ -210,23 +231,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     WHERE pa.category_id = ac.id 
                     AND pa.partner_account_id = p.id AND pa.id IN ({0})
                     ORDER BY pa.id ASC
-                    LIMIT {1},{2}""".format(ids,start_page, size)
-
-            parameters = {}
-            for rq in request.query_params:
-                params = request.query_params.get(rq)
-                if rq != 'page':
-                    parameters.update({
-                        rq : params
-                })
-
-            url_page = '&page=' if len(parameters) > 0 else '?page='
-            url_params = urlencode(parameters)
-
-            total_pages = ceil(count / size)
-            full_url = request.build_absolute_uri()
-            next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
-            previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
+                    """.format(ids)
+            print(sql)
 
             cursor.execute(sql)
             desc = cursor.description
