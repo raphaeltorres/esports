@@ -30,6 +30,11 @@ from django.core.paginator import Paginator, InvalidPage
 from django.utils.http import urlencode
 import re
 from math import ceil
+import logging
+
+
+LOGGER = logging.getLogger(__name__)
+
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     """
@@ -106,6 +111,9 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         partner_account = []
         queryset = self.queryset
 
+        from timeit import default_timer as start_timer
+        start = start_timer()
+
         member_code = request.query_params.get('member_code')
         partner_id = request.query_params.get('partner_id')
         category_id = request.query_params.get('category_id')
@@ -133,148 +141,144 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         count = queryset.count()
         start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
-        # queryset = queryset[start_page:start_page+size]
-        flat_id = queryset.values_list('id',flat=True)
-        count = len(flat_id)
 
+        ids_queryset = (
+                queryset
+                .values_list('id', flat=True)
+                [start_page:start_page+size]
+        )
+        ids = ','.join(map(str, ids_queryset))
 
+        LOGGER.debug(
+            'Time here 1: %s , %s',
+            start_timer()-start, ids_queryset.count()
+        )
+        start = start_timer()
 
-        parameters = {}
-        for rq in request.query_params:
-            params = request.query_params.get(rq)
-            if rq != 'page':
-                parameters.update({
-                    rq : params
-            })
-
-        url_page = '&page=' if len(parameters) > 0 else '?page='
-        url_params = urlencode(parameters)
-
-        total_pages = ceil(count / size)
-        full_url = request.build_absolute_uri()
-        next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
-        previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
-
-        ids = ','.join(map(str, flat_id[start_page:start_page+size]))
-        
         if ids:
-            cursor = connection.cursor()
-            start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
-
-            sql = """SELECT 
-                        pa.id as id, 
-                        category_name as category, 
-                        member_code, pa.status, 
-                        color_code as account_color, 
-                        bet_amount_pause, 
-                        token, 
-                        p.name as partner_account, 
-                        remarks, 
-                        pa.date_created as join_date, 
-                        max_ticket_count,  
-                        wa.wallet_balance, 
-                        ifnull(pending_ticket,0) as total_pending_tickets,
-                        ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket,
-                        ifnull(b.bet_amount,0) as total_stake,
-                        ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,
-                        ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as 
-                        margin, 
-                        t.last_action, 
-                        t.last_action_datetime
-                     FROM partner_account pa 
-                     LEFT OUTER JOIN (
-                            SELECT 
-                                member_id, 
-                                sum(balance) as wallet_balance 
-                                FROM transaction_balance 
-                                WHERE member_id IN ({0}) GROUP by member_id
+            with connection.cursor() as cursor:
+                sql = """
+                    SELECT
+                        pa.id as id,
+                        category_name as category,
+                        member_code,
+                        pa.status,
+                        color_code as account_color,
+                        bet_amount_pause,
+                        token,
+                        p.name as partner_account,
+                        remarks,
+                        pa.date_created as join_date,
+                        max_ticket_count,
+                        sum(
+                            CASE
+                                WHEN t.transaction_type = 'win' THEN t.amount
+                                ELSE 0
+                            END
+                        ) as winnings,
+                        count(distinct(
+                            CASE
+                                WHEN settlement_status IS NULL THEN reference_no
+                            END
+                        )) as pending_ticket,
+                        ifnull(sum(
+                            CASE
+                                WHEN settlement_status = 'settled'
+                                    AND transaction_type = 'bet' THEN amount
+                            END
+                        ),0) as bet_amount,
+                        count(
+                            CASE
+                                WHEN settlement_status = 'settled'
+                                    AND transaction_type = 'bet' THEN amount
+                            END
+                        ) as num_ticket,
+                        wallet_balance
+                    FROM
+                        partner_account pa
+                        LEFT JOIN transaction t ON pa.id = t.member_id
+                        LEFT JOIN competition_odds co ON t.odd_id = co.id
+                        LEFT OUTER JOIN (
+                                SELECT
+                                    member_id,
+                                    sum(balance) as wallet_balance
+                                FROM transaction_balance
+                                    WHERE member_id IN ({0})
+                                GROUP by member_id
                             ) as wa
-                        ON pa.id =  wa.member_id
-                        LEFT OUTER JOIN ( 
-                                        SELECT member_id, sum(amount) as bet_amount, count(*) as num_ticket
-                                            FROM transaction t, competition_odds co
-                                            WHERE t.odd_id = co.id AND settlement_status = 'settled' AND transaction_type = 'bet'
-                                            AND member_id IN ({0})
-                                            GROUP BY member_id
-                                        ) b
-                        ON pa.id = b.member_id
-                        LEFT OUTER JOIN (
-                                            SELECT member_id, sum(amount) as winnings
-                                            FROM transaction
-                                            WHERE transaction_type = 'win'
-                                            AND member_id IN ({0})
-                                            GROUP BY member_id
-                                           ) w
-                        ON pa.id = w.member_id
-                        LEFT OUTER JOIN ( 
-                            SELECT 
-                            member_id, 
-                            count(distinct(reference_no)) as pending_ticket
-                            FROM transaction t, competition_odds co
-                            WHERE t.odd_id = co.id AND settlement_status IS NULL
-                            AND member_id IN ({0})
-                            GROUP BY member_id
-                        ) p
-                        ON pa.id = p.member_id
-                        LEFT OUTER JOIN (
-                            SELECT t.member_id, t.date_created as last_action_datetime, t.transaction_type as last_action
-                            FROM transaction t, 
-                                                (SELECT member_id, max(date_created) as last_action_datetime
-                                                FROM transaction 
-                                                WHERE transaction_type IN ('deposit', 'withdraw', 'bet')
-                                                AND member_id IN ({0})
-                                                GROUP BY member_id) as temp
-                                            WHERE t.member_id = temp.member_id
-                                            AND t.member_id IN ({0})
-                                            AND t.date_created = temp.last_action_datetime
-                                           ) t
-                        ON pa.id = t.member_id,
-                        account_category ac, partner p
-                    WHERE pa.category_id = ac.id 
-                    AND pa.partner_account_id = p.id AND pa.id IN ({0})
-                    ORDER BY pa.id ASC
-                    """.format(ids)
-            print(sql)
+                            ON pa.id =  wa.member_id,
+                            account_category ac,
+                            partner p
+                    WHERE
+                        pa.category_id = ac.id
+                        AND pa.partner_account_id = p.id
+                        AND pa.id IN ({0})
+                        GROUP BY pa.id
+                """.format(ids)
 
-            cursor.execute(sql)
-            desc = cursor.description
-            res = [dict(zip([col[0] for col in desc], row)) for row in cursor.fetchall()]
+                parameters = {}
+                for rq in request.query_params:
+                    params = request.query_params.get(rq)
+                    if rq != 'page':
+                        parameters.update({
+                            rq : params
+                    })
 
-            for row in res:
-                wallet_balance = row.get('wallet_balance') if row.get('wallet_balance') else 0
+                url_page = '&page=' if len(parameters) > 0 else '?page='
+                url_params = urlencode(parameters)
 
-                pdata = {
-                        'id' : row.get('id'),
-                        'partner_account' : row.get('partner_account'),
-                        'category' : row.get('category'),
-                        'remarks' : row.get('remarks'),
-                        'member_code' : row.get('member_code'),
-                        'status' : True if row.get('status') == 1 else False,
-                        'account_color' : row.get('account_color'),
-                        'token' : row.get('token'),
-                        'wallet_balance' : wallet_balance,
-                        'max_ticket_count' : row.get('max_ticket_count'),
-                        'total_num_ticket' : row.get('total_num_ticket'),
-                        'total_pending_tickets' : row.get('total_pending_tickets'),
-                        'total_stake' : row.get('total_stake'),
-                        'winloss' : row.get('winloss'),
-                        'margin' : row.get('margin'),
-                        'bet_amount_pause' : row.get('bet_amount_pause'),
-                        'last_action' : row.get('last_action'),
-                        'date_created' : row.get('join_date').isoformat() + 'Z',
-                        'last_action_datetime' : row.get('last_action_datetime').isoformat() + 'Z' if row.get('last_action_datetime') else None
-                }
-                
-                if from_balance and to_balance:
-                    if int(from_balance) <= wallet_balance <= int(to_balance):
-                        partner_account.append(pdata)
-                        continue
+                total_pages = ceil(count / size)
+                full_url = request.build_absolute_uri()
+                next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
+                previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
 
-                partner_account.append(pdata)
+                LOGGER.debug('Time here 2: %s', start_timer()-start)
+                start = start_timer()
 
-            if callback:
-                return partner_account
+                cursor.execute(sql)
+                desc = cursor.description
+                res = [dict(zip([col[0] for col in desc], row)) for row in cursor.fetchall()]
 
+                LOGGER.debug('Time here 3: %s', start_timer()-start)
+                start = start_timer()
+
+                for row in res:
+                    wallet_balance = row.get('wallet_balance') if row.get('wallet_balance') else 0
+
+                    pdata = {
+                            'id' : row.get('id'),
+                            'partner_account' : row.get('partner_account'),
+                            'category' : row.get('category'),
+                            'remarks' : row.get('remarks'),
+                            'member_code' : row.get('member_code'),
+                            'status' : True if row.get('status') == 1 else False,
+                            'account_color' : row.get('account_color'),
+                            'token' : row.get('token'),
+                            'wallet_balance' : wallet_balance,
+                            'max_ticket_count' : row.get('max_ticket_count'),
+                            'total_num_ticket' : row.get('total_num_ticket'),
+                            'total_pending_tickets' : row.get('total_pending_tickets'),
+                            'total_stake' : row.get('total_stake'),
+                            'winloss' : row.get('winloss'),
+                            'margin' : row.get('margin'),
+                            'bet_amount_pause' : row.get('bet_amount_pause'),
+                            'last_action' : row.get('last_action'),
+                            'date_created' : row.get('join_date').isoformat() + 'Z',
+                            'last_action_datetime' : row.get('last_action_datetime').isoformat() + 'Z' if row.get('last_action_datetime') else None
+                    }
+
+                    if from_balance and to_balance:
+                        if int(from_balance) <= wallet_balance <= int(to_balance):
+                            partner_account.append(pdata)
+                            continue
+
+                    partner_account.append(pdata)
+
+                if callback:
+                    return partner_account
+
+        LOGGER.debug('Time here 4: %s', start_timer()-start)
+        start = start_timer()
         data = {
             'count': count,
             'next_page': next_page,
@@ -405,8 +409,8 @@ class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, 
                     continue
 
                 partner_account.append(data)
-      
-                
+
+
         if callback:
             return partner_account
 
@@ -620,11 +624,11 @@ class MemberOnlineViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
         if ids:
             cursor = connection.cursor()
-            sql = """SELECT name, temp.* 
-                     FROM partner p, (SELECT partner_id, channel, count(distinct(member_code)) as channel_count 
-                                      FROM partner_member_log pml 
-                                      WHERE log_datetime >= DATE_SUB(NOW(), INTERVAL 10 MINUTE) 
-                                      GROUP BY partner_id, channel) temp 
+            sql = """SELECT name, temp.*
+                     FROM partner p, (SELECT partner_id, channel, count(distinct(member_code)) as channel_count
+                                      FROM partner_member_log pml
+                                      WHERE log_datetime >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+                                      GROUP BY partner_id, channel) temp
                      WHERE p.id = temp.partner_id"""
 
             cursor.execute(sql)
