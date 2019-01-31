@@ -132,12 +132,11 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                 raise ParseError('from_balance/to_balance is invalid.')
 
         count = queryset.count()
-        start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
 
-        ids = ','.join(map(str, queryset.values_list('id',flat=True)[start_page:size]))
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
         if ids:
             cursor = connection.cursor()
-            
+            start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
 
             sql = """SELECT 
                         pa.id as id, 
