@@ -729,6 +729,8 @@ class Odds(ChangesMixin, models.Model):
             second_bst = home[away.index(bet_selection_type)]
 
         new_odds1 = round(obj.odds[bet_selection_type] - (jump_point/100), 2)
+        print(obj.odds)
+        print(new_odds1)
         if new_odds1 < 0:
             jp = (jump_point/100) - round((obj.odds[bet_selection_type]) - (-1),2)
 
