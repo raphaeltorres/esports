@@ -133,7 +133,8 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         count = queryset.count()
         start_page = 0 if int(page) == 1 else int(size) * int(page) - int(size)
-        flat_id = queryset.values_list('id',flat=True)[start_page:start_page+size]
+        queryset = queryset[start_page:start_page+size]
+        flat_id = queryset.values_list('id',flat=True)
 
 
 
