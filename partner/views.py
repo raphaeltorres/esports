@@ -173,10 +173,13 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         wallet_balance,
                         l.last_action,
                         l.last_action_datetime,
-                        sum(CASE WHEN t.transaction_type = 'win' THEN t.amount ELSE 0 END) as winnings,
-                        count(distinct(CASE WHEN settlement_status IS NULL THEN reference_no END)) as pending_ticket,
-                        ifnull(sum(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as bet_amount,
-                        count(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END) as num_ticket
+
+                        @winnings := ifnull(sum(CASE WHEN t.transaction_type = 'win' THEN t.amount ELSE 0 END),0) as winnings,
+                        ifnull(count(distinct(CASE WHEN settlement_status IS NULL THEN reference_no END)),0) as total_pending_tickets,
+                        @total_stake := ifnull(sum(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_stake,
+                        ifnull(count(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_num_ticket,
+                        ifnull((ifnull(@winnings,0)-@total_stake),0) as winloss,
+                        ifnull(round((((ifnull(@winnings,0) - @total_stake) / @total_stake)*100),2),0) as margin
                     FROM
                         partner_account pa
                         LEFT OUTER JOIN (
