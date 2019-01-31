@@ -170,50 +170,43 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                         remarks,
                         pa.date_created as join_date,
                         max_ticket_count,
-                        sum(
-                            CASE
-                                WHEN t.transaction_type = 'win' THEN t.amount
-                                ELSE 0
-                            END
-                        ) as winnings,
-                        count(distinct(
-                            CASE
-                                WHEN settlement_status IS NULL THEN reference_no
-                            END
-                        )) as pending_ticket,
-                        ifnull(sum(
-                            CASE
-                                WHEN settlement_status = 'settled'
-                                    AND transaction_type = 'bet' THEN amount
-                            END
-                        ),0) as bet_amount,
-                        count(
-                            CASE
-                                WHEN settlement_status = 'settled'
-                                    AND transaction_type = 'bet' THEN amount
-                            END
-                        ) as num_ticket,
-                        wallet_balance
+                        wallet_balance,
+                        l.last_action,
+                        l.last_action_datetime,
+                        sum(CASE WHEN t.transaction_type = 'win' THEN t.amount ELSE 0 END) as winnings,
+                        count(distinct(CASE WHEN settlement_status IS NULL THEN reference_no END)) as pending_ticket,
+                        ifnull(sum(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as bet_amount,
+                        count(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END) as num_ticket
                     FROM
                         partner_account pa
-                        LEFT JOIN transaction t ON pa.id = t.member_id
-                        LEFT JOIN competition_odds co ON t.odd_id = co.id
                         LEFT OUTER JOIN (
-                                SELECT
-                                    member_id,
-                                    sum(balance) as wallet_balance
-                                FROM transaction_balance
-                                    WHERE member_id IN ({0})
-                                GROUP by member_id
+                                SELECT member_id, sum(balance) as wallet_balance FROM transaction_balance WHERE member_id IN ({0}) GROUP by member_id
                             ) as wa
-                            ON pa.id =  wa.member_id,
-                            account_category ac,
-                            partner p
-                    WHERE
-                        pa.category_id = ac.id
-                        AND pa.partner_account_id = p.id
-                        AND pa.id IN ({0})
-                        GROUP BY pa.id
+                            ON pa.id =  wa.member_id
+                        LEFT OUTER JOIN (
+                                SELECT t.member_id, t.date_created as last_action_datetime, t.transaction_type as last_action
+                                FROM transaction t,
+                                    (
+                                        SELECT
+                                            member_id, max(date_created) as last_action_datetime
+                                        FROM transaction
+                                        WHERE transaction_type IN ('deposit', 'withdraw', 'bet')
+                                            AND member_id IN ({0})
+                                        GROUP BY member_id
+                                    ) as temp
+                                WHERE t.member_id = temp.member_id
+                                AND t.member_id IN ({0})
+                                AND t.date_created = temp.last_action_datetime
+                            ) l
+                            ON pa.id = l.member_id
+                        LEFT JOIN transaction t ON pa.id = t.member_id
+                        LEFT JOIN competition_odds co ON t.odd_id = co.id,
+                        account_category ac,
+                        partner p
+                    WHERE pa.category_id = ac.id
+                    AND pa.partner_account_id = p.id
+                    AND pa.id IN ({0})
+                    GROUP BY pa.id;
                 """.format(ids)
 
                 parameters = {}
