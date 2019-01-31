@@ -1,7 +1,7 @@
 import json
 from django.db import connection
 from competition.models import Odds
-from esports.utils import base_spread_range
+from esports.utils import base_spread_range, get_spread
 
 
 def crossmarket(obj, odds):
@@ -69,10 +69,6 @@ def handle_sets(obj, key, val):
 	if manual_base_spread:
 		spread = float(base_spread) / 100
 	else:
-		print("\n\rMARKETLINK SPREAD RANGE")
-		print(obj.odds)
-		print({selectionA:oddA})
-		print('---------------------')
 		base_spread = base_spread_range(obj.odds)
 		spread = float(base_spread) / 100
 
@@ -80,8 +76,20 @@ def handle_sets(obj, key, val):
 	obj.odds[selectionA] = oddA
 	obj.odds[selectionB] = oddB
 	obj.base_spread = base_spread
-	print("=============")
-	print(base_spread)
+
+	if not manual_base_spread:
+		obj.base_spread = base_spread_range(obj.odds)
+
+	if oddA < 0:
+		print(oddA, oddB)
+		new_b = float(get_spread(oddB)) / 100
+		new_b_ = get_spread(oddB)
+		new_h = oddB
+		new_a = round( -1-(new_b-(1-new_h)) if (new_b-(1-new_h)) < 0 else 1-(new_b-(1-new_h)), 2)
+		obj.odds[selectionB] = new_h
+		obj.odds[selectionA] = new_a
+		obj.base_spread = new_b_
+
 	obj.save()
 	obj.odds_socket
 
