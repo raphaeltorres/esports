@@ -26,6 +26,8 @@ from django.conf import settings
 from rest_framework.permissions import AllowAny
 from django.db import connection
 from django.db.models import Max, Min, Count, Sum
+from django.core.paginator import Paginator, InvalidPage
+from django.utils.http import urlencode
 import re
 
 class GameTokenViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -74,6 +76,174 @@ class PartnerViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.
     permission_classes = [IsAuthenticated, IsAdminUser,]
     serializer_class = PartnerSerializer
     queryset = Partner.objects.all()
+
+class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """
+    List all partners account, create and update accounts.
+    """
+    model = PartnerAccount
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    filter_class = PartnerAccountFilter
+    serializer_class = PartnerAccountSerializer
+    queryset = PartnerAccount.objects.filter(status=True)
+
+    def dictfetchall(self, cursor):
+        columns = [col[0] for col in cursor.description]
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    def retrieve(self, request, pk):
+        self.queryset = PartnerAccount.objects.filter(pk=pk,status=True)
+        if self.queryset.count() == 0:
+            raise Http404
+        partner_account = self.list(request, True)
+        return Response(next(iter(partner_account)), status=status.HTTP_200_OK)
+
+    def list(self, request, callback=False):
+        partner_account = []
+        queryset = self.queryset
+
+        member_code = request.query_params.get('member_code')
+        partner_id = request.query_params.get('partner_id')
+        category_id = request.query_params.get('category_id')
+        from_balance = request.query_params.get('from_balance')
+        to_balance = request.query_params.get('to_balance')
+        page = request.query_params.get('page', 1)
+
+        if member_code:
+            queryset = queryset.filter(member_code=member_code)
+
+        if partner_id:
+            queryset = queryset.filter(partner_account__id=partner_id)
+
+        if category_id:
+            queryset = queryset.filter(category__id=category_id)
+
+        if from_balance and to_balance:
+            try:
+                int(from_balance)
+                int(to_balance)
+            except ValueError:
+                raise ParseError('from_balance/to_balance is invalid.')
+
+        ids = ','.join(map(str, queryset.values_list('id',flat=True)))
+        if ids:
+            cursor = connection.cursor()
+
+            sql = """SELECT * ,
+                        pa.id as partner_account_id,
+                        pa.date_created as join_date,
+                        (SELECT transaction_type FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
+                         ORDER BY transaction_id DESC LIMIT 1) as last_action,
+                        (SELECT date_created FROM transaction WHERE member_id=pa.id AND transaction_type IN ('deposit', 'withdraw', 'bet')
+                         ORDER BY transaction_id DESC LIMIT 1) as last_action_datetime,
+                        (SELECT sum(balance)  FROM transaction_balance where member_id = pa.id
+                         GROUP by member_id) as wallet_balance,
+                        ifnull(pending_ticket,0) as total_pending_tickets,
+                        ifnull(b.num_ticket+ifnull(pending_ticket,0),0) as total_num_ticket,
+                        ifnull(b.bet_amount,0) as total_stake,
+                        ifnull((ifnull(w.winnings,0)-b.bet_amount),0) as winloss,
+                        ifnull(round((((ifnull(w.winnings,0)-b.bet_amount) / b.bet_amount)*100),2),0) as margin
+                    FROM partner_account pa
+                    LEFT JOIN partner pt ON pt.id = pa.partner_account_id
+                    LEFT JOIN account_category ac ON ac.id = pa.category_id
+                    LEFT JOIN (
+                        SELECT member_id, count(reference_no) as pending_ticket
+                        FROM (  SELECT member_id, reference_no
+                                FROM transaction t, competition_odds co
+                                WHERE t.odd_id = co.id AND settlement_status IS NULL
+                                GROUP BY member_id, reference_no HAVING count(reference_no) = 1) p
+                        GROUP BY member_id) p
+                    ON pa.id = p.member_id
+                    LEFT JOIN (
+                        SELECT member_id, sum(amount) as bet_amount, count(*) as num_ticket
+                        FROM transaction t, competition_odds co
+                        WHERE t.odd_id = co.id AND settlement_status = 'settled' AND transaction_type = 'bet'
+                        GROUP BY member_id) b
+                    ON pa.id = b.member_id
+                    LEFT JOIN (
+                        SELECT member_id, sum(amount) as winnings
+                        FROM transaction
+                        WHERE transaction_type = 'win'
+                        GROUP BY member_id) w
+                    ON pa.id = w.member_id
+                    WHERE pa.id IN ({})
+                    ORDER BY pa.id ASC""".format(ids)
+            cursor.execute(sql)
+            desc = cursor.description
+            dictfetchall = self.dictfetchall(cursor) 
+
+            p = Paginator(dictfetchall, 100)
+            next_page = None
+            previous_page = None
+
+            try:
+                pagination = p.page(page)
+            except InvalidPage:
+                pagination = p.page(1)
+
+            for row in pagination.object_list:
+                wallet_balance = row.get('wallet_balance') if row.get('wallet_balance') else 0
+
+                pdata = {
+                        'id' : row.get('partner_account_id'),
+                        'partner_account' : row.get('name'),
+                        'category' : row.get('category_name'),
+                        'remarks' : row.get('remarks'),
+                        'member_code' : row.get('member_code'),
+                        'status' : True if row.get('status') == 1 else False,
+                        'account_color' : row.get('color_code'),
+                        'token' : row.get('token'),
+                        'wallet_balance' : wallet_balance,
+                        'max_ticket_count' : row.get('max_ticket_count'),
+                        'total_num_ticket' : row.get('total_num_ticket'),
+                        'total_pending_tickets' : row.get('total_pending_tickets'),
+                        'total_stake' : row.get('total_stake'),
+                        'winloss' : row.get('winloss'),
+                        'margin' : row.get('margin'),
+                        'bet_amount_pause' : row.get('bet_amount_pause'),
+                        'last_action' : row.get('last_action'),
+                        'date_created' : row.get('join_date').isoformat() + 'Z',
+                        'last_action_datetime' : row.get('last_action_datetime').isoformat() + 'Z' if row.get('last_action_datetime') else None
+                }
+                
+                if from_balance and to_balance:
+                    if int(from_balance) <= wallet_balance <= int(to_balance):
+                        partner_account.append(pdata)
+                        continue
+
+                partner_account.append(pdata)
+
+            if callback:
+                return partner_account
+
+            parameters = {}
+            full_url = request.build_absolute_uri()
+            without_params = full_url.split('?')
+
+            for rq in request.query_params:
+                params = request.query_params.get(rq)
+                if rq != 'page':
+                    parameters.update({
+                        rq : params
+                })
+
+            url_page = '&page=' if len(parameters) > 0 else 'page='
+            url_params = urlencode(parameters)
+
+            next_page = '{}?{}{}{}'.format(without_params[0],url_params, url_page, str(pagination.number + 1)) if pagination.has_next() else None
+            previous_page = '{}?{}{}{}'.format(without_params[0],url_params, url_page, str(pagination.number - 1)) if pagination.has_previous() else None
+
+        data = {
+            'count' : p.count,
+            'next' : next_page,
+            'previous' : previous_page,
+            'results' : partner_account
+        }
+
+        return Response(data, status=status.HTTP_200_OK)
 
 class PartnerAccountViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
