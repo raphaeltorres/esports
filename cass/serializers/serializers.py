@@ -488,6 +488,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.virtual = partner_account_data.partner_account.virtual
 
         bets.partner_account = partner_account_data.id
+        bets.market_option = odds_data.market_option
         bets.date_created = timezone.now()
         bets.generate_id()
 
