@@ -114,14 +114,25 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         from timeit import default_timer as start_timer
         start = start_timer()
 
+        wallet_balance_sorting = request.query_params.get('wallet_balance_sorting', '')
         member_code = request.query_params.get('member_code')
         partner_id = request.query_params.get('partner_id')
         category_id = request.query_params.get('category_id')
         from_balance = request.query_params.get('from_balance')
         to_balance = request.query_params.get('to_balance')
         page = request.query_params.get('page', 1)
+
         size = 50
         start_page = 0
+        next_page = None
+        previous_page = None
+
+
+        if wallet_balance_sorting:
+            if wallet_balance_sorting.upper() == 'ASC':
+                wallet_balance_sorting = 'ORDER BY wallet_balance ASC'
+            elif wallet_balance_sorting.upper() == 'DESC':
+                wallet_balance_sorting = 'ORDER BY wallet_balance DESC'
 
         if member_code:
             queryset = queryset.filter(member_code=member_code)
@@ -131,11 +142,15 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         if category_id:
             queryset = queryset.filter(category__id=category_id)
+        
+        total = queryset.aggregate(total_wallet_balance=Sum('balance_partner_account__balance'))
 
         if from_balance and to_balance:
             try:
-                int(from_balance)
-                int(to_balance)
+                queryset = queryset.values('id').annotate(
+                                total_wallet_balance=Sum('balance_partner_account__balance')
+                            ).filter(total_wallet_balance__range=[int(from_balance), int(to_balance)])
+                total['total_wallet_balance'] = sum(queryset.values_list('total_wallet_balance', flat=True))
             except ValueError:
                 raise ParseError('from_balance/to_balance is invalid.')
 
@@ -209,8 +224,9 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     WHERE pa.category_id = ac.id
                     AND pa.partner_account_id = p.id
                     AND pa.id IN ({0})
-                    GROUP BY pa.id;
-                """.format(ids)
+                    GROUP BY pa.id, l.last_action
+                    {1}
+                """.format(ids, wallet_balance_sorting)
 
                 parameters = {}
                 for rq in request.query_params:
@@ -225,8 +241,10 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
                 total_pages = ceil(count / size)
                 full_url = request.build_absolute_uri()
-                next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
-                previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
+
+                if count > size:
+                    next_page = '{}{}{}'.format(full_url,url_page,int(page)+1) if int(page) == 1 else re.sub('page=[0-9]*$','page={}'.format(int(page)+1), full_url) if total_pages > int(page)+1 else None
+                    previous_page = re.sub('page=[0-9]*$','page={}'.format(int(page)-1), full_url) if int(page) > 1 else None
 
                 LOGGER.debug('Time here 2: %s', start_timer()-start)
                 start = start_timer()
@@ -266,7 +284,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     if from_balance and to_balance:
                         if int(from_balance) <= wallet_balance <= int(to_balance):
                             partner_account.append(pdata)
-                            continue
+                        continue
 
                     partner_account.append(pdata)
 
@@ -278,6 +296,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         data = {
             'count': count,
             'next_page': next_page,
+            'total_wallet_balance' : total['total_wallet_balance'],
             'previous_page': previous_page,
             'results' : partner_account
         }
