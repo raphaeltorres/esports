@@ -305,7 +305,15 @@ class BetPlacement(Model):
         self.__original_status = self.status
 
     def generate_id(self) -> None:
-        self.id = generate_bet_id(self.partner_account, self.date_created)
+        new_id = None
+        while not new_id:
+            new_id = generate_bet_id(self.partner_account, self.date_created)
+            new_id = (
+                new_id
+                if BetPlacement.objects.filter(id=new_id).count() == 0
+                else None
+            )
+        self.id = new_id
 
 
 class ComboBets(Model):

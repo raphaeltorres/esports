@@ -4,6 +4,8 @@ import random
 import string
 
 
+R_GEN = random.SystemRandom()
+
 def generate_bet_id(member_id: int, timestamp: datetime) -> str:
     year_tens_value = math.floor((timestamp.year % 100)/10)
     yr1 = string.ascii_uppercase[year_tens_value]
@@ -16,7 +18,6 @@ def generate_bet_id(member_id: int, timestamp: datetime) -> str:
     day1 = string.ascii_uppercase[day_tens_value]
     day2 = string.ascii_uppercase[day_ones_value]
 
-    r_gen = random.SystemRandom()
 
     return '{yr1}{yr2}{mo1}{day1}{day2}{m_id}{hr}{min:02d}{sec:02d}{r}'.format(
         yr1=yr1, yr2=yr2,
@@ -26,5 +27,5 @@ def generate_bet_id(member_id: int, timestamp: datetime) -> str:
         hr=string.ascii_uppercase[timestamp.hour],
         min=timestamp.minute,
         sec=timestamp.second,
-        r=''.join(r_gen.sample(string.ascii_uppercase, 2))
+        r=''.join(R_GEN.sample(string.ascii_uppercase, 3))
     )
