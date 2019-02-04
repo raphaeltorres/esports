@@ -249,6 +249,8 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
             if ticket_type in ['live', 'db']:
                 queryset = queryset.filter(ticket_type=ticket_type).allow_filtering()
 
+        start_date = None
+        end_date = None
         if from_date and to_date:
             start_date = datetime.strptime('{} 00:00:00'.format(from_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
             end_date = datetime.strptime('{} 23:59:59'.format(to_date), '%Y-%m-%d %H:%M:%S') - timedelta(hours=8)
@@ -324,6 +326,13 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                     combo_bet.pop('partner_account', None)
                     combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
             else:
+                cb_settlement_date = combo.settlement_date_created
+                if cb_settlement_date and (
+                    cb_settlement_date < start_date
+                    or cb_settlement_date > end_date
+                ):
+                    continue
+
                 combo_bet = dict(combo)
                 combo_bt_first = None
 
