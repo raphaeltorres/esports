@@ -22,3 +22,4 @@ redis==2.10.6
 slacker-log-handler==1.7.1
 requests==2.21.0
 marshmallow==2.18.0
+django-rest-swagger==2.2.0
