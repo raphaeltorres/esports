@@ -13,7 +13,8 @@ class WagerEnquiryQueryParamSerializer(serializers.Serializer):
     wager_no = serializers.CharField(required=False)
     event_id = serializers.IntegerField(required=False)
     enquiry_status = serializers.CharField(required=False)
-    q_bet_type = serializers.CharField(required=False)
+    ticket_type = serializers.CharField(required=False)
+    bet_type = serializers.CharField(required=False)
 
 
     def validate(self, data: Dict[str, Any]) -> Dict[str, Any]:
