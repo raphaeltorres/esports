@@ -313,6 +313,9 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
 
         for cb in combo_bets:
             combo = ComboBets.objects.get(id=cb)
+            if ticket_type and ticket_type != combo.ticket_type:
+                continue
+
             if 'wager-report-transaction' not in request.build_absolute_uri():
                 for rw in combo_bets[cb]:
                     combo_dict = dict(rw)
