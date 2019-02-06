@@ -338,6 +338,14 @@ class ComboBets(Model):
 
     partner_account = columns.Integer(required=False, index=True)
 
+    @property
+    def ticket_type(self) -> str:
+        if BetPlacement.objects.filter(
+            combo_bet_id=self.id, ticket_type='live'
+        ).allow_filtering().count():
+            return 'live'
+        return 'db'
+
     def save(self, *args, **kwargs) -> None:
         if not self.date_created:
             self.date_created = timezone.now()
@@ -402,4 +410,3 @@ class ComboBets(Model):
                 "operator_id": account.partner_account.id,
                 "currency": 'RMB',
                 "balance": self.combo_amount * -1})
-
