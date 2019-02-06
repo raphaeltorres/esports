@@ -142,7 +142,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         if category_id:
             queryset = queryset.filter(category__id=category_id)
-        
+
         total = queryset.aggregate(total_wallet_balance=Sum('balance_partner_account__balance'))
 
         if from_balance and to_balance:
@@ -174,58 +174,62 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
             with connection.cursor() as cursor:
                 sql = """
                     SELECT
-                        pa.id as id,
-                        category_name as category,
-                        member_code,
-                        pa.status,
-                        color_code as account_color,
-                        bet_amount_pause,
-                        token,
-                        p.name as partner_account,
-                        remarks,
-                        pa.date_created as join_date,
-                        max_ticket_count,
-                        wallet_balance,
-                        l.last_action,
-                        l.last_action_datetime,
+                        *,
+                        ifnull((ifnull(winnings,0)-total_stake),0) as winloss,
+                        ifnull(round((((ifnull(winnings,0) - total_stake) / total_stake)*100),2),0) as margin
+                    FROM (
+                        SELECT
+                            pa.id as id,
+                            category_name as category,
+                            member_code,
+                            pa.status,
+                            color_code as account_color,
+                            bet_amount_pause,
+                            token,
+                            p.name as partner_account,
+                            remarks,
+                            pa.date_created as join_date,
+                            max_ticket_count,
+                            wallet_balance,
+                            l.last_action,
+                            l.last_action_datetime,
 
-                        @winnings := ifnull(sum(CASE WHEN t.transaction_type = 'win' THEN t.amount ELSE 0 END),0) as winnings,
-                        ifnull(count(distinct(CASE WHEN settlement_status IS NULL THEN reference_no END)),0) as total_pending_tickets,
-                        @total_stake := ifnull(sum(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_stake,
-                        ifnull(count(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_num_ticket,
-                        ifnull((ifnull(@winnings,0)-@total_stake),0) as winloss,
-                        ifnull(round((((ifnull(@winnings,0) - @total_stake) / @total_stake)*100),2),0) as margin
-                    FROM
-                        partner_account pa
-                        LEFT OUTER JOIN (
-                                SELECT member_id, sum(balance) as wallet_balance FROM transaction_balance WHERE member_id IN ({0}) GROUP by member_id
-                            ) as wa
-                            ON pa.id =  wa.member_id
-                        LEFT OUTER JOIN (
-                                SELECT t.member_id, t.date_created as last_action_datetime, t.transaction_type as last_action
-                                FROM transaction t,
-                                    (
-                                        SELECT
-                                            member_id, max(date_created) as last_action_datetime
-                                        FROM transaction
-                                        WHERE transaction_type IN ('deposit', 'withdraw', 'bet')
-                                            AND member_id IN ({0})
-                                        GROUP BY member_id
-                                    ) as temp
-                                WHERE t.member_id = temp.member_id
-                                AND t.member_id IN ({0})
-                                AND t.date_created = temp.last_action_datetime
-                            ) l
-                            ON pa.id = l.member_id
-                        LEFT JOIN transaction t ON pa.id = t.member_id
-                        LEFT JOIN competition_odds co ON t.odd_id = co.id,
-                        account_category ac,
-                        partner p
-                    WHERE pa.category_id = ac.id
-                    AND pa.partner_account_id = p.id
-                    AND pa.id IN ({0})
-                    GROUP BY pa.id, l.last_action
-                    {1}
+                            ifnull(sum(CASE WHEN t.transaction_type = 'win' THEN t.amount ELSE 0 END),0) as winnings,
+                            ifnull(count(distinct(CASE WHEN settlement_status IS NULL THEN reference_no END)),0) as total_pending_tickets,
+                            ifnull(sum(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_stake,
+                            ifnull(count(CASE WHEN settlement_status = 'settled' AND transaction_type = 'bet' THEN amount END),0) as total_num_ticket
+                        FROM
+                            partner_account pa
+                            LEFT OUTER JOIN (
+                                    SELECT member_id, sum(balance) as wallet_balance FROM transaction_balance WHERE member_id IN ({0}) GROUP by member_id
+                                ) as wa
+                                ON pa.id =  wa.member_id
+                            LEFT OUTER JOIN (
+                                    SELECT t.member_id, t.date_created as last_action_datetime, t.transaction_type as last_action
+                                    FROM transaction t,
+                                        (
+                                            SELECT
+                                                member_id, max(date_created) as last_action_datetime
+                                            FROM transaction
+                                            WHERE transaction_type IN ('deposit', 'withdraw', 'bet')
+                                                AND member_id IN ({0})
+                                            GROUP BY member_id
+                                        ) as temp
+                                    WHERE t.member_id = temp.member_id
+                                    AND t.member_id IN ({0})
+                                    AND t.date_created = temp.last_action_datetime
+                                ) l
+                                ON pa.id = l.member_id
+                            LEFT JOIN transaction t ON pa.id = t.member_id
+                            LEFT JOIN competition_odds co ON t.odd_id = co.id,
+                            account_category ac,
+                            partner p
+                        WHERE pa.category_id = ac.id
+                        AND pa.partner_account_id = p.id
+                        AND pa.id IN ({0})
+                        GROUP BY pa.id, l.last_action
+                        {1}
+                    ) partner_aggregated_numbers
                 """.format(ids, wallet_balance_sorting)
 
                 parameters = {}
