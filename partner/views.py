@@ -1,7 +1,7 @@
 from .serializer import *
 from .models import *
 import requests, json
-from datetime import datetime
+from datetime import datetime, tzinfo, timedelta
 from django.shortcuts import render
 from django.contrib.auth import authenticate
 from django.http import Http404
@@ -121,12 +121,12 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         from_balance = request.query_params.get('from_balance')
         to_balance = request.query_params.get('to_balance')
         page = request.query_params.get('page', 1)
+        joined_date = request.query_params.get('joined_date')
 
         size = 50
         start_page = 0
         next_page = None
         previous_page = None
-
 
         if wallet_balance_sorting:
             if wallet_balance_sorting.upper() == 'ASC':
@@ -142,6 +142,14 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
 
         if category_id:
             queryset = queryset.filter(category__id=category_id)
+
+        if joined_date:
+            try:
+                start_date = datetime.datetime.strptime(joined_date, '%Y-%m-%d') - timedelta(hours=8)
+                end_date = start_date + timedelta(hours=23, minutes=59, seconds=59)
+                queryset = queryset.filter(date_created__range=[start_date, end_date])
+            except ValueError:
+                raise ParseError('Invalid joined_date parameter.')
 
         total = queryset.aggregate(total_wallet_balance=Sum('balance_partner_account__balance'))
 
