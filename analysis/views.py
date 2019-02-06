@@ -113,84 +113,86 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 win_loss = round((winnings - bet_amount),2)
                 market_option = bt.market_option
 
-                if bt.event_id not in event_bets:
-                    event_bets[event_id] = {
-                        'map' : {
-                            'win_group': {},
-                            'ou_group' : {},
-                            'sp' : {
-                                selection_a : 0, 
-                                selection_b : 0
-                            }
-                        },
-                        'match' : {
-                            'win_group': {},
-                            'ou_group' : {},
-                            'sp' : {
-                                selection_a : 0, 
-                                selection_b : 0
+                if market_option:
+                    
+                    if bt.event_id not in event_bets:
+                        event_bets[event_id] = {
+                            'map' : {
+                                'win_group': {},
+                                'ou_group' : {},
+                                'sp' : {
+                                    selection_a : 0, 
+                                    selection_b : 0
+                                }
+                            },
+                            'match' : {
+                                'win_group': {},
+                                'ou_group' : {},
+                                'sp' : {
+                                    selection_a : 0, 
+                                    selection_b : 0
+                                }
                             }
                         }
-                    }
 
-                    if total not in event_bets[event_id]:
-                        event_bets[bt.event_id].update({
-                            'total_ticket_amount' : 0
-                    })
+                        if total not in event_bets[event_id]:
+                            event_bets[bt.event_id].update({
+                                'total_ticket_amount' : 0
+                        })
 
-                if bet_result_type == 'P':
-                    if bet_selection_type in h:
-                        event_bets[event_id][market_option]['sp'][selection_a] = event_bets[event_id][market_option]['sp'][selection_a] + bt.bet_amount
-                        event_bets[event_id][market_option]['sp'][selection_b] += (-bt.bet_amount)
-                    elif bet_selection_type in a:
-                        event_bets[event_id][market_option]['sp'][selection_b] = event_bets[event_id][market_option]['sp'][selection_b] + bt.bet_amount
-                        event_bets[event_id][market_option]['sp'][selection_a] += (-bt.bet_amount)
-                elif handicap and bet_selection_type in ['over', 'under']:
-                    for ou in ou_focus_from_to:
-                        if ou not in event_bets[event_id]['ou_group']:
-                            event_bets[event_id]['ou_group'][ou] = {
-                                'winloss': 0
-                            }
-                        
-                        if bet_selection_type == 'over':
-                            winloss = (round(bt.winnings,2) - bt.bet_amount) if ou > handicap else (-bt.bet_amount)
-                        if bet_selection_type == 'under':
-                            winloss = (round(bt.winnings,2) - bt.bet_amount) if ou < handicap else (-bt.bet_amount)
+                    if bet_result_type == 'P':
+                        if bet_selection_type in h:
+                            event_bets[event_id][market_option]['sp'][selection_a] = event_bets[event_id][market_option]['sp'][selection_a] + bt.bet_amount
+                            event_bets[event_id][market_option]['sp'][selection_b] += (-bt.bet_amount)
+                        elif bet_selection_type in a:
+                            event_bets[event_id][market_option]['sp'][selection_b] = event_bets[event_id][market_option]['sp'][selection_b] + bt.bet_amount
+                            event_bets[event_id][market_option]['sp'][selection_a] += (-bt.bet_amount)
+                    elif handicap and bet_selection_type in ['over', 'under']:
+                        for ou in ou_focus_from_to:
+                            if ou not in event_bets[event_id]['ou_group']:
+                                event_bets[event_id]['ou_group'][ou] = {
+                                    'winloss': 0
+                                }
+                            
+                            if bet_selection_type == 'over':
+                                winloss = (round(bt.winnings,2) - bt.bet_amount) if ou > handicap else (-bt.bet_amount)
+                            if bet_selection_type == 'under':
+                                winloss = (round(bt.winnings,2) - bt.bet_amount) if ou < handicap else (-bt.bet_amount)
 
-                        event_bets[event_id][market_option]['ou_group'][ou]['winloss'] = event_bets[event_id]['ou_group'][ou]['winloss'] + winloss
-                else:
-                    handicap_value = bt.handicap
-                    for sc in scoreline_from_to:
-                        home = sc if sc >= 0 else 0 
-                        away = 0 if sc >= 0 else abs(sc)
-                        if sc not in event_bets[event_id][market_option]['win_group']:
-                            event_bets[event_id][market_option]['win_group'][sc] = []
+                            event_bets[event_id][market_option]['ou_group'][ou]['winloss'] = event_bets[event_id]['ou_group'][ou]['winloss'] + winloss
+                    else:
+                        handicap_value = bt.handicap
+                        for sc in scoreline_from_to:
+                            home = sc if sc >= 0 else 0 
+                            away = 0 if sc >= 0 else abs(sc)
+                            if sc not in event_bets[event_id][market_option]['win_group']:
+                                event_bets[event_id][market_option]['win_group'][sc] = []
 
-                        if bet_selection_type in ['odd','event']:
-                            if (home+away) % 2 == 0:
-                                winner = 'even'
+                            if bet_selection_type in ['odd','event']:
+                                if (home+away) % 2 == 0:
+                                    winner = 'even'
+                                else:
+                                    winner = 'odd'
+                            elif bet_selection_type in ['home', 'away']:
+                                if handicap_value and sc != 0:
+                                    if handicap_value < 0:
+                                        home = home + (handicap_value)
+                                    elif handicap_value > 0:
+                                        home = home + (-handicap_value)
+
+                                if home > away:
+                                    winner = 'home'
+                                elif home < away:
+                                    winner = 'away'
+                                else:
+                                    winner = 'draw'
+                                                    
+                            if winner == bet_selection_type and winner != 'draw':
+                                event_bets[event_id][market_option]['win_group'][sc].append(win_loss)
+                            elif winner =='draw':
+                                event_bets[event_id][market_option]['win_group'][sc].append(bet_amount)
                             else:
-                                winner = 'odd'
-                        elif bet_selection_type in ['home', 'away']:
-                            if handicap_value and sc != 0:
-                                if handicap_value < 0:
-                                    home = home + (handicap_value)
-                                elif handicap_value > 0:
-                                    home = home + (-handicap_value)
-
-                            if home > away:
-                                winner = 'home'
-                            elif home < away:
-                                winner = 'away'
-                            else:
-                                winner = 'draw'
-                                                
-                        if winner == bet_selection_type and winner != 'draw':
-                            event_bets[event_id][market_option]['win_group'][sc].append(win_loss)
-                        elif winner =='draw':
-                            event_bets[event_id][market_option]['win_group'][sc].append(bet_amount)
-                        else:
-                            event_bets[event_id][market_option]['win_group'][sc].append(-bet_amount)
+                                event_bets[event_id][market_option]['win_group'][sc].append(-bet_amount)
 
                 event_bets[bt.event_id][total] = event_bets[bt.event_id][total] + bt.bet_amount
 
