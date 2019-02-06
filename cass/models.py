@@ -19,13 +19,11 @@ from partner.models import PartnerAccount
 from transaction.models import *
 from .exceptions import InsufficientWalletBalance
 
-
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
     ('settled','settled')
 )
-
 
 class CassAuditLogs(Model):
     __table_name__ = 'audit_logs'
@@ -139,9 +137,10 @@ class BetPlacement(Model):
 
     id = columns.Text(primary_key=True)
     bet_selection_type = columns.Text(required=True)
+    bet_amount = columns.Float(required=True)
+    bet_result_type = columns.Text(required=False)
     ip_address = columns.Text(required=True, primary_key=True, clustering_order="ASC")
     country = columns.Text(required=True, max_length=2, primary_key=True, clustering_order="ASC")
-    bet_amount = columns.Float(required=True)
     odds = columns.Float(required=True)
 
     other_odds = columns.Float(required=False)
@@ -184,6 +183,7 @@ class BetPlacement(Model):
     combo_bet_status = columns.Integer(required=False, default=0)
     cancel_date = columns.DateTime()
     cancel_reason = columns.Text(required=False)
+    market_option = columns.Text(required=False)
     settlement_date_created = columns.DateTime()
     date_created = columns.DateTime(
         default=timezone.now, primary_key=True,
