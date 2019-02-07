@@ -23,7 +23,6 @@ from esports.utils import *
 import ipaddress
 import operator
 import functools
-from esports.lib import market_link
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -107,6 +106,8 @@ class BetsSerializer(serializers.BaseSerializer):
         errors = {}
         status = validated_data.get('status', False)
         cancel_reason = validated_data.get('cancel_reason', False)
+
+        print(cancel_reason)
 
         if status == 'cancelled':
             instance.cancel_reason = cancel_reason if cancel_reason else instance.cancel_reason
@@ -214,6 +215,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bet_amount = kwargs.get('bet_amount')
         partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
         category_multiplier = partner_account.category.multiplier if partner_account else None
+        limit_amount_per_event = partner_account.limit_amount_per_event if partner_account else None 
 
         market_option = obj.market_option
         bet_type_name = obj.bet_type.short_name
@@ -269,6 +271,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
         remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
 
+        if limit_amount_per_event:
+            if current_total_event_bet+bet_amount >= limit_amount_per_event:
+                raise serializers.ValidationError({'errors': '已超过下注金额'})
+                
         # print("==========================================================")
         # print("max_payout: {}".format(max_payout))
         # print("event_max_bet: {}".format(event_max_bet))
@@ -314,8 +320,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             # return error [Member has reach limit for this event] and remaining_event_amount
             # raise serializers.ValidationError({'errors': 'Member has reach limit for this event of {}.'.format(remaining_event_amount)})
             raise serializers.ValidationError({'errors': '已达到比赛限制 {}.'.format(remaining_event_amount)})
-
-
 
     def to_internal_value(self, data):
         odds_id = data.get('odds_id', False)
@@ -455,7 +459,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.odds_id = validated_data.get('odds_data')
         bets.partner_account = validated_data.get('partner_account')
         bets.bet_selection_type = validated_data.get('bet_selection_type')
-        bets.bet_result_type = odds_data.bet_result_type
         bets.ip_address = get_client_ip(request)
         bets.odds = validated_data.get('odds')
         bets.bet_amount = validated_data.get('bet_amount') * exchange_rate
@@ -489,7 +492,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.virtual = partner_account_data.partner_account.virtual
 
         bets.partner_account = partner_account_data.id
-        bets.market_option = odds_data.market_option
         bets.date_created = timezone.now()
         bets.generate_id()
 
@@ -534,10 +536,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         else:
 
             market_rules = odds_data.apply_market_rules(bets)
-
-            # For Cross Market Link
-            odds_for_link = {bets.bet_selection_type:bets.odds}
-            market_link.crossmarket(bets.odds_id, odds_for_link)
 
             if isinstance(market_rules,dict):
                 if 'errors' in market_rules:

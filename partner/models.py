@@ -99,6 +99,7 @@ class PartnerAccount(ChangesMixin, models.Model):
     max_ticket_count = models.IntegerField(null=True, blank=True, help_text="Max ticket count.")
     bet_amount_pause = models.FloatField(default=None, null=True, blank=True, help_text="Bet amount pause")
     registered_ip_address = models.GenericIPAddressField(protocol='both', unpack_ipv4=True, default="0.0.0.0")
+    limit_amount_per_event = models.FloatField(default=None, null=True, blank=True, help_text="Limit amount per event.")
     date_created = models.DateTimeField(auto_now=False, auto_now_add=True, help_text="Date the record was created")
 
     class Meta:
