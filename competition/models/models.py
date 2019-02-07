@@ -23,6 +23,7 @@ from game.models import GameProfile, GameSettings
 from role.models import *
 
 from .base import BaseSourcedDataModel
+from esports.lib import marketrules
 
 TEAM_PLAYER_OPTIONS = (
     ('Team', 'Team'),
@@ -711,7 +712,13 @@ class Odds(ChangesMixin, models.Model):
             odds_id.total_bets_draw.append(bet_amount)
 
         # after all the calculations, save the odds_id
-        odds_id.save()
+        with transaction.atomic():
+            o = Odds.objects.select_for_update().get(pk=odds_id.id)
+            if o.odds[bet_selection_type] == odds:
+                odds_id.save()
+            else:
+                errors = marketrules.validate_odds(obj, o)
+                return errors
         return odds_id
 
 

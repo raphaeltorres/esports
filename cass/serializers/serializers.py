@@ -455,6 +455,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         exchange_rate = partner_account_data.partner_account.exchange_rate
         combo_id = validated_data.get('combo_id', False)
 
+        od = validated_data.get('odds')
+        bst = validated_data.get('bet_selection_type')
+
+
+
         bets = BetPlacement()
         bets.odds_id = validated_data.get('odds_data')
         bets.partner_account = validated_data.get('partner_account')
