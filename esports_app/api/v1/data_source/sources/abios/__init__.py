@@ -220,7 +220,7 @@ class AbiosDataSource(BaseDataSource):
             if int(matches.group('bet_of_num')) == int(series.get('bestOf')):
                 return game_profile['id']
 
-        GER.warning(
+        LOGGER.warning(
             'No game profile found for game_id: %s, bestOf: %s',
             game_id, series.get('bestOf')
         )
