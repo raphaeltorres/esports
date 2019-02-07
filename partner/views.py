@@ -188,6 +188,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     FROM (
                         SELECT
                             pa.id as id,
+                            limit_amount_per_event,
                             category_name as category,
                             member_code,
                             pa.status,
