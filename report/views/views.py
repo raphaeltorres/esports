@@ -381,4 +381,12 @@ class WagerEnquiryViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, view
                 combo_data.append({**combo_dict, **combo_bet, **{'event_ids' : event_ids, 'odds_ids' : odds_ids}})
 
         serializer = WagerEnquirySerializer([*bet_data, *combo_data], context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = serializer.data
+        if type(data) == list:
+            def key_creator(item):
+                dt = item.pop('datetime_timestamp', 0)
+                val = '{}{}'.format(item.get('event_id'), int(dt))
+                return int(val)
+
+            data.sort(key=key_creator)
+        return Response(data, status=status.HTTP_200_OK)
