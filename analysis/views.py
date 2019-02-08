@@ -53,9 +53,9 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         inplay = request.query_params.get('inplay') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
-        if inplay == 'true':
+        if inplay == 'false':
             queryset = queryset.filter(event_date__gte=timezone_now)
-        elif inplay == 'false':
+        elif inplay == 'true':
             queryset = queryset.filter(event_date__lte=timezone_now)
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
@@ -103,7 +103,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
             event_bets = {}
             total = 'total_ticket_amount'
 
-            for bt in bets.limit(10000):
+            for bt in bets:
                 bet_selection_type = bt.bet_selection_type
                 bet_result_type = bt.bet_result_type
                 handicap = math.floor(bt.handicap) if bt.handicap else None
