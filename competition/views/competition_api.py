@@ -162,6 +162,13 @@ class CompetitionUnsettledViewSet(mixins.RetrieveModelMixin, mixins.ListModelMix
     queryset = Competition.objects.filter(
         event__odds_event__bet_selection_won__isnull=True).exclude(event__odds_event__isnull=True).order_by('name').distinct()
 
+
+class TicketCheckerViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    model = Event
+    permission_classes = [IsAuthenticated, IsAdminUser,]
+    serializer_class = TicketCheckerSerializer
+    queryset = Event.objects.all().order_by('order_number')
+
 class EventViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """
     List all user, or create a event.
