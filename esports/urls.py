@@ -57,6 +57,7 @@ router.register(r'competition', competition_api.CompetitionViewSet,'competition'
 router.register(r'competition-unsettled', competition_api.CompetitionUnsettledViewSet,'competition-unsettled')
 router.register(r'participant', competition_api.ParticipantViewSet,'participant')
 router.register(r'event', competition_api.EventViewSet,'event')
+router.register(r'ticket-checker', competition_api.TicketCheckerViewSet,'ticket-checker')
 router.register(r'bettype', bet_api.BetTypeViewSet,'bettype')
 router.register(r'bet-selection', bet_api.BetSelectionViewSet,'bet-selection')
 router.register(r'bet-outcome', bet_api.BetOutcomeViewSet,'bet-outcome')

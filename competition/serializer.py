@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.db import transaction
 import re, collections
-from cass.models import CassAuditLogs, CassAuditChanges
+from cass.models import BetPlacement, CassAuditLogs, CassAuditChanges
 
 import logging, datetime
 from django.conf import settings
@@ -183,6 +183,19 @@ class CompetitionSerializer(serializers.ModelSerializer):
             'source': obj.source,
             'source_id': obj.source_id
         }
+
+class TicketCheckerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = ('id','name')
+
+    def to_representation(self, obj):
+        total_event_bet = BetPlacement.objects.filter(event_id=obj.id)
+        return {
+            'ticket' : True if total_event_bet.count() > 0 else False
+        }
+
+
 
 class EventSerializer(serializers.ModelSerializer):
     in_play = serializers.BooleanField(required=False, default=False)
