@@ -53,9 +53,15 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         inplay = request.query_params.get('inplay') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
+<<<<<<< HEAD
         if inplay == 'true':
             queryset = queryset.filter(event_date__gte=timezone_now)
         elif inplay == 'false':
+=======
+        if inplay == 'false':
+            queryset = queryset.filter(event_date__gte=timezone_now)
+        elif inplay == 'true':
+>>>>>>> master
             queryset = queryset.filter(event_date__lte=timezone_now)
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
@@ -103,7 +109,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
             event_bets = {}
             total = 'total_ticket_amount'
 
-            for bt in bets.limit(None):
+            for bt in bets:
                 bet_selection_type = bt.bet_selection_type
                 bet_result_type = bt.bet_result_type
                 handicap = math.floor(bt.handicap) if bt.handicap else None
@@ -194,8 +200,9 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                             else:
                                 event_bets[event_id][market_option]['win_group'][sc].append(-bet_amount)
 
-                event_bets[bt.event_id][total] = event_bets[bt.event_id][total] + bt.bet_amount
-
+                if bt.event_id in event_bets:
+                    event_bets[bt.event_id][total] = event_bets[bt.event_id][total] + bt.bet_amount
+                    
             merged_odds = []
 
             for row in data:
@@ -339,4 +346,8 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
                 events.append(event_data[ev])
 
+<<<<<<< HEAD
         return Response(events, status=status.HTTP_200_OK)
+=======
+        return Response(reversed(sorted(events, key=lambda k: k['event_id'])) , status=status.HTTP_200_OK)
+>>>>>>> master

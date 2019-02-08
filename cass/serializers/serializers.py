@@ -23,6 +23,7 @@ from esports.utils import *
 import ipaddress
 import operator
 import functools
+from esports.lib import market_link
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -106,8 +107,6 @@ class BetsSerializer(serializers.BaseSerializer):
         errors = {}
         status = validated_data.get('status', False)
         cancel_reason = validated_data.get('cancel_reason', False)
-
-        print(cancel_reason)
 
         if status == 'cancelled':
             instance.cancel_reason = cancel_reason if cancel_reason else instance.cancel_reason
@@ -464,6 +463,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.odds_id = validated_data.get('odds_data')
         bets.partner_account = validated_data.get('partner_account')
         bets.bet_selection_type = validated_data.get('bet_selection_type')
+        bets.bet_result_type = odds_data.bet_result_type
         bets.ip_address = get_client_ip(request)
         bets.odds = validated_data.get('odds')
         bets.bet_amount = validated_data.get('bet_amount') * exchange_rate
@@ -497,6 +497,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bets.virtual = partner_account_data.partner_account.virtual
 
         bets.partner_account = partner_account_data.id
+        bets.market_option = odds_data.market_option
         bets.date_created = timezone.now()
         bets.generate_id()
 
@@ -541,6 +542,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         else:
 
             market_rules = odds_data.apply_market_rules(bets)
+
+            # For Cross Market Link
+            odds_for_link = {bets.bet_selection_type:bets.odds}
+            market_link.crossmarket(bets.odds_id, odds_for_link)
 
             if isinstance(market_rules,dict):
                 if 'errors' in market_rules:

@@ -305,7 +305,15 @@ class BetPlacement(Model):
         self.__original_status = self.status
 
     def generate_id(self) -> None:
-        self.id = generate_bet_id(self.partner_account, self.date_created)
+        new_id = None
+        while not new_id:
+            new_id = generate_bet_id(self.partner_account, self.date_created)
+            new_id = (
+                new_id
+                if BetPlacement.objects.filter(id=new_id).count() == 0
+                else None
+            )
+        self.id = new_id
 
 
 class ComboBets(Model):
@@ -329,6 +337,14 @@ class ComboBets(Model):
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
     partner_account = columns.Integer(required=False, index=True)
+
+    @property
+    def ticket_type(self) -> str:
+        if BetPlacement.objects.filter(
+            combo_bet_id=self.id, ticket_type='live'
+        ).allow_filtering().count():
+            return 'live'
+        return 'db'
 
     def save(self, *args, **kwargs) -> None:
         if not self.date_created:
@@ -394,4 +410,3 @@ class ComboBets(Model):
                 "operator_id": account.partner_account.id,
                 "currency": 'RMB',
                 "balance": self.combo_amount * -1})
-
