@@ -151,12 +151,14 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
             event = connection.cursor()
             odd = connection.cursor()
 
-            sql = """SELECT *,
+            sql = """SELECT
                         ev.id,
                         ev.max_bet,
                         ev.live_stream as ev_live,
                         ev.in_play,
                         ev.in_play_trigger,
+                        ev.event_date,
+                        ev.scoreline,
                         ev.name as event_name,
                         ev.source as source,
                         ev.source_id as source_id,
@@ -166,12 +168,13 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         gt.id as game_type_id,
                         gt.game_logo as game_logo,
                         gt.name AS game_type_name,
-                     (SELECT `name` FROM participant WHERE id=ev.home_participant_id) AS participant_home,
-                     (SELECT `name` FROM participant WHERE id=ev.away_participant_id) AS participant_away,
-                     (SELECT count(id) FROM competition_odds WHERE event_id=ev.id) AS num_markets
+                        home.name as participant_home,
+                        away.name as participant_away
                      FROM event AS ev
                      LEFT JOIN competition as cp ON cp.id = ev.competition_id
                      LEFT JOIN game_type as gt ON gt.id = cp.game_type_id
+                     LEFT JOIN participant as home ON home.id = ev.home_participant_id
+                     LEFT JOIN participant as away ON away.id = ev.away_participant_id
                      WHERE ev.id IN ({})
                      ORDER BY {} ASC""" .format(ids, sort)
 
@@ -337,7 +340,7 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                         'participant_home' : raw['participant_home'],
                         'participant_away' : raw['participant_away'],
                         'live_stream' : raw['ev_live'],
-                        'num_markets' : raw['num_markets'],
+                        'num_markets' : len(event_odds),
                         'event_max_bet' : raw['max_bet'],
                         'source': raw.get('source'),
                         'source_id': raw.get('source_id'),
