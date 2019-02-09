@@ -243,6 +243,20 @@ class EventSerializer(serializers.ModelSerializer):
 
         return data
 
+    def validate_game_profile_id(self, value: int) -> int:
+        try:
+            GameProfile.objects.get(id=value)
+            return value
+        except GameProfile.DoesNotExist:
+            raise serializers.ValidationError("GameProfile doesn't exist")
+
+    def validate_game_profile(self, value: int) -> int:
+        try:
+            GameProfile.objects.get(id=value)
+            return value
+        except GameProfile.DoesNotExist:
+            raise serializers.ValidationError("GameProfile doesn't exist")
+
     @transaction.atomic
     def create(self, validated_data):
         if validated_data.get('source') and \
@@ -284,6 +298,13 @@ class EventSerializer(serializers.ModelSerializer):
         if validated_data.get('game_profile'):
             game_profile = GameProfile.objects.\
                     get(id=validated_data.get('game_profile'))
+        if not game_profile:
+            raise serializers.ValidationError({
+                'game_profile_id': (
+                    'Game profile must be provided in event creation '
+                    'if the competition doesn\'t have it'
+                )
+            })
 
         num_maps = game_profile.num_maps
         game_profile = game_profile.profilemarket.\

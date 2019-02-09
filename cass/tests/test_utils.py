@@ -13,4 +13,4 @@ class GenerateBetIdTestCase(TestCase):
         )
 
         result = generate_bet_id(member_id, timestamp)
-        self.assertEqual('BJNCB18131M3804', result[:-2])
+        self.assertEqual('BJNCB18131M3804', result[:-3])
