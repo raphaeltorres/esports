@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.db import transaction
 import re, collections
-from cass.models import CassAuditLogs, CassAuditChanges
+from cass.models import BetPlacement, CassAuditLogs, CassAuditChanges
 
 import logging, datetime
 from django.conf import settings
@@ -184,6 +184,19 @@ class CompetitionSerializer(serializers.ModelSerializer):
             'source_id': obj.source_id
         }
 
+class TicketCheckerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = ('id','name')
+
+    def to_representation(self, obj):
+        total_event_bet = BetPlacement.objects.filter(event_id=obj.id)
+        return {
+            'ticket' : True if total_event_bet.count() > 0 else False
+        }
+
+
+
 class EventSerializer(serializers.ModelSerializer):
     in_play = serializers.BooleanField(required=False, default=False)
     in_play_trigger = serializers.BooleanField(required=False, default=False)
@@ -230,6 +243,20 @@ class EventSerializer(serializers.ModelSerializer):
 
         return data
 
+    def validate_game_profile_id(self, value: int) -> int:
+        try:
+            GameProfile.objects.get(id=value)
+            return value
+        except GameProfile.DoesNotExist:
+            raise serializers.ValidationError("GameProfile doesn't exist")
+
+    def validate_game_profile(self, value: int) -> int:
+        try:
+            GameProfile.objects.get(id=value)
+            return value
+        except GameProfile.DoesNotExist:
+            raise serializers.ValidationError("GameProfile doesn't exist")
+
     @transaction.atomic
     def create(self, validated_data):
         if validated_data.get('source') and \
@@ -271,6 +298,13 @@ class EventSerializer(serializers.ModelSerializer):
         if validated_data.get('game_profile'):
             game_profile = GameProfile.objects.\
                     get(id=validated_data.get('game_profile'))
+        if not game_profile:
+            raise serializers.ValidationError({
+                'game_profile_id': (
+                    'Game profile must be provided in event creation '
+                    'if the competition doesn\'t have it'
+                )
+            })
 
         num_maps = game_profile.num_maps
         game_profile = game_profile.profilemarket.\
