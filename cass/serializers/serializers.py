@@ -214,6 +214,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bet_amount = kwargs.get('bet_amount')
         partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
         category_multiplier = partner_account.category.multiplier if partner_account else None
+        limit_amount_per_event = partner_account.limit_amount_per_event if partner_account else None 
 
         market_option = obj.market_option
         bet_type_name = obj.bet_type.short_name
@@ -269,6 +270,10 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         remaining_market_amount = float(member_market_limit) - float(current_total_market_bet)
         remaining_event_amount = int(float(member_event_limit) - float(current_total_event_bet))
 
+        if limit_amount_per_event:
+            if current_total_event_bet+bet_amount >= limit_amount_per_event:
+                raise serializers.ValidationError({'errors': '已超过下注金额'})
+                
         # print("==========================================================")
         # print("max_payout: {}".format(max_payout))
         # print("event_max_bet: {}".format(event_max_bet))
@@ -314,8 +319,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             # return error [Member has reach limit for this event] and remaining_event_amount
             # raise serializers.ValidationError({'errors': 'Member has reach limit for this event of {}.'.format(remaining_event_amount)})
             raise serializers.ValidationError({'errors': '已达到比赛限制 {}.'.format(remaining_event_amount)})
-
-
 
     def to_internal_value(self, data):
         odds_id = data.get('odds_id', False)
@@ -450,6 +453,11 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         partner_account_data = validated_data.get('partner_account_data')
         exchange_rate = partner_account_data.partner_account.exchange_rate
         combo_id = validated_data.get('combo_id', False)
+
+        od = validated_data.get('odds')
+        bst = validated_data.get('bet_selection_type')
+
+
 
         bets = BetPlacement()
         bets.odds_id = validated_data.get('odds_data')

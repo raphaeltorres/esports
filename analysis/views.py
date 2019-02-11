@@ -193,6 +193,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                 event_bets[event_id][market_option]['win_group'][sc].append(bet_amount)
                             else:
                                 event_bets[event_id][market_option]['win_group'][sc].append(-bet_amount)
+
                 if bt.event_id in event_bets:
                     event_bets[bt.event_id][total] = event_bets[bt.event_id][total] + bt.bet_amount
 
@@ -340,3 +341,4 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 events.append(event_data[ev])
 
         return Response(reversed(sorted(events, key=lambda k: k['event_id'])) , status=status.HTTP_200_OK)
+

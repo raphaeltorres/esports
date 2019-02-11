@@ -655,10 +655,11 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 	account_bets = BetSerializer(required=False, many=True)
 	category = serializers.PrimaryKeyRelatedField(required=False, queryset=AccountCategory.objects.all())
 	max_ticket_count = serializers.IntegerField(required=False, allow_null=True)
+	limit_amount_per_event = serializers.FloatField(required=False, allow_null=True)
 
 	class Meta:
 		model = PartnerAccount
-		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token','max_ticket_count', 'bet_amount_pause')
+		fields = ('id','partner_account','category','remarks','member_code','status','account_bets','token','max_ticket_count', 'bet_amount_pause','limit_amount_per_event')
 
 	def to_representation(self, obj):
 
@@ -690,6 +691,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 			'wallet_balance' : obj.wallet_balance,
 			'max_ticket_count' : obj.max_ticket_count,
 			'bet_amount_pause' : obj.bet_amount_pause,
+			'limit_amount_per_event' : obj.limit_amount_per_event,
 			'last_action' : last_action,
 			'last_action_datetime' : last_action_datetime
 		}
@@ -720,7 +722,7 @@ class PartnerAccountSerializer(serializers.ModelSerializer):
 		instance.status = validated_data.get('status', instance.status)
 		instance.max_ticket_count = validated_data.get('max_ticket_count', instance.max_ticket_count)
 		instance.bet_amount_pause = validated_data.get('bet_amount_pause', instance.bet_amount_pause)
-		print(validated_data)
+		instance.limit_amount_per_event = validated_data.get('limit_amount_per_event', instance.limit_amount_per_event)
 
 		validated_data['partner_account'] = instance.partner_account.id
 		validated_data['category'] = instance.category.id if instance.category else None

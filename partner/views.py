@@ -188,6 +188,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                     FROM (
                         SELECT
                             pa.id as id,
+                            limit_amount_per_event,
                             category_name as category,
                             member_code,
                             pa.status,
@@ -288,6 +289,7 @@ class PartnerAccountV2ViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
                             'winloss' : row.get('winloss'),
                             'margin' : row.get('margin'),
                             'bet_amount_pause' : row.get('bet_amount_pause'),
+                            'limit_amount_per_event': row.get('limit_amount_per_event'),
                             'last_action' : row.get('last_action'),
                             'date_created' : row.get('join_date').isoformat() + 'Z',
                             'last_action_datetime' : row.get('last_action_datetime').isoformat() + 'Z' if row.get('last_action_datetime') else None
