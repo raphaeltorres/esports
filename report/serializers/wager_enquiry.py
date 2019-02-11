@@ -31,7 +31,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
             odd_id = obj[-1]['odds_ids']
 
         odd_ids = ','.join(map(str, odd_id))
-   
+
         if odd_ids:
             with connection.cursor() as cursor:
                 query = """
@@ -71,7 +71,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                             if od_raw.get('bet_selection_won') else ""
                         )
                     })
-   
+
         for row in obj:
             odds_search = odds_data[row['odds_id']]
             original_amount = round((row['bet_amount'] / row['exchange_rate']),2)
@@ -133,10 +133,10 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'event_name': row['event_name'],
                 'competition_name':row['competition_name'],
                 'game_type_name': row['game_type_name'],
-                'stake-f': stakef,
-                'stake-l': '{} {}'.format(stakel, row['currency']),
-                'earnings-f': winlossf,
-                'earnings-l': '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
+                'stake_f': stakef,
+                'stake_l': '{} {}'.format(stakel, row['currency']),
+                'earnings_f': winlossf,
+                'earnings_l': '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
                 'datetime': str(row['date_created'].isoformat() + 'Z') ,
                 'settlement_date': settlement_date,
                 'result': settlement,
@@ -157,7 +157,7 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo': row['combo_status'],
                 'selection_won': odds_search['bet_selection_won'],
                 'cancel_reason' : row['cancel_reason'],
-                'result_detail' : result_detail 
+                'result_detail' : result_detail
             })
 
         return sorted(data, key=lambda k: k['datetime'], reverse=True)
