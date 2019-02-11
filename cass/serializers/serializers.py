@@ -214,7 +214,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         bet_amount = kwargs.get('bet_amount')
         partner_account = kwargs.get('partner_account') if kwargs.get('partner_account') else None
         category_multiplier = partner_account.category.multiplier if partner_account else None
-        limit_amount_per_event = partner_account.limit_amount_per_event if partner_account else None 
+        limit_amount_per_event = partner_account.limit_amount_per_event if partner_account else None
 
         market_option = obj.market_option
         bet_type_name = obj.bet_type.short_name
@@ -273,7 +273,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         if limit_amount_per_event:
             if current_total_event_bet+bet_amount >= limit_amount_per_event:
                 raise serializers.ValidationError({'errors': '已超过下注金额'})
-                
+
         # print("==========================================================")
         # print("max_payout: {}".format(max_payout))
         # print("event_max_bet: {}".format(event_max_bet))
@@ -766,10 +766,10 @@ class CancelBetsSerializer(serializers.BaseSerializer):
                     'competition_name' :row['competition_name'],
                     'game_type_name' : row['game_type_name'],
                     'game_type_id' : event_search['game_type_id'],
-                    'stake-f' : '{} {}'.format(row['bet_amount'], row['currency']),
-                    'stake-l' : '{} {}'.format(row['bet_amount'], row['currency']),
-                    'earnings-f' : '{} {}'.format(round(winnings,2), row['currency']),
-                    'earnings-l' : '{} {}'.format(round(winnings,2), row['currency']),
+                    'stake_f' : '{} {}'.format(row['bet_amount'], row['currency']),
+                    'stake_l' : '{} {}'.format(row['bet_amount'], row['currency']),
+                    'earnings_f' : '{} {}'.format(round(winnings,2), row['currency']),
+                    'earnings_l' : '{} {}'.format(round(winnings,2), row['currency']),
                     'datetime' : str(row['date_created'].isoformat() + 'Z'),
                     'result' : result,
                     'game_market_name' : row['game_market_name'],

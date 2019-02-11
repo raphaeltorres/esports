@@ -146,12 +146,12 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'member_code': row['member_code'],
                 'ip_address': row['ip_address'],
                 'event_name': event_search.get('event_name'),
-                'competition_name':row['competition_name'],
+                'competition_name': row['competition_name'],
                 'game_type_name': row['game_type_name'],
-                'stake-f': stakef,
-                'stake-l': '{} {}'.format(stakel, row['currency']),
-                'earnings-f': winlossf,
-                'earnings-l': '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
+                'stake_f': stakef,
+                'stake_l': '{} {}'.format(stakel, row['currency']),
+                'earnings_f': winlossf,
+                'earnings_l': '{} {}'.format(winlossl, row['currency']) if  winlossl else winlossl,
                 'datetime': str(row['date_created'].isoformat() + 'Z'),
                 'datetime_timestamp': row['date_created'].timestamp(),
                 'settlement_date': settlement_date,
@@ -175,8 +175,8 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo_amount': combo_amount,
                 'combo': row['combo_status'],
                 'selection_won': odds_search.get('bet_selection_won'),
-                'cancel_reason' : row['cancel_reason'],
-                'result_detail' : '0:0'
+                'cancel_reason': row['cancel_reason'],
+                'result_detail': '0:0'
                 # 'result_detail': self._get_result_detail(
                 #     event_search['result'],
                 #     row['odds_id']
