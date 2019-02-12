@@ -415,6 +415,11 @@ class EventSerializer(serializers.ModelSerializer):
             is_from_integration = \
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
+        if validated_data.get('game_profile_id'):
+            validated_data['game_profile'] = validated_data.get(
+                'game_profile_id'
+            )
+
         if is_from_integration:
             old_validated_data = validated_data
             validated_data = {}
@@ -425,6 +430,21 @@ class EventSerializer(serializers.ModelSerializer):
                 validated_data['event_closed_date'] = old_validated_data.get(
                     'event_closed_date', validated_data.get('event_date')
                 )
+
+            if (instance.competition and instance.game_profile) and (
+                instance.competition.game_type.id !=
+                instance.game_profile.game_type.id
+            ):
+                if 'competition' in old_validated_data:
+                    validated_data['competition'] = \
+                            old_validated_data['competition']
+                else:
+                    LOGGER.error(
+                        'Event %s has competition with different '
+                        'game_type with its game_profile',
+                        instance.pk
+                    )
+
             LOGGER.debug('Got Event update from data integration')
 
         instance.name = validated_data.get('name', instance.name)
