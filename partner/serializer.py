@@ -19,6 +19,10 @@ from django.utils import timezone
 from django.db import transaction
 from esports.utils import socket_notification
 
+
+LOGGER = logging.getLogger(__name__)
+
+
 class MemberAccountSerializer(serializers.ModelSerializer):
 
     class Meta:
@@ -357,17 +361,38 @@ class BetSettlementSerializer(serializers.ModelSerializer):
                                     combo_bet.settlement_date_created = now
                                 combo_bet.save()
 
-            with transaction.atomic():
-                transact_win = Transaction.objects.bulk_create(bulk_transaction)
-                for tw in transact_win:
-                    partner_account = PartnerAccount.objects.get(pk=tw.member_id)
-                    bulk_balance.append(Balance(
-                        transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
-                        member=partner_account,
-                        operator_id=partner_account.partner_account.id,
-                        currency='RMB',
-                        balance=tw.amount))
-                Balance.objects.bulk_create(bulk_balance)
+            created_transactions = []
+            for transaction_record in bulk_transaction:
+                with transaction.atomic():
+                    partner_account = (
+                        PartnerAccount.objects
+                        .select_for_update()
+                        .get(pk=transaction_record.member_id)
+                    )
+
+                    queryset = Transaction.objects.filter(
+                        reference_no=transaction_record.reference_no,
+                        transaction_type=transaction_record.transaction_type
+                    )
+                    if queryset.exists():
+                        LOGGER.warning(
+                            'Duplicate transaction, %s ',
+                            transaction_record.reference_no
+                        )
+                        continue
+
+                    transaction_record.save()
+                    created_transactions.append(transaction_record)
+
+            for tw in created_transactions:
+                partner_account = PartnerAccount.objects.get(pk=tw.member_id)
+                bulk_balance.append(Balance(
+                    transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
+                    member=partner_account,
+                    operator_id=partner_account.partner_account.id,
+                    currency='RMB',
+                    balance=tw.amount))
+            Balance.objects.bulk_create(bulk_balance)
 
             instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 
