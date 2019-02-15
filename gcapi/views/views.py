@@ -1083,6 +1083,13 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
 
                 game_logo = settings.S3_URL + raw.get('game_logo') if raw.get('game_logo') else None
 
+                if market_option and market_option.lower() == 'match':
+                    for index, value in enumerate(markets):
+                        if value['bet_short_name'] == 'WIN':
+                            del markets[index]
+                            markets = [value] + markets
+                            break
+
                 data = {
                     'game_logo' :  game_logo,
                     'competition_id' : raw.get('competition_id'),
