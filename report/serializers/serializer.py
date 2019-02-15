@@ -67,10 +67,14 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                         e.id as id,
                         e.name as name,
                         e.event_date as event_date,
-                        rp.result as result
+                        rp.result as result,
+                        e.competition_id as competition_id,
+                        c.game_type_id as game_type_id
                     FROM event e
                     LEFT JOIN competition_resultprocessing rp ON
                         e.id = rp.event_id
+                    LEFT JOIN competition c ON
+                        e.competition_id = c.id
                     WHERE e.id IN ({})
                 """ .format(ids)
                 cursor.execute(sql)
@@ -86,7 +90,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                         'result': (
                             json.loads(raw.get('result'))
                             if raw.get('result') else None
-                        )
+                        ),
+                        'competition_id': raw.get('competition_id'),
+                        'game_type_id': raw.get('game_type_id')
                     }
 
         for row in obj:
@@ -176,7 +182,9 @@ class WagerEnquirySerializer(serializers.BaseSerializer):
                 'combo': row['combo_status'],
                 'selection_won': odds_search.get('bet_selection_won'),
                 'cancel_reason': row['cancel_reason'],
-                'result_detail': '0:0'
+                'result_detail': '0:0',
+                'competition_id': event_search.get('competition_id'),
+                'game_type_id': event_search.get('game_type_id')
                 # 'result_detail': self._get_result_detail(
                 #     event_search['result'],
                 #     row['odds_id']
