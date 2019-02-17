@@ -405,9 +405,7 @@ class BetSettlementSerializer(serializers.ModelSerializer):
             transaction_record.save()
 
             tr_balance = Balance(
-                transaction_id=(
-                    transaction_record.internal_ref_no
-                ),
+                transaction_id=transaction_record,
                 member=partner_account,
                 operator_id=partner_account.partner_account.id,
                 currency='RMB',
