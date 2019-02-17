@@ -361,7 +361,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
                                     combo_bet.settlement_date_created = now
                                 combo_bet.save()
 
-            created_transactions = []
             for transaction_record in bulk_transaction:
                 with transaction.atomic():
                     partner_account = (
@@ -382,17 +381,17 @@ class BetSettlementSerializer(serializers.ModelSerializer):
                         continue
 
                     transaction_record.save()
-                    created_transactions.append(transaction_record)
 
-            for tw in created_transactions:
-                partner_account = PartnerAccount.objects.get(pk=tw.member_id)
-                bulk_balance.append(Balance(
-                    transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
-                    member=partner_account,
-                    operator_id=partner_account.partner_account.id,
-                    currency='RMB',
-                    balance=tw.amount))
-            Balance.objects.bulk_create(bulk_balance)
+                    tr_balance = Balance(
+                        transaction_id=(
+                            transaction_record.internal_ref_no
+                        ),
+                        member=partner_account,
+                        operator_id=partner_account.partner_account.id,
+                        currency='RMB',
+                        balance=transaction_record.amount
+                    )
+                    tr_balance.save()
 
             instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 
