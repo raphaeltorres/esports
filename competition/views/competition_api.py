@@ -653,18 +653,20 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         event = request.data.get('event')
 
         with transaction.atomic():
-            result_process = ResultProcessing.objects.filter(event=event)
-            if result_process.count() == 0:
-                serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
-            else:
-                serializer = ResultProcessingV2Serializer(result_process.first(), data=request.data, context={'request': request})
+            result_process = ResultProcessing.objects.select_for_update().filter(event=event)
 
-        if serializer.is_valid():
-            serializer.save()
-            event = serializer.data['event_id']
-            queryset = Event.objects.filter(pk=event)
-            result = ListResultProcessingSerializer(queryset, many=True)
-            return Response(result.data, status=status.HTTP_201_CREATED)
-        response['errors'] = serializer.errors
-        #return error if data didn't passed the serialization.
-        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            if result_process.exists():
+                serializer = ResultProcessingV2Serializer(result_process.first(), data=request.data, context={'request': request})
+            else:
+                serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+
+            if serializer.is_valid():
+                serializer.save()
+                event = serializer.data['event_id']
+                queryset = Event.objects.filter(pk=event)
+                result = ListResultProcessingSerializer(queryset, many=True)
+                return Response(result.data, status=status.HTTP_201_CREATED)
+            response['errors'] = serializer.errors
+            #return error if data didn't passed the serialization.
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+
