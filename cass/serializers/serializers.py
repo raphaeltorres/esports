@@ -24,6 +24,7 @@ import ipaddress
 import operator
 import functools
 from esports.lib import market_link
+from transaction.models import Transaction, Balance
 
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
@@ -127,8 +128,9 @@ class BetsSerializer(serializers.BaseSerializer):
                 tbn.deduct_totals(instance.bet_amount)
 
             if instance.combo_status:
-                combo = ComboBets.objects.get(id=instance.combo_bet_id)
-                combo_bets = instance.filter(combo_bet_id=instance.combo_bet_id)
+                combo_bet_id = instance.combo_bet_id
+                combo = ComboBets.objects.get(id=combo_bet_id)
+                combo_bets = instance.filter(combo_bet_id=combo_bet_id)
                 combo_status = list(combo_bets.values_list('status', flat=True))
                 combo_counter = Counter(combo_status)
                 combo_odds = 1
@@ -149,6 +151,37 @@ class BetsSerializer(serializers.BaseSerializer):
                         combo.status = 'cancelled'
                         combo.settlement_date_created = now
                         combo.cancel_date = now
+
+                combo_bets_result = [cb_status.result for cb_status in combo_bets if cb_status.status != 'cancelled']
+                
+                if 'win' in combo_bets_result and 'loss' not in combo_bets_result and None not in combo_bets_result:
+                    combo.status = 'settled'
+                    combo.result = 'win'
+                    combo.settlement_date_created = now
+
+                    with transaction.atomic():
+                        partner_account = PartnerAccount.objects.select_for_update().get(pk=instance.partner_account)
+                        queryset = Transaction.objects.filter(reference_no=combo_bet_id,transaction_type=combo.result)
+
+                        if not queryset.exists():
+                            combo_trans = Transaction(
+                                operator_id=partner_account.partner_account.id,
+                                member=partner_account,
+                                transaction_type=combo.result,
+                                description='Combo Bet Winnings',
+                                currency='RMB',
+                                amount=round(combo.winnings,2),
+                                reference_no=combo_bet_id
+                            )
+                            combo_trans.save()
+
+                            balance = Balance(
+                                transaction_id=combo_trans,
+                                member=partner_account,
+                                operator_id=partner_account.partner_account.id,
+                                currency='RMB',
+                                balance=combo_trans.amount)
+                            balance.save()
 
                 combo.save()
 
