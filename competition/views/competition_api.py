@@ -25,7 +25,7 @@ import logging
 from django.conf import settings
 from datetime import datetime,tzinfo,timedelta
 from esports.utils import *
-
+from django.db import transaction
 
 LOGGER = logging.getLogger(__name__)
 
@@ -652,11 +652,12 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         response = {}
         event = request.data.get('event')
 
-        try:
-            result_process = ResultProcessing.objects.get(event=event)
-            serializer = ResultProcessingV2Serializer(result_process, data=request.data, context={'request': request})
-        except ObjectDoesNotExist:
-            serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+        with transaction.atomic():
+            result_process = ResultProcessing.objects.filter(event=event)
+            if result_process.count() == 0:
+                serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+            else:
+                serializer = ResultProcessingV2Serializer(result_process.first(), data=request.data, context={'request': request})
 
         if serializer.is_valid():
             serializer.save()
