@@ -602,7 +602,7 @@ class GCTransactionSerializer(serializers.ModelSerializer):
             bet = BetPlacement.get(id=obj.reference_no)
             result = 'N/A'
             if bet.result:
-                result = bet.winnings if bet.result == 'win' else -(bet.bet_amount)
+                result = bet.winnings if bet.result == 'win' else 0 if bet.result == 'draw' else -(bet.bet_amount)
 
                 data.update({
                     'bet_id' : bet.id,

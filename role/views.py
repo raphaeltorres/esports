@@ -145,4 +145,4 @@ class AuditLogsViewSet(viewsets.GenericViewSet):
         
         data = [dict(row) for row in queryset]
         serializer = AuditLogsSerializer(data)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(reversed(sorted(serializer.data, key=lambda k: k['date_created'])), status=status.HTTP_200_OK)

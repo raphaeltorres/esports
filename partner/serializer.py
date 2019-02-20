@@ -222,7 +222,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
 
         if instance.settlement_status == 'Opened':
-            bulk_transaction = []
             bulk_balance = []
             balance = []
 
@@ -251,7 +250,6 @@ class BetSettlementSerializer(serializers.ModelSerializer):
 
                 for bt in bet_odds.filter(status='confirmed').allow_filtering():
                     if odd.bet_selection_won:
-
                         if allow_handicap and handicap_value and row.get('result_type').lower() == 'scoreline':
                             home, away = result.split(':', 1)
                             home = float(home)
@@ -327,7 +325,12 @@ class BetSettlementSerializer(serializers.ModelSerializer):
                                             amount=amount,
                                             reference_no=bt.id,
                                             odd=odd)
-                                bulk_transaction.append(trans)
+                                # TODO bandaid fix make sure to properly fix
+                                # see same lines just after several lines
+                                bt.status = 'settled'
+                                bt.settlement_date_created = now
+                                bt.save()
+                                self._create_transaction(trans)
 
                         bt.status = 'settled'
                         bt.settlement_date_created = now
@@ -353,46 +356,15 @@ class BetSettlementSerializer(serializers.ModelSerializer):
                                                         currency='RMB',
                                                         amount=round(combo_dict['winnings'],2),
                                                         reference_no=combo_dict['id'])
-                                    bulk_transaction.append(combo_trans)
+                                    # TODO bandaid fix, dupe call just below
+                                    combo_bet.save()
+                                    self._create_transaction(combo_trans)
                                 elif 'loss' in combo_bets_result:
                                     combo_bets = BetPlacement.objects.filter(combo_bet_id=bt.combo_bet_id).allow_filtering()
                                     combo_bet.status = 'settled'
                                     combo_bet.result = 'loss'
                                     combo_bet.settlement_date_created = now
                                 combo_bet.save()
-
-            created_transactions = []
-            for transaction_record in bulk_transaction:
-                with transaction.atomic():
-                    partner_account = (
-                        PartnerAccount.objects
-                        .select_for_update()
-                        .get(pk=transaction_record.member_id)
-                    )
-
-                    queryset = Transaction.objects.filter(
-                        reference_no=transaction_record.reference_no,
-                        transaction_type=transaction_record.transaction_type
-                    )
-                    if queryset.exists():
-                        LOGGER.warning(
-                            'Duplicate transaction, %s ',
-                            transaction_record.reference_no
-                        )
-                        continue
-
-                    transaction_record.save()
-                    created_transactions.append(transaction_record)
-
-            for tw in created_transactions:
-                partner_account = PartnerAccount.objects.get(pk=tw.member_id)
-                bulk_balance.append(Balance(
-                    transaction_id=Transaction.objects.filter(internal_ref_no=tw.internal_ref_no).first(),
-                    member=partner_account,
-                    operator_id=partner_account.partner_account.id,
-                    currency='RMB',
-                    balance=tw.amount))
-            Balance.objects.bulk_create(bulk_balance)
 
             instance.settlement_status = validated_data.get('settlement_status', 'Processed')
 
@@ -410,6 +382,36 @@ class BetSettlementSerializer(serializers.ModelSerializer):
             instance.save()
 
         return instance
+
+    def _create_transaction(self, transaction_record) -> None:
+        with transaction.atomic():
+            partner_account = (
+                PartnerAccount.objects
+                .select_for_update()
+                .get(pk=transaction_record.member_id)
+            )
+
+            queryset = Transaction.objects.filter(
+                reference_no=transaction_record.reference_no,
+                transaction_type=transaction_record.transaction_type
+            )
+            if queryset.exists():
+                LOGGER.warning(
+                    'Duplicate transaction, %s ',
+                    transaction_record.reference_no
+                )
+                return
+
+            transaction_record.save()
+
+            tr_balance = Balance(
+                transaction_id=transaction_record,
+                member=partner_account,
+                operator_id=partner_account.partner_account.id,
+                currency='RMB',
+                balance=transaction_record.amount
+            )
+            tr_balance.save()
 
 
 class CancelledBetsSerializer(serializers.ModelSerializer):
