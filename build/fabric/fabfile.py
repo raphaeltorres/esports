@@ -99,6 +99,10 @@ def deploy(connection, branch, env, include_db):
                 pyenv.run('python manage.py migrate')
             pyenv.run('python build/fabric/restart_celery.py')
 
+    with Directory(connection, '~/esports/libs/odds_spider_bot') as cur_dir:
+        with PyEnv(cur_dir, ESPORTS_PYENV) as pyenv:
+            pyenv.run('pip install -e .')
+
     connection.run('sudo touch /etc/uwsgi/sites/esports.ini')
     connection.run('sudo systemctl reload nginx')
 
