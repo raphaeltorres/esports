@@ -16,3 +16,8 @@ logs/
 
 # linters
 .mypy_cache
+
+libs/*/*.egg-info
+
+uwsgi.ini
+geckodriver.log

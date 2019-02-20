@@ -19,6 +19,7 @@ LOGGER = logging.getLogger(__name__)
 
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     authentication_classes = (PartnerAuthentication,)
+    serializer_class = PlaceBetSerializer
 
     def create(self, request: Request) -> Response:
         if isinstance(request.data, list):

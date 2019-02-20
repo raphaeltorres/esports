@@ -17,6 +17,10 @@ DATA_SOURCE_ESPORTS_BASE_API_URL = None
 DATA_SOURCE_ABIOS_USERNAME = None
 DATA_SOURCE_ABIOS_PASSWORD = None
 
+SPIDER_BOT_ESPORTS_USERNAME = None
+SPIDER_BOT_ESPORTS_PASSWORD = None
+SPIDER_BOT_ESPORTS_BASE_API_URL = None
+SPIDER_BOT_PROXY = '112.121.184.106:8010'
 
 json_settings_filepath = None
 if(os.path.isfile('/etc/config/production.json')):
@@ -46,8 +50,19 @@ if 'esports-data-source' in json_settings:
     DATA_SOURCE_ABIOS_PASSWORD = \
             ds_settings.get('DATA_SOURCE_ABIOS_PASSWORD')
 
+if 'esports-spider-bot' in json_settings:
+    ds_settings = json_settings.get('esports-spider-bot')
+    SPIDER_BOT_ESPORTS_USERNAME = \
+            ds_settings.get('SPIDER_BOT_ESPORTS_USERNAME')
+    SPIDER_BOT_ESPORTS_PASSWORD = \
+            ds_settings.get('SPIDER_BOT_ESPORTS_PASSWORD')
+    SPIDER_BOT_ESPORTS_BASE_API_URL = \
+            ds_settings.get('SPIDER_BOT_ESPORTS_BASE_API_URL')
+    SPIDER_BOT_PROXY = ds_settings.get('SPIDER_BOT_PROXY')
+
 INSTALLED_APPS += [
-    'esports_app'
+    'esports_app',
+    'rest_framework_swagger'
 ]
 
 LOGGING = {

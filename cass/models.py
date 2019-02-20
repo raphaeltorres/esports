@@ -8,10 +8,11 @@ import uuid
 
 from django.utils import timezone
 from cassandra.cqlengine import columns
-from cassandra.cqlengine.models import Model
+from django_cassandra_engine.models import DjangoCassandraModel
 from cassandra.util import datetime_from_uuid1, uuid_from_time
 from cassandra.util import uuid_from_time, datetime_from_uuid1
 from django.db import transaction
+from django.db.models.options import Options
 from django_currentuser.db.models import CurrentUserField
 
 from cass.utils import generate_bet_id
@@ -25,7 +26,8 @@ BET_OPTION_STATUS = (
     ('settled','settled')
 )
 
-class CassAuditLogs(Model):
+
+class CassAuditLogs(DjangoCassandraModel):
     __table_name__ = 'audit_logs'
 
     id = columns.UUID(primary_key=True, default=uuid.uuid4)
@@ -34,6 +36,9 @@ class CassAuditLogs(Model):
     activity_data = columns.Text(required=False)
     user = columns.Text(required=False)
     date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+
+    class Meta:
+        get_pk_field = 'id'
 
     def esport_audit_logs(name, action, activity, activity_type, activity_data, username):
         audit = CassAuditLogs()
@@ -46,7 +51,7 @@ class CassAuditLogs(Model):
 
         return audit
 
-class CassAuditChanges(Model):
+class CassAuditChanges(DjangoCassandraModel):
     __table_name__ = 'audit_changes'
 
     id = columns.UUID(primary_key=True, default=uuid.uuid4)
@@ -55,6 +60,9 @@ class CassAuditChanges(Model):
     old_value = columns.Text(required=False)
     new_value = columns.Text(required=False)
     date_created = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
+
+    class Meta:
+        get_pk_field = 'id'
 
     def data_changes(audit_id, field_name, old_value, new_value):
         audit_changes = CassAuditChanges(
@@ -67,7 +75,7 @@ class CassAuditChanges(Model):
 
         return audit_changes
 
-class BetBack(Model):
+class BetBack(DjangoCassandraModel):
     __table_name__ = 'bets_back'
 
     id = columns.UUID(primary_key=True, default=uuid.uuid4)
@@ -111,8 +119,11 @@ class BetBack(Model):
     date_created  = columns.DateTime(default=datetime.datetime.now(), primary_key=True, index=True, clustering_order="DESC")
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
+    class Meta:
+        get_pk_field = 'id'
 
-class BetsTotalNumber(Model):
+
+class BetsTotalNumber(DjangoCassandraModel):
     __table_name__ = 'bets_total_number'
 
     id = columns.UUID(primary_key=True, default=uuid.uuid4)
@@ -120,6 +131,9 @@ class BetsTotalNumber(Model):
     bet_selection_type = columns.Text(required=True)
     total_bets = columns.Float(required=False, default=0)
     numbers_bets = columns.Float(required=False, default=0)
+
+    class Meta:
+        get_pk_field = 'id'
 
     def update_totals(self, bet_amount):
         self.total_bets = self.total_bets + bet_amount
@@ -132,7 +146,7 @@ class BetsTotalNumber(Model):
         self.save()
 
 
-class BetPlacement(Model):
+class BetPlacement(DjangoCassandraModel):
     __table_name__ = 'bets'
 
     id = columns.Text(primary_key=True)
@@ -192,6 +206,9 @@ class BetPlacement(Model):
     created_at = columns.TimeUUID(default=uuid_from_time(time.time()+28800))
 
     __original_status = None
+
+    class Meta:
+        get_pk_field = 'id'
 
     @property
     def euro_odds(self):
@@ -316,7 +333,7 @@ class BetPlacement(Model):
         self.id = new_id
 
 
-class ComboBets(Model):
+class ComboBets(DjangoCassandraModel):
     __table_name__ = 'combo_bets'
 
     id = columns.Text(primary_key=True)
@@ -345,6 +362,9 @@ class ComboBets(Model):
         ).allow_filtering().count():
             return 'live'
         return 'db'
+
+    class Meta:
+        get_pk_field = 'id'
 
     def save(self, *args, **kwargs) -> None:
         if not self.date_created:
