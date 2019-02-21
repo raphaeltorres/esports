@@ -27,6 +27,7 @@ class Bet365OddsPageRetriever(BasePageRetriever):
         super().__init__(*args, **kwargs)
 
     def get_html_pages(self) -> Iterator[Dict[str, Any]]:
+        with_error = True
         try:
             self._setup_webdriver()
             self.driver.get(self.TARGET_FIRST_URL)
@@ -40,8 +41,11 @@ class Bet365OddsPageRetriever(BasePageRetriever):
                         'url': self.driver.current_url,
                         'html': self.driver.page_source
                     }
+            with_error = False
         finally:
             if self.driver:
+                if with_error:
+                    self.driver.save_screenshot('/tmp/last_error.png')
                 self.driver.quit()
 
     def get_html_page_from_url(self, url: str) -> Iterator[Dict[str, Any]]:
@@ -58,12 +62,15 @@ class Bet365OddsPageRetriever(BasePageRetriever):
 
             page_type = None
 
-            match_market_bt_selected = self.webdriverext.get_element_by_xpath(
-                '//div[contains(@class, '
-                '"wl-ScrollableHorizontalNavBar_ButtonContainer")]'
-                '/div[contains(@class, "cl-MarketGroupNavBarButton") '
-                'and contains(@class, "cl-MarketGroupNavBarButton_Selected") '
-                'and text()="Match Markets"]'
+            match_market_bt_selected = (
+                self.webdriverext.get_visible_element_by_xpath(
+                    '//div[contains(@class, '
+                    '"wl-ScrollableHorizontalNavBar_ButtonContainer")]'
+                    '/div[contains(@class, "cl-MarketGroupNavBarButton") '
+                    'and contains(@class, '
+                    '"cl-MarketGroupNavBarButton_Selected") '
+                    'and text()="Match Markets"]'
+                )
             )
             if not match_market_bt_selected:
                 closed_group_markets = self.driver.find_elements_by_xpath(
@@ -120,13 +127,27 @@ class Bet365OddsPageRetriever(BasePageRetriever):
                 self.driver.quit()
 
     def _move_to_sports_home(self) -> None:
-        elem = self.driver.find_element_by_xpath(
-            '//div[@id="dv1"]/a[@title="Sports Betting"]'
+        elem = self.webdriverext.get_visible_element_by_xpath(
+            '//div[@id="dv1"]/a[@title="Sports Betting"]',
+            wait=10,
+            is_clickable=True
         )
+        if not elem:
+            msg = 'Unable to get clickable elem to home in landing page'
+            LOGGER.error(msg)
+            raise ValueError(msg)
         elem.click()
 
     def _move_to_esports_list(self) -> None:
-        elem = self.driver.find_element_by_xpath('//div[text()="Esports"]')
+        elem = self.webdriverext.get_visible_element_by_xpath(
+            '//div[text()="Esports"]',
+            wait=10,
+            is_clickable=True
+        )
+        if not elem:
+            msg = 'Unable to get clickable elem for esports page in home page'
+            LOGGER.error(msg)
+            raise ValueError(msg)
         elem.click()
 
     def _move_to_match_line_detail_page(self):
@@ -134,32 +155,38 @@ class Bet365OddsPageRetriever(BasePageRetriever):
             '//div[text()="Lines" and contains(@class,"sm-Market_GroupName")]'
         )
         match_line_xpath = '/../..//div[text()="Match Lines"]'
+
+        self.webdriverext.get_visible_element_by_xpath(lines_xpath, wait=10)
+
         num_lines = len(self.driver.find_elements_by_xpath(lines_xpath))
         current_url = self.driver.current_url
         for index in range(1, num_lines+1):
-            print('current_url 1: ', current_url, ' -> ', self.driver.current_url)
             if self.driver.current_url != current_url:
                 self.driver.get(current_url)
 
-            try:
-                line_elem = self.driver.find_element_by_xpath(
-                    '({})[{}]'.format(
-                        lines_xpath, index
-                    )
+            current_line_elem_xpath = '({})[{}]'.format(
+                lines_xpath, index
+            )
+            line_elem = self.webdriverext.get_visible_element_by_xpath(
+                current_line_elem_xpath, wait=10, is_clickable=True
+            )
+            if not line_elem:
+                LOGGER.warning(
+                    'Unable to get clickable line elem: %s',
+                    current_line_elem_xpath
                 )
-            except NoSuchElementException:
                 continue
-
             line_elem.click()
+
+            match_line_elem_xpath = '({})[{}]{}'.format(
+                lines_xpath, index, match_line_xpath
+            )
             match_line_elem = self.webdriverext.get_visible_element_by_xpath(
-                '({})[{}]{}'.format(
-                    lines_xpath, index, match_line_xpath
-                )
+                match_line_elem_xpath, wait=10, is_clickable=True
             )
             if not match_line_elem:
                 LOGGER.warning(
-                    'Unable to find match line element index: %s',
-                    index
+                    'Unable to find match line element index: %s', index
                 )
                 continue
             match_line_elem.click()
@@ -167,11 +194,19 @@ class Bet365OddsPageRetriever(BasePageRetriever):
             yield None
 
     def _move_to_match_main_market_detail_page(self):
-        match_line_bt_elem = self.driver.find_element_by_xpath(
+        match_line_bt_elem = self.webdriverext.get_visible_element_by_xpath(
             '//div[contains(@class, "gl-Market_LastInRow")]'
             '/div[text()="Match Lines" and '
-            'contains(@class, "cl-RelatedCouponButton")]'
+            'contains(@class, "cl-RelatedCouponButton")]',
+            wait=5,
+            is_clickable=True
         )
+        if not match_line_bt_elem:
+            LOGGER.warning(
+                'Unable to get clickable element to go to market detail page'
+            )
+            return
+
         match_line_bt_elem.click()
 
         current_url = self.driver.current_url
@@ -181,16 +216,27 @@ class Bet365OddsPageRetriever(BasePageRetriever):
             '/../..//div'
             '[contains(@class, "sl-CouponParticipantGameLineTwoWay_NameText")]'
         )
+        self.webdriverext.get_visible_element_by_xpath(match_xpath, wait=5)
         num_matches = len(self.driver.find_elements_by_xpath(match_xpath))
         for index in range(1, num_matches+1):
-            print('current_url 2: ', current_url, ' -> ', self.driver.current_url)
             if current_url != self.driver.current_url:
                 self.driver.get(current_url)
-            match_home_elem = self.driver.find_element_by_xpath(
-                '({})[{}]'.format(
-                    match_xpath, index
-                )
+
+            match_home_elem_xpath = '({})[{}]'.format(
+                match_xpath, index
             )
+            match_home_elem = self.webdriverext.get_visible_element_by_xpath(
+                match_home_elem_xpath,
+                wait=5,
+                is_clickable=True
+            )
+            if not match_home_elem:
+                LOGGER.warning(
+                    'Unable to get clickable match home element: %s',
+                    match_home_elem
+                )
+                continue
+
             match_home_elem.click()
 
             try:
@@ -201,8 +247,10 @@ class Bet365OddsPageRetriever(BasePageRetriever):
 
                 # wait until we see the timestamp before yielding
                 # to make sure we're already at the main market
-                self.driver.find_element_by_xpath(
-                    '//div[contains(@class, "MarketGroupExtraData_TimeStamp")]'
+                self.webdriverext.get_visible_element_by_xpath(
+                    '//div[contains(@class, '
+                    '"MarketGroupExtraData_TimeStamp")]',
+                    wait=10
                 )
                 yield self.MAIN_MARKET_DETAIL_PAGE
 
@@ -217,8 +265,6 @@ class Bet365OddsPageRetriever(BasePageRetriever):
                     yield self.TOURNAMENT_MATCH_LINES_PAGE
                 except NoSuchElementException:
                     pass
-
-            time.sleep(3)
 
     def _move_to_tournament_match_lines(self, match_lines):
         elem = self.driver.find_element_by_xpath(

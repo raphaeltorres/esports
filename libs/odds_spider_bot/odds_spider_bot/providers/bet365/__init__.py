@@ -17,7 +17,9 @@ class Bet365OddsSpiderBot(BaseOddsSpiderBot):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.page_retriever = Bet365OddsPageRetriever(
-            proxy=self._proxy, browser=self._browser
+            use_proxy=self._use_proxy,
+            proxy=self._proxy,
+            browser=self._browser
         )
 
     def odds(self) -> Iterator[Dict[str, Any]]:
@@ -51,9 +53,12 @@ class Bet365OddsSpiderBot(BaseOddsSpiderBot):
     def _parse_odds_from_page(
             self, page_type: str, html: str
     ) -> Iterator[Dict[str, Any]]:
-        if page_type == Bet365OddsPageRetriever.MAIN_MARKET_DETAIL_PAGE:
-            yield from MainMarketParser(html).parse()
-        elif page_type == Bet365OddsPageRetriever.MATCH_MARKETS_PAGE:
-            yield from MainMarketParser(html).parse()
-        elif page_type == Bet365OddsPageRetriever.TOURNAMENT_MATCH_LINES_PAGE:
-            yield from MatchLineParser(html).parse()
+        try:
+            if page_type == Bet365OddsPageRetriever.MAIN_MARKET_DETAIL_PAGE:
+                yield from MainMarketParser(html).parse()
+            elif page_type == Bet365OddsPageRetriever.MATCH_MARKETS_PAGE:
+                yield from MainMarketParser(html).parse()
+            elif page_type == Bet365OddsPageRetriever.TOURNAMENT_MATCH_LINES_PAGE:
+                yield from MatchLineParser(html).parse()
+        except:
+            LOGGER.exception('An error occured while parsing %s', page_type)

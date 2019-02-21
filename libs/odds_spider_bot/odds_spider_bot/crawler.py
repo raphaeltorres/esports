@@ -2,8 +2,8 @@ from typing import Any, Dict, Optional
 import json
 import logging
 
-from odds_spider_bot.providers import PROVIDER_MAP, scrape_page
 from odds_spider_bot.esports.client import EsportsClient
+from odds_spider_bot.providers import PROVIDER_MAP, scrape_page
 
 
 LOGGER = logging.getLogger(__name__)
@@ -29,13 +29,17 @@ class Crawler:
             es_password: str,
             es_base_api_url: str,
             browser: str = "firefox",
+            use_proxy: Optional[bool] = None,
+            proxy: Optional[str] = None
     ):
         self.es_username = es_username
         self.es_password = es_password
         self.es_base_api_url = es_base_api_url
         self.browser = browser
+        self.use_proxy = use_proxy
+        self.proxy = proxy
 
-    def crawl(self, provider_name: str, proxy: Optional[str] = None) -> None:
+    def crawl(self, provider_name: str) -> None:
         self.source_name = provider_name
 
         es_client = EsportsClient(
@@ -47,8 +51,12 @@ class Crawler:
         with es_client.session() as es_session:
             provider = PROVIDER_MAP[provider_name]
             for data in map(
-                self._mutate_to_endpoint_data,
-                provider(proxy, browser=self.browser)
+                    self._mutate_to_endpoint_data,
+                    provider(
+                        use_proxy=self.use_proxy,
+                        proxy=self.proxy,
+                        browser=self.browser
+                    )
             ):
                 es_session.login()  # TODO don't always login
                 ret_list = es_client.list_odds_comparison_source(
@@ -67,7 +75,7 @@ class Crawler:
                     es_session.create_odds_comparison_source(data)
                 LOGGER.debug('new data : %s', data)
 
-    def crawl_single_page(self, url: str, proxy: Optional[str] = None) -> None:
+    def crawl_single_page(self, url: str) -> None:
         es_client = EsportsClient(
             self.es_username,
             self.es_password,
@@ -77,7 +85,12 @@ class Crawler:
         with es_client.session() as es_session:
             for data in map(
                     self._mutate_to_endpoint_data,
-                    scrape_page(url, proxy, self.browser)
+                    scrape_page(
+                        url,
+                        use_proxy=self.use_proxy,
+                        proxy=self.proxy,
+                        browser=self.browser
+                    )
             ):
                 es_session.login()  # TODO don't always login
                 ret_list = es_client.list_odds_comparison_source(

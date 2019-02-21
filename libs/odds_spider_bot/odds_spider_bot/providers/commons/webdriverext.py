@@ -1,6 +1,7 @@
 from typing import Optional
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
@@ -41,11 +42,24 @@ class WebDriverExt:
             self,
             xpath: str,
             wait: int = 0,
+            is_clickable: bool = False
     ) -> Optional[WebElement]:
         try:
-            return WebDriverWait(self._webdriver, wait).until(
-                EC.visibility_of_element_located((By.XPATH, xpath))
-            )
+            wait = WebDriverWait(self._webdriver, wait)
+            element = None
+            if is_clickable:
+                element = wait.until(
+                    EC.element_to_be_clickable((By.XPATH, xpath))
+                )
+            else:
+                element = wait.until(
+                    EC.visibility_of_element_located((By.XPATH, xpath))
+                )
+
+            if element:
+               actions = ActionChains(self._webdriver)
+               actions.move_to_element(element).perform()
+            return element
         except TimeoutException:
             return None
 

@@ -21,3 +21,4 @@ libs/*/*.egg-info
 
 uwsgi.ini
 geckodriver.log
+esports/static

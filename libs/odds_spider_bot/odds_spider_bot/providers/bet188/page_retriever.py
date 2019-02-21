@@ -20,9 +20,6 @@ class Bet188OddsPageRetriever(BasePageRetriever):
     TARGET_BASE_URL = 'https://www.188bet.com'
     TARGET_FIRST_URL = '{}/en-gb'.format(TARGET_BASE_URL)
 
-    use_proxy = True
-    # implicit_wait = 30
-
     MATCH_BETS_PAGE = 0
     FORBIDDEN_XPATH = '//*[contains(text(), "Error 403: Location Forbidden")]'
 
@@ -75,9 +72,11 @@ class Bet188OddsPageRetriever(BasePageRetriever):
                 self.driver.quit()
 
     def _move_to_esports_home(self) -> None:
-        esports_menu_element = self.driver.find_element_by_xpath(
+        esports_menu_element = self.webdriverext.get_visible_element_by_xpath(
             '//li[contains(@ng-repeat, "prod in menuProds")]'
-            '/a[contains(text(), "eSports")]'
+            '/a[contains(text(), "eSports")]',
+            wait=5,
+            is_clickable=True
         )
         if not esports_menu_element:
             raise RuntimeError('Unable to find esports in menu bar')
@@ -92,6 +91,9 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             '//div[contains(@class, "table-div")]/table/tbody/tr'
             '//a/p[contains(text(), "Starts In:")]'
         )
+
+        self.webdriverext.get_visible_element_by_xpath(match_xpath, wait=5)
+
         match_count = 0
         for _ in range(10):
             match_count = len(self.driver.find_elements_by_xpath(match_xpath))
@@ -107,9 +109,14 @@ class Bet188OddsPageRetriever(BasePageRetriever):
 
             success = False
             for retry in range(0, 10):
-                current_match_elem_xpath = '({})[{}]'.format(match_xpath, index)
-                match_elem = self.driver.find_element_by_xpath(
-                    current_match_elem_xpath
+                current_match_elem_xpath = '({})[{}]'.format(
+                    match_xpath, index
+                )
+
+                match_elem = self.webdriverext.get_visible_element_by_xpath(
+                    current_match_elem_xpath,
+                    wait=5,
+                    is_clickable=True
                 )
                 if not match_elem:
                     LOGGER.warning(
@@ -123,9 +130,10 @@ class Bet188OddsPageRetriever(BasePageRetriever):
 
                 # wait for match bets header
                 try:
-                    self.driver.find_element_by_xpath(
+                    self.webdriverext.get_visible_element_by_xpath(
                         '//h3/span[contains(@class, "uppercase") '
-                        'and contains(text(), "MATCH BETS")]'
+                        'and contains(text(), "MATCH BETS")]',
+                        wait=5
                     )
                     success = True
                     yield None
@@ -141,13 +149,20 @@ class Bet188OddsPageRetriever(BasePageRetriever):
                 )
 
         if match_count == 0:
+            self.driver.save_screenshot('/tmp/188bet-match-count-0.png')
             LOGGER.warning('Got no match from the page.')
 
     def _switch_to_esports_iframe(self) -> None:
         self.driver.switch_to_default_content()
-        self.driver.switch_to_frame(self.driver.find_element_by_xpath(
-            '//iframe[@name="esportsGame"]'
-        ))
+        iframe = self.webdriverext.get_visible_element_by_xpath(
+            '//iframe[@name="esportsGame"]',
+            wait=10
+        )
+        if not iframe:
+            msg = 'Unable to get embedded iframe element'
+            LOGGER.warning(msg)
+            raise ValueError(msg)
+        self.driver.switch_to_frame(iframe)
 
     def _is_forbidden(self) -> bool:
         try:

@@ -17,7 +17,7 @@ def setup_logging() -> None:
     log_level = getattr(logging, log_level)
 
     log_format = \
-        '%(levelname)s %(asctime)s [%(pathname)s %(funcName)s] %(message)s'
+        '%(levelname)s %(asctime)s %(message)s'
 
     logger = logging.getLogger()
     logging.basicConfig(format=log_format, level=log_level)
@@ -29,19 +29,23 @@ def setup_logging() -> None:
 def main():
     setup_logging()
     provider = 'pinnacle'
-    proxy = None
+    use_proxy = False
+    browser = "phantomjs"
     if len(sys.argv) > 1:
         provider = sys.argv[1]
     if len(sys.argv) > 2 and sys.argv[2]:
-        proxy = settings.PROXY
+        use_proxy = True
+    if len(sys.argv) > 3 and sys.argv[3]:
+        browser = sys.argv[3]
     crawler = Crawler(
         settings.ESPORTS_USERNAME,
         settings.ESPORTS_PASSWORD,
         settings.ESPORTS_BASE_API_URL,
-        "phantomjs"
+        browser,
+        use_proxy=use_proxy,
+        proxy=settings.PROXY
     )
-    crawler.crawl(provider, proxy=proxy)
-
+    crawler.crawl(provider)
 
 if __name__ == '__main__':
     main()
