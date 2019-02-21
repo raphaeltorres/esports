@@ -65,12 +65,18 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
                 self.driver.quit()
 
     def _expand_esports_accordion(self) -> None:
-        esports_bt = self.driver.find_element_by_xpath(
+        esports_bt = self.webdriverext.get_visible_element_by_xpath(
             '//ul/li/span[contains(text(), "Match Odds") and '
             'contains(@class, "text")]/..//li'
             '/span[contains(text(), "eSports") and contains(@class, "text")]'
-            '/span[contains(@class, "sport-icon") and @title="eSports"]/..'
+            '/span[contains(@class, "sport-icon") and @title="eSports"]/..',
+            wait=5,
+            is_clickable=True
         )
+        if not esports_bt:
+            msg = 'Unable to get clickable element for esports accordion'
+            LOGGER.error(msg)
+            raise ValueError(msg)
         esports_bt.click()
 
     def _expand_each_esports_game_accordion(self) -> Iterator[str]:
@@ -82,6 +88,15 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             '/span[contains(@class, "text")]'
             '/span[contains(@class, "trigger")]/..'
         )
+
+        # Make sure that game accordions are already interactable
+        # before counting and iterating over them
+        self.webdriverext.get_visible_element_by_xpath(
+            game_accordion_xpath,
+            wait=5,
+            is_clickable=True
+        )
+
         game_accordion_bt_count = len(self.driver.find_elements_by_xpath(
             game_accordion_xpath
         ))
@@ -92,16 +107,36 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
                     game_accordion_xpath,
                     index
                 ),
-                wait=5
+                wait=5,
+                is_clickable=True
             )
+            if not game_accordion_bt:
+                LOGGER.error(
+                    'Unable to get clickable element for game accordion btn: '
+                    '%s',
+                    index
+                )
+                continue
+
             game_accordion_bt.click()  # open accordion
+
             yield game_accordion_bt.text
-            game_accordion_bt = self.driver.find_element_by_xpath(
+
+            game_accordion_bt = self.webdriverext.get_visible_element_by_xpath(
                 '({})[{}]'.format(
                     game_accordion_xpath,
                     index
-                )
+                ),
+                wait=5,
+                is_clickable=True
             )
+            if not game_accordion_bt:
+                LOGGER.error(
+                    'Unable to close accordion because unable to get '
+                    'clickable element for game accordion btn: %s',
+                    index
+                )
+                continue
             game_accordion_bt.click()  # close accordion
 
     def _click_each_tournaments(self, game: str) -> Iterator[str]:
@@ -123,15 +158,23 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
         ))
 
         for index in range(1, tournament_elem_count+1):
-            tournament_elem = self.driver.find_element_by_xpath(
-                '({0})[{1}]'.format(tournament_elem_xpath, index)
+            tournament_elem = self.webdriverext.get_visible_element_by_xpath(
+                '({0})[{1}]'.format(tournament_elem_xpath, index),
+                wait=5
             )
+            if not tournament_elem:
+                LOGGER.warning(
+                    'Unable to get visible tournament element %s',
+                    index
+                )
+                continue
             tournament_name = tournament_elem.text
             tournament_elem.click()
 
             # wait for tournament name to be displayed as table title
-            self.driver.find_element_by_xpath(
-                tournament_h1_elem_xpath.format(tournament_name)
+            self.webdriverext.get_visible_element_by_xpath(
+                tournament_h1_elem_xpath.format(tournament_name),
+                wait=5
             )
 
             yield tournament_name

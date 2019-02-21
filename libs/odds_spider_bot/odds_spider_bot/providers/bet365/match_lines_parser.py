@@ -13,7 +13,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 class MatchLineParser:
-    GAME_REGEX = r'^(?P<game>[\w:\-]+) \- .*?$'
+    GAME_REGEX = r'^(?P<game>[\w:\- ]+) \- .*?$'
     MATCH_HANDICAP_REGEX = r'^(?P<value>[\w\d+.-]+) (?P<odds>[\w\d+.-]+)$'
     MATCH_TOTAL_MAPS_REGEX = \
         r'^(?P<value>[OU] [\w\d+.-]+) (?P<odds>[\w\d+.-]+)$'

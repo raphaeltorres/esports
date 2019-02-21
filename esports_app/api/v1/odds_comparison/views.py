@@ -13,6 +13,7 @@ from odds_spider_bot.crawler import Crawler
 
 from esports_app.models import Config, OddsComparisonSource
 from esports_app.tasks import spider_bot_crawl_url
+from esports_app.utils import get_odds_spider_bot_config_by_url
 
 from .serializers import (
     OddsComparisonSourceQueryParamsSerializer,
@@ -30,18 +31,21 @@ class StandardResultsSetPagination(PageNumberPagination):
 
 
 def _on_demand_crawl_thread(url: str):
+    config = get_odds_spider_bot_config_by_url(url)
+    browser = config['browser']
+    use_proxy = config['use_proxy']
+
     crawler = Crawler(
         settings.SPIDER_BOT_ESPORTS_USERNAME,
         settings.SPIDER_BOT_ESPORTS_PASSWORD,
         settings.SPIDER_BOT_ESPORTS_BASE_API_URL,
-        Config.get_value_string("odds_spider_bot_browser", "firefox")
+        use_proxy=use_proxy,
+        proxy=settings.SPIDER_BOT_PROXY,
+        browser=browser
     )
     LOGGER.debug("Thread started for %s", url)
     try:
-        crawler.crawl_single_page(
-            url,
-            proxy=settings.SPIDER_BOT_PROXY
-        )
+        crawler.crawl_single_page(url)
     except Exception:
         LOGGER.exception(
             'Got an error in while trying to crawl '

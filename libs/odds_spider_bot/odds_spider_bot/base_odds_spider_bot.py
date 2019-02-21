@@ -3,8 +3,12 @@ from typing import Any, Dict, Iterator, Optional
 
 class BaseOddsSpiderBot:
     def __init__(
-        self, proxy: Optional[str] = None, browser: str = "firefox"
+            self,
+            use_proxy: Optional[bool] = None,
+            proxy: Optional[str] = None,
+            browser: str = "firefox"
     ) -> None:
+        self._use_proxy = use_proxy
         self._proxy = proxy
         self._browser = browser
 

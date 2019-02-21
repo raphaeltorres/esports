@@ -33,9 +33,10 @@ class MatchResultParser:
                     current_odds = odds
                     continue
                 if (
-                    current_odds['date'] == odds['date']
-                    and current_odds['game'] == odds['game']
-                    and current_odds['participants'] == odds['participants']
+                        current_odds['date'] == odds['date']
+                        and current_odds['game'] == odds['game']
+                        and current_odds['participants'] ==
+                        odds['participants']
                 ):
                     current_odds['markets'] += odds['markets']
                 else:

@@ -15,13 +15,15 @@ LOGGER = logging.getLogger(__name__)
 
 
 class BasePageRetriever:
-    DEFAULT_IMPLICIT_WAIT = 10
+    DEFAULT_IMPLICIT_WAIT = 1
 
     def __init__(
             self,
+            use_proxy: Optional[bool] = None,
             proxy: Optional[str] = None,
             browser: str = "firefox"
     ) -> None:
+        self._use_proxy = use_proxy
         self._proxy = proxy
         self._webdriverext = None
         self._webdriver = None
@@ -46,7 +48,7 @@ class BasePageRetriever:
         options.headless = True
 
         capabilities = webdriver.DesiredCapabilities.FIREFOX
-        if getattr(self, 'use_proxy', False):
+        if self.use_proxy:
             if self._proxy:
                 proxy = Proxy()
                 proxy.proxy_type = ProxyType.MANUAL
@@ -73,7 +75,7 @@ class BasePageRetriever:
             "Gecko/20100101 Firefox/65.0"
         )
 
-        if getattr(self, 'use_proxy', False):
+        if self.use_proxy:
             if self._proxy:
                 proxy = Proxy()
                 proxy.proxy_type = ProxyType.MANUAL
@@ -97,7 +99,7 @@ class BasePageRetriever:
         options.add_argument('--no-sandbox')
 
         capabilities = webdriver.DesiredCapabilities.CHROME
-        if getattr(self, 'use_proxy', False):
+        if self.use_proxy:
             if self._proxy:
                 proxy = Proxy()
                 proxy.proxy_type = ProxyType.MANUAL
@@ -125,3 +127,7 @@ class BasePageRetriever:
     @property
     def webdriverext(self) -> WebDriverExt:
         return self._webdriverext
+
+    @property
+    def use_proxy(self) -> bool:
+        return self._use_proxy is True

@@ -15,7 +15,9 @@ class PinnacleOddsSpiderBot(BaseOddsSpiderBot):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.page_retriever = PinnacleOddsPageRetriever(
-            proxy=self._proxy, browser=self._browser
+            use_proxy=self._use_proxy,
+            proxy=self._proxy,
+            browser=self._browser
         )
 
     def odds(self) -> Iterator[Dict[str, Any]]:

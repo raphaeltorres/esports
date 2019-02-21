@@ -9,12 +9,20 @@ from .pinnacle import PinnacleOddsSpiderBot
 LOGGER = logging.getLogger(__name__)
 
 
-def iterator_wrapper(cls) -> Callable[[Any], Iterator[Dict[str, Any]]]:
+def iterator_wrapper(
+        cls
+) -> Callable[[bool, Optional[str], str], Iterator[Dict[str, Any]]]:
     def wrapper(
-        proxy: Optional[str] = None, browser: str = "firefox"
+            use_proxy: bool = False,
+            proxy: Optional[str] = None,
+            browser: str = "firefox"
     ) -> Iterator[Dict[str, Any]]:
         try:
-            yield from cls(proxy=proxy, browser=browser).odds()
+            yield from cls(
+                use_proxy=use_proxy,
+                proxy=proxy,
+                browser=browser
+            ).odds()
         except:
             LOGGER.exception('An error occured while iterating odds')
     return wrapper
@@ -33,8 +41,13 @@ PROVIDER_MAP = {
 
 def scrape_page(
         url: str,
+        use_proxy: Optional[bool] = None,
         proxy: Optional[str] = None,
         browser: str = "firefox"
 ) -> Iterator[Dict[str, Any]]:
     for _, bot_class in SPIDER_MAP.items():
-        yield from bot_class(proxy=proxy, browser=browser).odds_from_page(url)
+        yield from bot_class(
+            use_proxy=use_proxy,
+            proxy=proxy,
+            browser=browser
+        ).odds_from_page(url)
