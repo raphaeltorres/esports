@@ -1,4 +1,5 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Iterator, Optional, Tuple
+import contextlib
 import logging
 import os
 
@@ -33,13 +34,25 @@ class EsportsClient:
             else settings.DATA_SOURCE_ESPORTS_PASSWORD
         )
 
-        self.request_session = requests.Session()
+        self.base_api_url = settings.DATA_SOURCE_ESPORTS_BASE_API_URL
+        self.token = None
 
+    @contextlib.contextmanager
+    def session(self) -> Iterator['EsportsClient']:
+        try:
+            self.start_session()
+            yield self
+        finally:
+            self.stop_session()
+
+    def start_session(self) -> None:
+        self.request_session = requests.Session()
         self.request_session.headers.update({
             'User-Agent': 'esports-data-source-client/0.0.1'
         })
-        self.base_api_url = settings.DATA_SOURCE_ESPORTS_BASE_API_URL
-        self.token = None
+
+    def stop_session(self) -> None:
+        self.request_session.close()
 
     def login(self) -> bool:
         data = {
