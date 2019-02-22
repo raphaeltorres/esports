@@ -34,7 +34,7 @@ def main():
     if len(sys.argv) > 1:
         provider = sys.argv[1]
     if len(sys.argv) > 2 and sys.argv[2]:
-        use_proxy = True
+        use_proxy = bool(int(sys.argv[2]))
     if len(sys.argv) > 3 and sys.argv[3]:
         browser = sys.argv[3]
     crawler = Crawler(

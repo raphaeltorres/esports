@@ -38,6 +38,10 @@ class Crawler:
         self.browser = browser
         self.use_proxy = use_proxy
         self.proxy = proxy
+        LOGGER.debug(
+            'Crawler use_proxy:%s, browser:%s, proxy:%s',
+            self.use_proxy, self.browser, self.proxy
+        )
 
     def crawl(self, provider_name: str) -> None:
         self.source_name = provider_name

@@ -4,6 +4,7 @@ import logging
 from .bet188 import Bet188OddsSpiderBot
 from .bet365 import Bet365OddsSpiderBot
 from .pinnacle import PinnacleOddsSpiderBot
+from .ggbet import GGBetOddsSpiderBot
 
 
 LOGGER = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ SPIDER_MAP = {
     'bet365': Bet365OddsSpiderBot,
     'pinnacle': PinnacleOddsSpiderBot,
     '188bet': Bet188OddsSpiderBot,
+    'ggbet': GGBetOddsSpiderBot,
 }
 
 PROVIDER_MAP = {
