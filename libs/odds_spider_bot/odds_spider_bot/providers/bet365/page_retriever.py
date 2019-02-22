@@ -141,7 +141,7 @@ class Bet365OddsPageRetriever(BasePageRetriever):
     def _move_to_esports_list(self) -> None:
         elem = self.webdriverext.get_visible_element_by_xpath(
             '//div[text()="Esports"]',
-            wait=10,
+            wait=15,
             is_clickable=True
         )
         if not elem:
