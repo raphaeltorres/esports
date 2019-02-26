@@ -72,7 +72,7 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
         response = []
         combo_bets = {}
         end = timezone.now()
-        start = end - timedelta(hours=24)
+        start = end - timedelta(minutes=5)
 
         bet = BetPlacement.objects.filter(
                         date_created__gte=start, 
