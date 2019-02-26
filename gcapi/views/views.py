@@ -2522,9 +2522,9 @@ class GCTransactionViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin, m
                 result = '-'
                 combo = False
                 try:
-                    bet = BetPlacement.get(id=raw.get('reference_no'))
+                    bet = BetPlacement.objects.get(id=raw.get('reference_no'))
                 except:
-                    bet = BetPlacement.filter(combo_bet_id=raw.get('reference_no')).first()
+                    bet = BetPlacement.objects.filter(combo_bet_id=raw.get('reference_no')).first()
                 if bet:
                     if bet.combo_status:
                         combo = ComboBets.objects.filter(id=raw.get('reference_no')).first()
