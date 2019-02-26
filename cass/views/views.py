@@ -32,7 +32,6 @@ from esports.authentication import *
 from game.models import GameSettings
 from role.serializer import UserSerializer, AuditLogsSerializer
 
-
 class BetsViewSet(
     mixins.UpdateModelMixin, mixins.ListModelMixin,
     mixins.RetrieveModelMixin, viewsets.GenericViewSet
@@ -68,6 +67,38 @@ class BetsViewSet(
         except BetPlacement.DoesNotExist:
             return Response('Bet id not found.', status=status.HTTP_404_NOT_FOUND)
 
+class ComboBetsCheckerViewSet(viewsets.ViewSet):
+    def list(self, request):
+        response = []
+        combo_bets = {}
+        end = timezone.now()
+        start = end - timedelta(hours=24)
+
+        bet = BetPlacement.objects.filter(
+                        date_created__gte=start, 
+                        date_created__lte=end, 
+                        combo_status=True
+                        ).allow_filtering()
+        
+        for bt in bet:
+            combo_bet_id = bt.combo_bet_id
+            if combo_bet_id not in combo_bets:
+                combo_bets[combo_bet_id] = []
+            combo_bets[combo_bet_id].append(bt)
+
+        for cb in combo_bets:
+            ticket_count = len(combo_bets[cb])
+            
+            if ticket_count < 3:
+                # Slack notification
+                print(cb)
+            
+            response.append({
+                'combo_bet_id' : cb,
+                'ticket_count' : ticket_count
+            })
+
+        return Response(response)
 
 class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
