@@ -130,7 +130,7 @@ class BetsSerializer(serializers.BaseSerializer):
             if instance.combo_status:
                 combo_bet_id = instance.combo_bet_id
                 combo = ComboBets.objects.get(id=combo_bet_id)
-                combo_bets = instance.filter(combo_bet_id=combo_bet_id)
+                combo_bets = instance.objects.filter(combo_bet_id=combo_bet_id)
                 combo_status = list(combo_bets.values_list('status', flat=True))
                 combo_counter = Counter(combo_status)
                 combo_odds = 1
@@ -153,7 +153,7 @@ class BetsSerializer(serializers.BaseSerializer):
                         combo.cancel_date = now
 
                 combo_bets_result = [cb_status.result for cb_status in combo_bets if cb_status.status != 'cancelled']
-                
+
                 if 'win' in combo_bets_result and 'loss' not in combo_bets_result and None not in combo_bets_result:
                     combo.status = 'settled'
                     combo.result = 'win'
