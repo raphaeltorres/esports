@@ -90,14 +90,13 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
             ticket_count = len(combo_bets[cb])
             
             if ticket_count < 3:
-                # Slack notification
+                # Put slack notification
                 print(cb)
-            
-            response.append({
-                'combo_bet_id' : cb,
-                'ticket_count' : ticket_count
-            })
-
+                response.append({
+                    'combo_bet_id' : cb,
+                    'ticket_count' : ticket_count
+                })
+                
         return Response(response)
 
 class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
