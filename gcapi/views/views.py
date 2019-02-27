@@ -1796,6 +1796,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             where = "AND gt.id = {}".format(game_type_id)
 
         date_filter = ""
+        o_date_filter = ""
         if e_date:
             date_filter = """
                 AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'
