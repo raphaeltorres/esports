@@ -1805,17 +1805,35 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
             where = "AND gt.id = {}".format(game_type_id)
 
         date_filter = ""
+        o_date_filter = ""
         if e_date:
             date_filter = """
                 AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'
                 """.format(e_date, e_date)
         else:
-            without_event_id_prev_3days_where_query = (
-                    self._get_prev_3days_where_query(
-                        'ev',
-                        request.query_params.get('event_id')
-                    )
+            timing_where_query=self._get_timing_where_query(
+                'ev',
+                request.query_params.get('timing')
+            )
+            without_event_id_prev_3days_where_query=(
+                self._get_prev_3days_where_query(
+                    'ev',
+                    request.query_params.get('event_id')
                 )
+            )
+
+            o_timing_where_query=self._get_timing_where_query(
+                'event',
+                request.query_params.get('timing')
+            ),
+            o_without_event_id_prev_3days_where_query=(
+                self._get_prev_3days_where_query(
+                    'event',
+                    request.query_params.get('event_id')
+                )
+            )
+            date_filter = "{}{}".format(timing_where_query, without_event_id_prev_3days_where_query)
+            o_date_filter = "{}{}".format(o_timing_where_query, o_without_event_id_prev_3days_where_query)
 
         mt_option = ''
 
@@ -1863,21 +1881,11 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     ev.id IN ({event_ids})
                     AND ev.status = 1
                     {where}
-                    {timing_where_query}
-                    {without_event_id_prev_3days_where_query}
+                    {date_filter}
             """.format(
                 event_ids=ids,
                 where=where,
-                timing_where_query=self._get_timing_where_query(
-                    'ev',
-                    request.query_params.get('timing')
-                ),
-                without_event_id_prev_3days_where_query=(
-                    self._get_prev_3days_where_query(
-                        'ev',
-                        request.query_params.get('event_id')
-                    )
-                )
+                date_filter=date_filter
             )
 
             odds_sql = """
@@ -1896,21 +1904,11 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                       WHERE event_id IN ({event_ids})
                         AND bet_selection_won is not null
                         {mt_option}
-                        {timing_where_query}
-                        {without_event_id_prev_3days_where_query}
+                        {o_date_filter}
             """.format(
                 event_ids=ids,
                 mt_option=mt_option,
-                timing_where_query=self._get_timing_where_query(
-                    'event',
-                    request.query_params.get('timing')
-                ),
-                without_event_id_prev_3days_where_query=(
-                    self._get_prev_3days_where_query(
-                        'event',
-                        request.query_params.get('event_id')
-                    )
-                )
+                o_date_filter=o_date_filter
             )
 
             event.execute(sql)
