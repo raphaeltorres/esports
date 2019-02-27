@@ -1853,7 +1853,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     AND ev.status = 1
                     {where}
                     {timing_where_query}
-                    {without_event_id_prev_3days_where_query}
+                    {date_filter}
             """.format(
                 event_ids=ids,
                 where=where,
