@@ -1765,7 +1765,6 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         market_option = request.query_params.get('market_option')
         map_option = request.query_params.get('map_option')
         game_type_id = request.query_params.get('game_type_id')
-        event_date = request.query_params.get('date')
 
         try:
             valid_channels = ['web', 'mobile', 'wap']
@@ -1794,24 +1793,6 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         where = ""
         if game_type_id:
             where = "AND gt.id = {}".format(game_type_id)
-
-        date_filter = ""
-        if event_date:
-            date_filter = """{} 
-                AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'
-                """.format(date_filter, event_date, event_date)
-        else:
-            timing_where_query=self._get_timing_where_query(
-                'ev',
-                request.query_params.get('timing')
-            )
-            without_event_id_prev_3days_where_query=(
-                self._get_prev_3days_where_query(
-                    'ev',
-                    request.query_params.get('event_id')
-                )
-            )
-            date_filter = "{}{}{}".format(date_filter, timing_where_query, without_event_id_prev_3days_where_query)
 
         mt_option = ''
 
@@ -1859,10 +1840,21 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     ev.id IN ({event_ids})
                     AND ev.status = 1
                     {where}
-                    {date_filter}
+                    {timing_where_query}
+                    {without_event_id_prev_3days_where_query}
             """.format(
                 event_ids=ids,
-                where=where
+                where=where,
+                timing_where_query=self._get_timing_where_query(
+                    'ev',
+                    request.query_params.get('timing')
+                ),
+                without_event_id_prev_3days_where_query=(
+                    self._get_prev_3days_where_query(
+                        'ev',
+                        request.query_params.get('event_id')
+                    )
+                )
             )
 
             odds_sql = """
