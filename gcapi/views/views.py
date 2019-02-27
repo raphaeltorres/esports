@@ -1795,8 +1795,16 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         if game_type_id:
             where = "AND gt.id = {}".format(game_type_id)
 
+        date_filter = ""
         if event_date:
-            where = """AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'""".format(event_date, event_date)
+            date_filter = """AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'""".format(event_date, event_date)
+        else:
+            date_filter = (
+                    self._get_prev_3days_where_query(
+                        'ev',
+                        request.query_params.get('event_id')
+                    )
+                )
 
         mt_option = ''
 
@@ -1845,7 +1853,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     AND ev.status = 1
                     {where}
                     {timing_where_query}
-                    {without_event_id_prev_3days_where_query}
+                    {date_filter}
             """.format(
                 event_ids=ids,
                 where=where,
@@ -1853,12 +1861,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     'ev',
                     request.query_params.get('timing')
                 ),
-                without_event_id_prev_3days_where_query=(
-                    self._get_prev_3days_where_query(
-                        'ev',
-                        request.query_params.get('event_id')
-                    )
-                )
+                date_filter=date_filter
             )
 
             odds_sql = """
