@@ -1765,6 +1765,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         market_option = request.query_params.get('market_option')
         map_option = request.query_params.get('map_option')
         game_type_id = request.query_params.get('game_type_id')
+        event_date = request.query_params.get('date')
 
         try:
             valid_channels = ['web', 'mobile', 'wap']
@@ -1793,6 +1794,9 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         where = ""
         if game_type_id:
             where = "AND gt.id = {}".format(game_type_id)
+
+        if event_date:
+            where = """AND ev.event_date BETWEEN '{} 00:00:00' AND '{} 23:59:59'""".format(event_date, event_date)
 
         mt_option = ''
 
