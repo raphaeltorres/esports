@@ -306,6 +306,8 @@ class TransactionViewSet(
             data['earnings'] = data['amount']
         elif data['result_status'] == 'WIN':
             data['earnings'] = round(data['amount'] * data['odds'], 2)
+        elif data['result_status'] == 'DRAW':
+            data['earnings'] = 0
         else:
             data['earnings'] = '-'
 
