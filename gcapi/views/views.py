@@ -1557,16 +1557,31 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = ResultEventSerializer
 
     def get_queryset(self):
-        start_date = timezone.now() - datetime.timedelta(days=3)
-        end_date = timezone.now()
+        date_filter = {}
+        date = self.request.query_params.get('date')
+        if not date:
+            start_date = timezone.now() - datetime.timedelta(days=3)
+            end_date = timezone.now()
+            date_filter = {
+                'event_date__gte': start_date,
+                'event_date__lte': end_date.strftime('%Y-%m-%d 23:59:59'),
+            }
+        else:
+            start_date = datetime.datetime.strptime(date, '%Y-%m-%d')
+            start_date = start_date - datetime.timedelta(hours=8)
+            end_date = (
+                start_date + datetime.timedelta(days=1)
+                - datetime.timedelta(seconds=1)
+            )
+            date_filter = {
+                'event_date__range': (start_date, end_date)
+            }
 
         queryset = Event.objects.filter(
                     status=True,
-                    event_date__gte=start_date,
-                    event_date__lte=end_date.strftime('%Y-%m-%d 23:59:59'),
                     odds_event__bet_type=1,
                     odds_event__status__in=["resulting"],
-                    odds_event__market_option="match").order_by('-event_date').distinct()
+                    odds_event__market_option="match", **date_filter).order_by('-event_date').distinct()
 
         return queryset
 
