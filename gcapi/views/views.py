@@ -1868,6 +1868,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         'ev',
                         request.query_params.get('event_id')
                     )
+                    if not q_date else ""
                 ),
                 where_date=self._get_date_where_query('ev', q_date)
             )
@@ -1902,6 +1903,7 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         'event',
                         request.query_params.get('event_id')
                     )
+                    if not q_date else ""
                 ),
                 where_date=self._get_date_where_query('event', q_date)
             )
