@@ -774,7 +774,9 @@ class OddsSerializer(serializers.ModelSerializer):
 
         return Odds.objects.create(**validated_data)
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        market_lock = Odds.objects.select_for_update().get(id=instance.id)
         market_profile = instance.event.competition.market_profile
         spread = instance.bet_type.bet_category
         # mtsp_g = instance.event.competition.market_profile.mtsp
