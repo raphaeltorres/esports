@@ -142,7 +142,6 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         obj = []
         bet_amount = 0
         response = {}
-        url = settings.SOCKET_URL
 
         bulk = isinstance(request.data, list)
         if not bulk:
@@ -234,6 +233,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             bet_list.append(srl)
 
         try:
+            url = settings.SOCKET_URL
             if not request.user.partner_account.virtual:
                 for row in bet_list:
                     bet_handicap = row['odds'].pop('bet_handicap_value')
