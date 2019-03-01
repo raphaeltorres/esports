@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.db.models import Count
 from django.utils.translation import gettext_lazy as _
 
-from .models import Competition, Event, Odds, Participant
+from .models import Competition, Event, Odds, Participant, ParticipantAlias
 
 
 class DataSourceFilter(admin.SimpleListFilter):
@@ -36,9 +36,16 @@ class CompetitionAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'game_type', 'start_date')
 
 
+class ParticipantAliasInline(admin.StackedInline):
+    model = ParticipantAlias
+    fields = ('id', 'alias')
+
+
 class ParticipantAdmin(admin.ModelAdmin):
     list_filter = (DataSourceFilter,)
     list_display = ('__str__', 'game_type')
+    inlines = [ParticipantAliasInline]
+    search_fields = ['name']
 
 
 class EventOddsTabularInline(admin.StackedInline):
@@ -80,3 +87,4 @@ admin.site.register(Competition, CompetitionAdmin)
 admin.site.register(Participant, ParticipantAdmin)
 admin.site.register(Event, EventAdmin)
 admin.site.register(Odds)
+admin.site.register(ParticipantAlias)

@@ -18,7 +18,7 @@ class AuditLogsSerializer(serializers.BaseSerializer):
         counter = 1
         for row in obj:
             data_changes = CassAuditChanges.objects.filter(audit_id=row['id'])
-    
+
             data.append({
                 'id' : counter,
                 'activity' : row['activity'],
@@ -66,7 +66,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
     class Meta:
     	model = Group
-    	fields = ('id','name','description','permissions', 'status')
+    	fields = ('id','name','permissions')
 
     def create(self, validated_data):
         permissions = validated_data.pop('permissions', False)
@@ -89,7 +89,7 @@ class GroupSerializer(serializers.ModelSerializer):
 
         if permissions:
             instance.permissions.set(permissions)
-        
+
         # validated_data['permissions'] = [row.id for row in permissions]
         audit = AuditLogs.esport_audit_logs(instance.name, 'Update', 'Role', 'Role', validated_data)
 
@@ -137,11 +137,11 @@ class AuthUserSerializer(serializers.ModelSerializer):
 
 class UserPasswordSerializer(serializers.ModelSerializer):
     password = serializers.CharField(required=True)
-   
+
     class Meta:
         model = User
         fields = ('id','password')
-    
+
     def to_representation(self,obj):
         return {
             'message' : 'Password has been changed.'
@@ -175,12 +175,12 @@ class UserSerializer(serializers.ModelSerializer):
     is_staff = serializers.BooleanField(required=False,default=True)
     is_active = serializers.BooleanField(required=False,default=True)
     groups = serializers.PrimaryKeyRelatedField(required=False, queryset=Group.objects.all())
-   
+
     class Meta:
         model = User
         exclude = ('first_name','last_name','email','is_superuser','user_permissions','last_login','date_joined')
         #extra_kwargs = {'password': {'write_only': True , 'required': False }}
-    
+
     def to_representation(self,obj):
         group_id = ""
         group_name = ""
@@ -253,13 +253,13 @@ class UserSerializer(serializers.ModelSerializer):
     def validate(self, validated_data):
         request = self.context['request']
         if request.method == 'POST':
-            
+
             #email_exist = User.objects.filter(email__icontains=validated_data['email'])
             username_exist = User.objects.filter(username__icontains=validated_data['username'])
 
             if(username_exist.count() != 0):
                 raise serializers.ValidationError({"username" : "A user with that username already exists."})
-                   
+
         if request.method == 'PUT':
             if self.instance.username != validated_data['username']:
                 username_exist = User.objects.filter(username__icontains=validated_data['username'])
@@ -277,4 +277,4 @@ class AuthSerializer(serializers.Serializer):
             'id' : obj.id
         }
 
-    
+

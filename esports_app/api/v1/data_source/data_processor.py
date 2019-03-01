@@ -37,35 +37,36 @@ class DataProcessor:
     ) -> Tuple[bool, Dict[str, Any]]:
         source = self.DATA_SOURCE_CLASS_MAP[source_name]()
 
-        self.esports_client.login()
-        for competition in source.get_competitions(start_date, end_date):
-            events_list = competition.pop('events')
-            valid, data = self._validate_sourced_data(
-                validators.Competition,
-                competition
-            )
-            if not valid:
-                continue
-
-            succeed, created_competition = \
-                    self.esports_client.create_competition(data)
-            if not succeed:
-                LOGGER.debug(
-                    'Unable to create competition %s, %s',
-                    data['source'],
-                    data['source_id']
+        with self.esports_client.session():
+            self.esports_client.login()
+            for competition in source.get_competitions(start_date, end_date):
+                events_list = competition.pop('events')
+                valid, data = self._validate_sourced_data(
+                    validators.Competition,
+                    competition
                 )
-                continue
+                if not valid:
+                    continue
 
-            LOGGER.debug(
-                'Created competition %s, %s, %s, <<<<<---- %s',
-                data['source'],
-                data['source_id'],
-                data,
-                competition
-            )
+                succeed, created_competition = \
+                        self.esports_client.create_competition(data)
+                if not succeed:
+                    LOGGER.debug(
+                        'Unable to create competition %s, %s',
+                        data['source'],
+                        data['source_id']
+                    )
+                    continue
 
-            self._create_events(created_competition, events_list)
+                LOGGER.debug(
+                    'Created competition %s, %s, %s, <<<<<---- %s',
+                    data['source'],
+                    data['source_id'],
+                    data,
+                    competition
+                )
+
+                self._create_events(created_competition, events_list)
 
         return True, {'status': 'success'}
 

@@ -25,7 +25,7 @@ import logging
 from django.conf import settings
 from datetime import datetime,tzinfo,timedelta
 from esports.utils import *
-
+from django.db import transaction
 
 LOGGER = logging.getLogger(__name__)
 
@@ -652,18 +652,21 @@ class ResultProcessingViewSet(mixins.RetrieveModelMixin, mixins.CreateModelMixin
         response = {}
         event = request.data.get('event')
 
-        try:
-            result_process = ResultProcessing.objects.get(event=event)
-            serializer = ResultProcessingV2Serializer(result_process, data=request.data, context={'request': request})
-        except ObjectDoesNotExist:
-            serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+        with transaction.atomic():
+            result_process = ResultProcessing.objects.select_for_update().filter(event=event)
 
-        if serializer.is_valid():
-            serializer.save()
-            event = serializer.data['event_id']
-            queryset = Event.objects.filter(pk=event)
-            result = ListResultProcessingSerializer(queryset, many=True)
-            return Response(result.data, status=status.HTTP_201_CREATED)
-        response['errors'] = serializer.errors
-        #return error if data didn't passed the serialization.
-        return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            if result_process.exists():
+                serializer = ResultProcessingV2Serializer(result_process.first(), data=request.data, context={'request': request})
+            else:
+                serializer = ResultProcessingV2Serializer(data=request.data, context={'request': request})
+
+            if serializer.is_valid():
+                serializer.save()
+                event = serializer.data['event_id']
+                queryset = Event.objects.filter(pk=event)
+                result = ListResultProcessingSerializer(queryset, many=True)
+                return Response(result.data, status=status.HTTP_201_CREATED)
+            response['errors'] = serializer.errors
+            #return error if data didn't passed the serialization.
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+

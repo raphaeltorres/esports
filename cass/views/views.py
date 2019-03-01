@@ -1,3 +1,4 @@
+from typing import Dict, List, Tuple
 from functools import reduce
 import datetime
 import math
@@ -33,6 +34,10 @@ from esports.authentication import *
 from game.models import GameSettings
 from role.serializer import UserSerializer, AuditLogsSerializer
 from slacker_log_handler import SlackerLogHandler, NoStacktraceFormatter
+
+
+LOGGER = logging.getLogger(__name__)
+
 
 class BetsViewSet(
     mixins.UpdateModelMixin, mixins.ListModelMixin,
@@ -83,11 +88,11 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
         combo_bet_error = False
 
         bet = BetPlacement.objects.filter(
-                        date_created__gte=start, 
-                        date_created__lte=end, 
+                        date_created__gte=start,
+                        date_created__lte=end,
                         combo_status=True
                         ).allow_filtering()
-        
+
         for bt in bet:
             combo_bet_id = bt.combo_bet_id
             if combo_bet_id not in combo_bets:
@@ -98,7 +103,7 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
 
         for cb in combo_bets:
             ticket_count = len(combo_bets[cb])
-            
+
             if ticket_count < 3:
                 combo_bet_error = True
                 error_message += "Combo Bet id: {}, Ticket count: {} \n".format(cb, ticket_count)
@@ -109,15 +114,15 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
 
         if combo_bet_error:
             slack_handler = SlackerLogHandler(
-                                settings.SLACK_LOGGER_API_KEY, 
-                                SLACK_ENV_CHANNEL[settings.ENVIRONMENT] 
+                                settings.SLACK_LOGGER_API_KEY,
+                                SLACK_ENV_CHANNEL[settings.ENVIRONMENT]
                                     if settings.ENVIRONMENT else 'esports-local-logs',
                                 stack_trace=True
                             )
             logger = logging.getLogger('debug_application')
             logger.addHandler(slack_handler)
             logger.error(error_message)
-                
+
         return Response(response)
 
 class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -135,89 +140,102 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request):
         obj = []
-        odds = []
         bet_amount = 0
         response = {}
-        url = settings.SOCKET_URL
-        headers = {'content-type': 'application/json'}
 
         bulk = isinstance(request.data, list)
+        if not bulk:
+            response = {'errors': 'expected a list in request body'}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        if bulk:
-            max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
+        # Minimum ticket validation
+        if not len(request.data) >= 3:
+            response['errors'] = {'ticket_count' : ['至少3张门票']}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-            # Minimum ticket validation
-            if not len(request.data) >= 3:
-                response['errors'] = {'ticket_count' : ['至少3张门票']}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        odds_id = [row['odds_id'] for row in request.data]
+        event = Event.objects.filter(odds_event__id__in=odds_id).distinct()
 
-            odds_id = [row['odds_id'] for row in request.data]
-            event = Event.objects.filter(odds_event__id__in=odds_id).distinct()
+        # Different event validation
+        if not len(request.data) == event.count():
+            response['errors'] = {'event' : ['你不能赌相同的事件']}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-            # Different event validation
-            if not len(request.data) == event.count():
-                response['errors'] = {'event' : ['你不能赌相同的事件']}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        return self._create_combo_bet(request)
 
-            errors = []
-            for data in request.data:
-                data['partner_account'] = request.user.id
-                serializer = PlaceBetSerializer(data=data, context={'request': request})
-                if serializer.is_valid():
-                    odds.append(data['odds'])
-                    bet_amount = data['bet_amount']
-                    pass
-                else:
-                    response['errors'] = serializer.errors
-                    errors.append(serializer.errors)
-                    #return error if data didn't passed the serialization.
-                    return Response(response, status=status.HTTP_400_BAD_REQUEST)
+    @transaction.atomic
+    def _create_combo_bet(self, request):
+        # lock market odds
+        market_id_list = [row['odds_id'] for row in request.data]
+        market_list = [
+            market for market in
+            Odds.objects.select_for_update().filter(id__in=market_id_list)
+        ]
 
-            validate_combo_odds = math.floor(reduce(lambda x, y: x*y, [row for row in self.euro_odds(odds)])*100)/100
-            validate_max_payout = round(bet_amount * validate_combo_odds,2)
+        combo_bets = ComboBets()
+        combo_bets.date_created = timezone.now()
+        combo_bets.partner_account = request.user.id
+        combo_bets.generate_id()
 
-            #Max Combo Payour Validation
-            if validate_max_payout > max_combo_payout.setting_value and validate_max_payout >= max_combo_payout.setting_value:
-                response['errors'] = {'max_combo_payout' : ['最高组合奖金不应超过 {}.'.format(max_combo_payout.setting_value)]}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        errors = []
+        odds = []
+        serializers = []
+        for data in request.data:
+            data['partner_account'] = request.user.id
+            data['combo_id'] = str(combo_bets.id)
+            serializer = PlaceBetSerializer(
+                data=data, context={'request': request}
+            )
+            if serializer.is_valid():
+                serializers.append(serializer)
+                odds.append(data['odds'])
+                bet_amount = data['bet_amount']
+            else:
+                errors.append(serializer.errors)
 
-            combo_bets = ComboBets()
-            combo_bets.status = 'confirmed'
-            combo_odds = validate_combo_odds
-            combo_amount = bet_amount
-            combo_winnings = combo_amount * combo_odds
+        if errors:
+            response = {'errors': errors}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-            combo_bets.combo_odds = combo_odds
-            combo_bets.combo_amount = combo_amount
-            combo_bets.winnings = round(combo_winnings,2)
-            combo_bets.date_created = timezone.now()
-            combo_bets.partner_account = request.user.id
-            combo_bets.generate_id()
+        combo_odds = math.floor(reduce(lambda x, y: x*y, [row for row in self.euro_odds(odds)])*100)/100
+        is_max_payout_valid, errors = self._is_within_max_payout(
+            bet_amount, combo_odds
+        )
+        if not is_max_payout_valid:
+            response = {'errors': errors}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-            try:
-                combo_bets.deduct_wallet(request.user.id)
-            except InsufficientWalletBalance:
-                response['errors'] = {'partner_account' : ['钱包余额不足']}
-                return Response(response, status=status.HTTP_400_BAD_REQUEST)
+        combo_bets.status = 'confirmed'
+        combo_amount = bet_amount
+        combo_winnings = combo_amount * combo_odds
 
-            combo_bets.save()
+        combo_bets.combo_odds = combo_odds
+        combo_bets.combo_amount = combo_amount
+        combo_bets.winnings = round(combo_winnings, 2)
 
-            for data in request.data:
-                data['partner_account'] = request.user.id
-                data['combo_id'] = str(combo_bets.id)
-                serializer = PlaceBetSerializer(data=data, context={'request': request})
-                if serializer.is_valid():
-                    serializer.save()
-                    srl = serializer.data
-                    srl.update({
-                        'combo_id' : str(combo_bets.id),
-                        'combo_odds' : combo_odds,
-                        'combo_amount' :  combo_amount
-                    })
-                    obj.append(srl)
+        try:
+            combo_bets.deduct_wallet(request.user.id)
+        except InsufficientWalletBalance:
+            response['errors'] = {'partner_account' : ['钱包余额不足']}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
+        combo_bets.save()
+
+        bet_list = []
+        for serializer in serializers:
+            serializer.save()
+            srl = serializer.data
+            srl.update({
+                'combo_id': str(combo_bets.id),
+                'combo_odds': combo_odds,
+                'combo_amount':  combo_amount
+            })
+            bet_list.append(srl)
+
+        try:
+            url = settings.SOCKET_URL
             if not request.user.partner_account.virtual:
-                for row in obj:
+                for row in bet_list:
                     bet_handicap = row['odds'].pop('bet_handicap_value')
                     handicap_value = row['odds'].pop('handicap_value')
 
@@ -233,8 +251,24 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
                     print('====================BET ROOM========================')
                     print(row)
+        except:
+            LOGGER.exception('An error occured while posting data')
 
-            return Response(obj, status=status.HTTP_201_CREATED)
+        return Response(bet_list, status=status.HTTP_201_CREATED)
+
+    def _is_within_max_payout(
+            self,
+            bet_amount: float,
+            combo_odds: float
+    ) -> Tuple[float, List[Dict[str, List[str]]]]:
+        max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
+        validate_max_payout = round(bet_amount * combo_odds,2)
+
+        #Max Combo Payour Validation
+        if validate_max_payout >= max_combo_payout.setting_value:
+            return False, [{'max_combo_payout' : ['最高组合奖金不应超过 {}.'.format(max_combo_payout.setting_value)]}]
+        return True, []
+
 
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
