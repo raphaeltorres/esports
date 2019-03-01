@@ -3,6 +3,7 @@ import datetime
 import math
 import re
 import requests
+import logging
 
 from cassandra.cluster import Cluster
 from cassandra.query import SimpleStatement
@@ -31,6 +32,7 @@ from cass.serializers import *
 from esports.authentication import *
 from game.models import GameSettings
 from role.serializer import UserSerializer, AuditLogsSerializer
+from slacker_log_handler import SlackerLogHandler, NoStacktraceFormatter
 
 class BetsViewSet(
     mixins.UpdateModelMixin, mixins.ListModelMixin,
@@ -69,10 +71,16 @@ class BetsViewSet(
 
 class ComboBetsCheckerViewSet(viewsets.ViewSet):
     def list(self, request):
+        SLACK_ENV_CHANNEL = {
+            'dev': 'esports-dev-logs',
+            'live': 'esports-live-logs'
+        }
+
         response = []
         combo_bets = {}
         end = timezone.now()
         start = end - timedelta(minutes=5)
+        combo_bet_error = False
 
         bet = BetPlacement.objects.filter(
                         date_created__gte=start, 
@@ -86,16 +94,29 @@ class ComboBetsCheckerViewSet(viewsets.ViewSet):
                 combo_bets[combo_bet_id] = []
             combo_bets[combo_bet_id].append(bt)
 
+        error_message = ''
+
         for cb in combo_bets:
             ticket_count = len(combo_bets[cb])
             
             if ticket_count < 3:
-                # Put slack notification
-                print(cb)
+                combo_bet_error = True
+                error_message += "Combo Bet id: {}, Ticket count: {} \n".format(cb, ticket_count)
                 response.append({
                     'combo_bet_id' : cb,
                     'ticket_count' : ticket_count
                 })
+
+        if combo_bet_error:
+            slack_handler = SlackerLogHandler(
+                                settings.SLACK_LOGGER_API_KEY, 
+                                SLACK_ENV_CHANNEL[settings.ENVIRONMENT] 
+                                    if settings.ENVIRONMENT else 'esports-local-logs',
+                                stack_trace=True
+                            )
+            logger = logging.getLogger('debug_application')
+            logger.addHandler(slack_handler)
+            logger.error(error_message)
                 
         return Response(response)
 
