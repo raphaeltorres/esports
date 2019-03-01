@@ -1043,6 +1043,14 @@ class EventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.
                     odds_map[odds_event_id] = []
 
                 odds_dict_json = json.loads(odds_raw.get('odds_json'))
+
+                print(odds_dict_json['max_bet_weightage'], odds_dict_json['market_option'], odds_dict_json['bet_short_name'])
+
+                if odds_dict_json['market_option'] in ['round', 'map']:
+                    gs_weightage = gs.get('map_round_{}'.format(odds_dict_json['bet_short_name'].lower()))
+                    odds_dict_json['max_bet_weightage'] = gs_weightage if gs_weightage else odds_dict_json['max_bet_weightage']
+
+
                 if 'odds' in odds_dict_json:
                     selection = [k for k in odds_dict_json['odds']]
                     odds_dict_json['selection'] = sorted(
