@@ -189,7 +189,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             )
             if serializer.is_valid():
                 serializers.append(serializer)
-                odds = data['odds']
+                odds.append(data['odds'])
                 bet_amount = data['bet_amount']
             else:
                 errors.append(serializer.errors)
