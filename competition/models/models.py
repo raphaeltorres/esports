@@ -4,6 +4,7 @@ import logging
 import math
 import pytz
 import requests
+import traceback
 
 from cassandra.cluster import Cluster
 from cassandra.query import SimpleStatement
@@ -720,16 +721,16 @@ class Odds(ChangesMixin, models.Model):
             odds_id.total_bets_draw.append(bet_amount)
 
         # after all the calculations, save the odds_id
-        if market_lock.odds[bet_selection_type] == odds:
-            odds_id.save()
-        else:
+        if market_lock.odds[bet_selection_type] != odds:
             # shouldn't happen now but lets log it just in case
-            LOGGER.error(
-                'Got a different odds for %s: %s vs %s',
-                market_lock.id, market_lock.odds[bet_selection_type], odds
+            LOGGER.warning(
+                'Got a different odds for %s: %s vs %s, %s',
+                market_lock.id, market_lock.odds[bet_selection_type], odds,
+                ''.join(traceback.format_stack())
             )
             errors = marketrules.validate_odds(obj, market_lock)
-            return errors
+            # return errors
+        odds_id.save()
         return odds_id
 
     def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
