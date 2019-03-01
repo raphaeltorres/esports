@@ -206,12 +206,6 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             response = {'errors': errors}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            combo_bets.deduct_wallet(request.user.id)
-        except InsufficientWalletBalance:
-            response['errors'] = {'partner_account' : ['钱包余额不足']}
-            return Response(response, status=status.HTTP_400_BAD_REQUEST)
-
         combo_bets.status = 'confirmed'
         combo_amount = bet_amount
         combo_winnings = combo_amount * combo_odds
@@ -219,6 +213,12 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         combo_bets.combo_odds = combo_odds
         combo_bets.combo_amount = combo_amount
         combo_bets.winnings = round(combo_winnings, 2)
+
+        try:
+            combo_bets.deduct_wallet(request.user.id)
+        except InsufficientWalletBalance:
+            response['errors'] = {'partner_account' : ['钱包余额不足']}
+            return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
         combo_bets.save()
 
