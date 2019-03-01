@@ -1,3 +1,4 @@
+from typing import Dict, List, Tuple
 from functools import reduce
 import datetime
 import math
@@ -135,18 +136,15 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def create(self, request):
         obj = []
-        odds = []
         bet_amount = 0
         response = {}
         url = settings.SOCKET_URL
-        headers = {'content-type': 'application/json'}
 
         bulk = isinstance(request.data, list)
         if not bulk:
             response = {'errors': 'expected a list in request body'}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
 
         # Minimum ticket validation
         if not len(request.data) >= 3:
@@ -162,11 +160,14 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
         errors = []
+        serializers = []
         for data in request.data:
             data['partner_account'] = request.user.id
-            serializer = PlaceBetSerializer(data=data, context={'request': request})
+            serializer = PlaceBetSerializer(
+                data=data, context={'request': request}
+            )
             if serializer.is_valid():
-                odds.append(data['odds'])
+                serializers.append(serializer)
                 bet_amount = data['bet_amount']
             else:
                 errors.append(serializer.errors)
@@ -175,17 +176,16 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             response = {'errors': errors}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        validate_combo_odds = math.floor(reduce(lambda x, y: x*y, [row for row in self.euro_odds(odds)])*100)/100
-        validate_max_payout = round(bet_amount * validate_combo_odds,2)
-
-        #Max Combo Payour Validation
-        if validate_max_payout > max_combo_payout.setting_value and validate_max_payout >= max_combo_payout.setting_value:
-            response['errors'] = {'max_combo_payout' : ['最高组合奖金不应超过 {}.'.format(max_combo_payout.setting_value)]}
+        combo_odds, errors = self._get_combo_odds(
+            bet_amount, [data['odds'] for data in request.data]
+        )
+        if errors:
+            response = {'errors': errors}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
         combo_bets = ComboBets()
         combo_bets.status = 'confirmed'
-        combo_odds = validate_combo_odds
+        combo_odds = combo_odds
         combo_amount = bet_amount
         combo_winnings = combo_amount * combo_odds
 
@@ -237,6 +237,21 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                 print(row)
 
         return Response(obj, status=status.HTTP_201_CREATED)
+
+    def _is_within_max_payout(
+            self,
+            bet_amount: float,
+            odds: List[float]
+    ) -> Tuple[float, List[Dict[str, List[str]]]]:
+        max_combo_payout = GameSettings.objects.filter(setting_key='max_combo_payout').first()
+        validate_combo_odds = math.floor(reduce(lambda x, y: x*y, [row for row in self.euro_odds(odds)])*100)/100
+        validate_max_payout = round(bet_amount * validate_combo_odds,2)
+
+        #Max Combo Payour Validation
+        if validate_max_payout >= max_combo_payout.setting_value:
+            return validate_combo_odds, [{'max_combo_payout' : ['最高组合奖金不应超过 {}.'.format(max_combo_payout.setting_value)]}]
+        return validate_combo_odds, []
+
 
 class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     model = User
