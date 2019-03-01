@@ -17,7 +17,7 @@ from django.conf import settings
 from django.utils import timezone
 from esports.utils import *
 from esports.lib import market_link
-
+from django.db.utils import DatabaseError
 
 LOGGER = logging.getLogger(__name__)
 
@@ -774,7 +774,9 @@ class OddsSerializer(serializers.ModelSerializer):
 
         return Odds.objects.create(**validated_data)
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        market_lock = Odds.objects.select_for_update().get(id=instance.id)
         market_profile = instance.event.competition.market_profile
         spread = instance.bet_type.bet_category
         # mtsp_g = instance.event.competition.market_profile.mtsp
@@ -1358,7 +1360,10 @@ class ResultProcessingV2Serializer(serializers.ModelSerializer):
                     })
 
             data['result_status'] = 'Resulted'
-            result_processing = ResultProcessing.objects.create(**data)
+            try:
+                result_processing = ResultProcessing.objects.create(**data)
+            except DatabaseError:
+                result_processing = ResultProcessing.objects.get(event=event)
 
         return self.update(result_processing, data)
 

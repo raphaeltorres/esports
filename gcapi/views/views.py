@@ -28,6 +28,7 @@ from rest_framework.views import APIView
 from cass.models import *
 from collections import OrderedDict
 from competition.models import Event, Odds
+from esports_app.api.exceptions import HttpBadRequestException
 from esports.authentication import *
 from esports.utils import *
 from game.models import GameType
@@ -40,6 +41,9 @@ from gcapi.utils import get_sgt_time_today_at_0hrs_in_utc
 from partner.models import *
 from partner.serializer import *
 from transaction.models import *
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 def get_market_tabs_for_event(event_id: int) -> List[str]:
@@ -1553,16 +1557,31 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
     serializer_class = ResultEventSerializer
 
     def get_queryset(self):
-        start_date = timezone.now() - datetime.timedelta(days=3)
-        end_date = timezone.now()
+        date_filter = {}
+        date = self.request.query_params.get('date')
+        if not date:
+            start_date = timezone.now() - datetime.timedelta(days=3)
+            end_date = timezone.now()
+            date_filter = {
+                'event_date__gte': start_date,
+                'event_date__lte': end_date.strftime('%Y-%m-%d 23:59:59'),
+            }
+        else:
+            start_date = datetime.datetime.strptime(date, '%Y-%m-%d')
+            start_date = start_date - datetime.timedelta(hours=8)
+            end_date = (
+                start_date + datetime.timedelta(days=1)
+                - datetime.timedelta(seconds=1)
+            )
+            date_filter = {
+                'event_date__range': (start_date, end_date)
+            }
 
         queryset = Event.objects.filter(
                     status=True,
-                    event_date__gte=start_date,
-                    event_date__lte=end_date.strftime('%Y-%m-%d 23:59:59'),
                     odds_event__bet_type=1,
                     odds_event__status__in=["resulting"],
-                    odds_event__market_option="match").order_by('-event_date').distinct()
+                    odds_event__market_option="match", **date_filter).order_by('-event_date').distinct()
 
         return queryset
 
@@ -1765,6 +1784,16 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
         market_option = request.query_params.get('market_option')
         map_option = request.query_params.get('map_option')
         game_type_id = request.query_params.get('game_type_id')
+        q_timing = request.query_params.get('timing')
+        q_date = request.query_params.get('date')
+
+        if q_timing and q_date:
+            raise HttpBadRequestException(
+                detail=(
+                    'Request must not have query_param '
+                    'values for both "date" & "timing"'
+                )
+            )
 
         try:
             valid_channels = ['web', 'mobile', 'wap']
@@ -1842,19 +1871,21 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                     {where}
                     {timing_where_query}
                     {without_event_id_prev_3days_where_query}
+                    {where_date}
             """.format(
                 event_ids=ids,
                 where=where,
                 timing_where_query=self._get_timing_where_query(
-                    'ev',
-                    request.query_params.get('timing')
+                    'ev', q_timing
                 ),
                 without_event_id_prev_3days_where_query=(
                     self._get_prev_3days_where_query(
                         'ev',
                         request.query_params.get('event_id')
                     )
-                )
+                    if not q_date else ""
+                ),
+                where_date=self._get_date_where_query('ev', q_date)
             )
 
             odds_sql = """
@@ -1875,20 +1906,24 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                         {mt_option}
                         {timing_where_query}
                         {without_event_id_prev_3days_where_query}
+                        {where_date}
             """.format(
                 event_ids=ids,
                 mt_option=mt_option,
                 timing_where_query=self._get_timing_where_query(
-                    'event',
-                    request.query_params.get('timing')
+                    'event', q_timing
                 ),
                 without_event_id_prev_3days_where_query=(
                     self._get_prev_3days_where_query(
                         'event',
                         request.query_params.get('event_id')
                     )
-                )
+                    if not q_date else ""
+                ),
+                where_date=self._get_date_where_query('event', q_date)
             )
+            LOGGER.debug('sql: %s', sql)
+            LOGGER.debug('odds_sql: %s', odds_sql)
 
             event.execute(sql)
             event_desc = event.description
@@ -2133,6 +2168,21 @@ class ResultEventV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vie
                 "%Y-%m-%d %H:%M:%S"
             )
         )
+
+    def _get_date_where_query(self, table_name: str, date_str: str) -> str:
+        if not date_str:
+            return ""
+
+        date = datetime.datetime.strptime(date_str, "%Y-%m-%d")
+        sod_datetime = date - datetime.timedelta(days=1)
+        return (
+            'AND {table_name}.event_date BETWEEN "{sod}" AND "{eod}"'
+        ).format(
+            table_name=table_name,
+            sod='{} 16:00:00'.format(sod_datetime.strftime('%Y-%m-%d')),
+            eod='{} 15:59:59'.format(date.strftime('%Y-%m-%d'))
+        )
+
 
 class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
 

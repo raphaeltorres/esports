@@ -9,8 +9,7 @@ from cassandra.cluster import Cluster
 from cassandra.query import SimpleStatement
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import connection
-from django.db import models
+from django.db import connection, models, transaction
 from django.dispatch import receiver
 from django.utils import timezone
 from django_model_changes import ChangesMixin
@@ -24,6 +23,10 @@ from role.models import *
 
 from .base import BaseSourcedDataModel
 from esports.lib import marketrules
+
+
+LOGGER = logging.getLogger(__name__)
+
 
 TEAM_PLAYER_OPTIONS = (
     ('Team', 'Team'),
@@ -509,8 +512,13 @@ class Odds(ChangesMixin, models.Model):
 
         return fe_data
 
+    @transaction.atomic
     def apply_market_rules(self, obj):
         odds_id = obj.odds_id
+
+        market_lock = Odds.objects.select_for_update().get(id=odds_id.id)
+        odds_id = market_lock
+
         odds = self.convert_to_float_3f(obj.odds)
         bet_amount = self.convert_to_float_2f(obj.bet_amount)
         bet_selection_type = obj.bet_selection_type
@@ -712,15 +720,17 @@ class Odds(ChangesMixin, models.Model):
             odds_id.total_bets_draw.append(bet_amount)
 
         # after all the calculations, save the odds_id
-        with transaction.atomic():
-            o = Odds.objects.select_for_update().get(pk=odds_id.id)
-            if o.odds[bet_selection_type] == odds:
-                odds_id.save()
-            else:
-                errors = marketrules.validate_odds(obj, o)
-                return errors
+        if market_lock.odds[bet_selection_type] == odds:
+            odds_id.save()
+        else:
+            # shouldn't happen now but lets log it just in case
+            LOGGER.error(
+                'Got a different odds for %s: %s vs %s',
+                market_lock.id, market_lock.odds[bet_selection_type], odds
+            )
+            errors = marketrules.validate_odds(obj, market_lock)
+            return errors
         return odds_id
-
 
     def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
 
@@ -871,7 +881,7 @@ def odds_post_save(sender, instance, created, *args, **kwargs):
 class ResultProcessing(ChangesMixin, models.Model):
     id = models.AutoField(primary_key=True)
     # odds = models.ForeignKey(Odds, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_odds", help_text="Odds for the result processing")
-    event = models.ForeignKey(Event, db_index=True, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
+    event = models.ForeignKey(Event, db_index=True, unique=True, null=True, blank=True, on_delete=models.CASCADE, related_name="resultprocessing_event", help_text="Event for the result processing")
     result = JSONField(default=list, help_text="Set result processing", null=True, blank=True)
     result_status = models.CharField(default='NR', max_length=10, db_index=True, choices=RESULT_STATUS_OPTION, help_text="Result Status: Resulted/Not Resulted")
     settlement_status = models.CharField(default='Opened', max_length=10, db_index=True, choices=SETTLEMENT_STATUS_OPTION, help_text="Settlement Status: Opened/Processed")
