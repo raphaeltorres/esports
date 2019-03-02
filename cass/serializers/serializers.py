@@ -490,8 +490,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         od = validated_data.get('odds')
         bst = validated_data.get('bet_selection_type')
 
-
-
         bets = BetPlacement()
         bets.odds_id = validated_data.get('odds_data')
         bets.partner_account = validated_data.get('partner_account')
@@ -557,18 +555,6 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         # check odds again if it's updated before applying market rules
         o = Odds.objects.get(pk=bets.odds_id.id)
         bets.odds_id = o
-
-        # validation check if passed odds param is equal to the current odds
-        errors = {}
-        if bets.odds != o.odds[bets.bet_selection_type]:
-            new_odds = o.odds[bets.bet_selection_type]
-            errors.update({"errors":{
-                    'malay_odds' : o.odds[bets.bet_selection_type],
-                    'new_odds': [round((1+(1/abs(new_odds)))*100/100,2) if new_odds < 0 else round(((1+new_odds)*100)/100,2)]
-                }})
-
-        if errors:
-            raise serializers.ValidationError(errors)
 
         if bets.virtual:
             market_rules = bets.odds_id
