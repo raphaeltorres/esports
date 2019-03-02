@@ -241,19 +241,22 @@ class EventSerializer(serializers.ModelSerializer):
             if not re.match(r"[0-9][0-9]{0,2}[:][0-9][0-9]{0,2}$", scoreline):
                 raise serializers.ValidationError({'scoreline': 'Invalid Scoreline pattern. (ex: 5:1)'})
 
+        if 'game_profile_id' in data:
+            if not data.get('game_profile'):
+                data['game_profile'] = data.get('game_profile_id')
+            data.pop('game_profile_id')
+
         return data
 
     def validate_game_profile_id(self, value: int) -> int:
         try:
-            GameProfile.objects.get(id=value)
-            return value
+            return GameProfile.objects.get(id=value)
         except GameProfile.DoesNotExist:
             raise serializers.ValidationError("GameProfile doesn't exist")
 
     def validate_game_profile(self, value: int) -> int:
         try:
-            GameProfile.objects.get(id=value)
-            return value
+            return GameProfile.objects.get(id=value)
         except GameProfile.DoesNotExist:
             raise serializers.ValidationError("GameProfile doesn't exist")
 
@@ -281,23 +284,12 @@ class EventSerializer(serializers.ModelSerializer):
                     competition_id=validated_data.get('competition')
             ).count() + 1
 
-        validated_data['game_profile_id'] = (
-            validated_data.pop('game_profile')
-            if 'game_profile' in validated_data else None
-        )
         event = Event.objects.create(**validated_data)
-        validated_data['game_profile'] = (
-            validated_data.pop('game_profile_id')
-            if 'game_profile_id' in validated_data else None
-        )
 
         game_profile = event.competition.game_profile
-        if validated_data.get('game_profile_id'):
-            game_profile = GameProfile.objects.\
-                    get(id=validated_data.get('game_profile_id'))
         if validated_data.get('game_profile'):
-            game_profile = GameProfile.objects.\
-                    get(id=validated_data.get('game_profile'))
+            game_profile = validated_data.get('game_profile')
+            LOGGER.debug('Using gameprofile: %s in %s', game_profile, event.id)
         if not game_profile:
             raise serializers.ValidationError({
                 'game_profile_id': (
@@ -402,7 +394,15 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
         request = self.context['request']
-        audit = CassAuditLogs.esport_audit_logs(event.id, 'Create', 'Event', 'Event', validated_data, request.user.username)
+        try:
+            log_data = validated_data
+            log_data['game_profile'] = (
+                log_data.get('game_profile').id
+                if log_data.get('game_profile') else None
+            )
+            audit = CassAuditLogs.esport_audit_logs(event.id, 'Create', 'Event', 'Event', validated_data, request.user.username)
+        except:
+            LOGGER.exception('An error occured while creating an audit log')
 
         return event
 
@@ -415,11 +415,7 @@ class EventSerializer(serializers.ModelSerializer):
             is_from_integration = \
                 'esports-data' in request.META.get('HTTP_USER_AGENT')
 
-        if validated_data.get('game_profile_id'):
-            validated_data['game_profile'] = validated_data.get(
-                'game_profile_id'
-            )
-
+        LOGGER.debug('competition %s', validated_data.get('competition'))
         if is_from_integration:
             old_validated_data = validated_data
             validated_data = {}
@@ -432,8 +428,8 @@ class EventSerializer(serializers.ModelSerializer):
                 )
 
             if (instance.competition and instance.game_profile) and (
-                instance.competition.game_type.id !=
-                instance.game_profile.game_type.id
+                    instance.competition.game_type.id !=
+                    instance.game_profile.game_type.id
             ):
                 if 'competition' in old_validated_data:
                     validated_data['competition'] = \
@@ -465,8 +461,8 @@ class EventSerializer(serializers.ModelSerializer):
         instance.source = validated_data.get('source', instance.source)
         instance.source_id = \
             validated_data.get('source_id', instance.source_id)
-        instance.game_profile_id = validated_data.get(
-            'game_profile', instance.game_profile_id
+        instance.game_profile = validated_data.get(
+            'game_profile', instance.game_profile
         )
 
         if validated_data.get('event_date'):
