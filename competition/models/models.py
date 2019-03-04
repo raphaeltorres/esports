@@ -586,6 +586,10 @@ class Odds(ChangesMixin, models.Model):
 
         # If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
         if allowed_bet_amount < max_bet_amount:
+            LOGGER.info("""
+                    ALLOWED_BET_AMOUNT: {}
+                    MAX_BET_AMOUNT: {}
+                """.format(allowed_bet_amount, max_bet_amount))
             max_bet_amount = allowed_bet_amount
 
         if not max_bet_amount:
@@ -608,6 +612,11 @@ class Odds(ChangesMixin, models.Model):
             return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
 
         if bet_amount > max_bet:
+            LOGGER.info("""
+                    最高下注金额是
+                    BET_AMOUNT: {}
+                    MAX_BET: {}
+                """.format(bet_amount, max_bet))
             # return {'errors': 'Max bet amount is {}'.format(max_bet)}
             LOGGER.warning(
                 'Got bet_amount > max_bet: %s, %s',
