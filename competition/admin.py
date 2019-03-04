@@ -69,7 +69,9 @@ class EventAdmin(admin.ModelAdmin):
         }),
         ('Advanced options', {
             'classes': ('collapse',),
-            'fields': ('source', 'source_id'),
+            'fields': (
+                ('source', 'source_id', 'unlink_source'),
+            ),
         })
     )
     list_filter = ('competition__game_type', 'status', DataSourceFilter,)
