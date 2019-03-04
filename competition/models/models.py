@@ -585,12 +585,12 @@ class Odds(ChangesMixin, models.Model):
 
 
         # If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
-        if allowed_bet_amount < max_bet_amount:
-            LOGGER.info("""
-                    ALLOWED_BET_AMOUNT: {}
-                    MAX_BET_AMOUNT: {}
-                """.format(allowed_bet_amount, max_bet_amount))
-            max_bet_amount = allowed_bet_amount
+        # if allowed_bet_amount < max_bet_amount:
+        #     LOGGER.info("""
+        #             ALLOWED_BET_AMOUNT: {}
+        #             MAX_BET_AMOUNT: {}
+        #         """.format(allowed_bet_amount, max_bet_amount))
+        #     max_bet_amount = allowed_bet_amount
 
         if not max_bet_amount:
             LOGGER.warning(
@@ -637,7 +637,7 @@ class Odds(ChangesMixin, models.Model):
             return {'errors': '最高下注金额是 {}'.format(max_bet_amount)}
             # jump_point = jump_maxbet
 
-        elif bet_amount >= jump_trigger:
+        if bet_amount >= jump_trigger:
             print("trace2")
             jump_point = trigger_times
         else:
