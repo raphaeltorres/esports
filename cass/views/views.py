@@ -139,29 +139,33 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         return euro_data
 
     def create(self, request):
-        obj = []
-        bet_amount = 0
-        response = {}
+        try:
+            obj = []
+            bet_amount = 0
+            response = {}
 
-        bulk = isinstance(request.data, list)
-        if not bulk:
-            response = {'errors': 'expected a list in request body'}
-            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            bulk = isinstance(request.data, list)
+            if not bulk:
+                response = {'errors': 'expected a list in request body'}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        # Minimum ticket validation
-        if not len(request.data) >= 3:
-            response['errors'] = {'ticket_count' : ['至少3张门票']}
-            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            # Minimum ticket validation
+            if not len(request.data) >= 3:
+                response['errors'] = {'ticket_count' : ['至少3张门票']}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        odds_id = [row['odds_id'] for row in request.data]
-        event = Event.objects.filter(odds_event__id__in=odds_id).distinct()
+            odds_id = [row['odds_id'] for row in request.data]
+            event = Event.objects.filter(odds_event__id__in=odds_id).distinct()
 
-        # Different event validation
-        if not len(request.data) == event.count():
-            response['errors'] = {'event' : ['你不能赌相同的事件']}
-            return Response(response, status=status.HTTP_400_BAD_REQUEST)
+            # Different event validation
+            if not len(request.data) == event.count():
+                response['errors'] = {'event' : ['你不能赌相同的事件']}
+                return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
-        return self._create_combo_bet(request)
+            return self._create_combo_bet(request)
+        except Exception as e:
+            LOGGER.exception('An error occured on creating bets')
+            raise e
 
     @transaction.atomic
     def _create_combo_bet(self, request):

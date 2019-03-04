@@ -530,15 +530,24 @@ class Odds(ChangesMixin, models.Model):
             general_settings.update({x.setting_key: self.convert_to_float_2f(x.setting_value)})
 
         if not odds_id:
+            LOGGER.warning('Got an invalid odds_id: %s', odds_id)
             return {'errors': 'The odds_id field is required.'}
 
         if not odds:
+            LOGGER.warning('Got an invalid odds: %s', odds)
             return {'errors': 'The odds field is required.'}
 
         if not bet_selection_type:
+            LOGGER.warning(
+                'Got an invalid bet_selection_type: %s', bet_selection_type
+            )
             return {'errors': 'The bet_selection_type field is required.'}
 
-        if not bet_selection_type in [k for k in odds_id.odds]:
+        if bet_selection_type not in [k for k in odds_id.odds]:
+            LOGGER.warning(
+                'Got an invalid bet_selection_type: %s, not in selection',
+                bet_selection_type
+            )
             return {"errors": "Invalid bet_selection_type."}
 
         # If market option is map or round, get max bet weightage from general settings
@@ -580,16 +589,30 @@ class Odds(ChangesMixin, models.Model):
             max_bet_amount = allowed_bet_amount
 
         if not max_bet_amount:
+            LOGGER.warning(
+                'Got an invalid max_bet_amount 1: %s', max_bet_amount
+            )
             return {'errors': 'Max bet amount not found. Please check the settings'}
 
         if not max_bet_amount:
+            LOGGER.warning(
+                'Got an invalid max_bet_amount 2: %s', max_bet_amount
+            )
             return {'errors': 'Max payout not found. Please check the settings'}
 
         if not auto_pause_percent_trigger:
+            LOGGER.warning(
+                'Got an invalid auto_pause_percent_trigger: %s',
+                auto_pause_percent_trigger
+            )
             return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
 
         if bet_amount > max_bet:
             # return {'errors': 'Max bet amount is {}'.format(max_bet)}
+            LOGGER.warning(
+                'Got bet_amount > max_bet: %s, %s',
+                bet_amount, max_bet
+            )
             return {'errors': '最高下注金额是 {}'.format(max_bet)}
 
         # Check bet amount how many times it triggers
@@ -598,6 +621,10 @@ class Odds(ChangesMixin, models.Model):
         if bet_amount > max_bet_amount:
             print("trace1")
             # return {'errors': 'Maximum bet amount is {}'.format(max_bet_amount)}
+            LOGGER.warnng(
+                'Got bet_amount > max_bet_amount: %s, %s',
+                bet_amount, max_bet_amount
+            )
             return {'errors': '最高下注金额是 {}'.format(max_bet_amount)}
             # jump_point = jump_maxbet
 
@@ -720,17 +747,23 @@ class Odds(ChangesMixin, models.Model):
             participant_type = 'draw'
             odds_id.total_bets_draw.append(bet_amount)
 
-        # after all the calculations, save the odds_id
-        if market_lock.odds[bet_selection_type] != odds:
-            # shouldn't happen now but lets log it just in case
-            LOGGER.warning(
-                'Got a different odds for %s: %s vs %s, %s',
-                market_lock.id, market_lock.odds[bet_selection_type], odds,
-                ''.join(traceback.format_stack())
-            )
-            errors = marketrules.validate_odds(obj, market_lock)
-            # return errors
+        try:
+            # after all the calculations, save the odds_id
+            if market_lock.odds[bet_selection_type] != odds:
+                # shouldn't happen now but lets log it just in case
+                LOGGER.warning(
+                    'Got a different odds for %s: %s vs %s, %s',
+                    market_lock.id, market_lock.odds[bet_selection_type], odds,
+                    ''.join(traceback.format_stack())
+                )
+                errors = marketrules.validate_odds(obj, market_lock)
+                # return errors
+        except Exception as e:
+            LOGGER.exception('An error occured while validating odds')
+            raise e
+
         odds_id.save()
+
         return odds_id
 
     def update_odds(self, obj, odds, bet_selection_type, jump_point, spread):
