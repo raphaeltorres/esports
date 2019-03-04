@@ -204,7 +204,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json
+                                'total_bets_draw', total_bets_draw,
+                                'market_link', market_link ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY competition_odds.order_number ASC""".format(ids)
@@ -266,7 +267,8 @@ class MarketStraightViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, vi
                     'base_spread' : odd_js['base_spread'],
                     'order_number' : odd_js['order_number'],
                     'manual_base_spread' : True if odd_js['manual_base_spread'] != 0 else False,
-                    'selection' : reversed(sorted(selection)) if 'ou' not in odd_js['bet_short_name'].lower() else sorted(selection)
+                    'selection' : reversed(sorted(selection)) if 'ou' not in odd_js['bet_short_name'].lower() else sorted(selection),
+                    'grouping' : odd_js['market_link']
                 }
 
                 for selection_type_name in selection:
@@ -455,7 +457,8 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json
+                                'total_bets_draw', total_bets_draw, 
+                                'market_link', market_link ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY event_id ASC""".format(ids)
@@ -512,7 +515,8 @@ class MarketLiveViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     'handicap_value' : odd_js['handicap'],
                     'interval' : odd_js['interval'],
                     'base_spread' : odd_js['base_spread'],
-                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection)
+                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection),
+                    'grouping' : odd_js['market_link']
                 }
 
                 for selection_type_name in selection:
@@ -673,7 +677,8 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                                 'bet_short_name' , bet_type.short_name ,
                                 'total_bets_home', total_bets_home,
                                 'total_bets_away', total_bets_away,
-                                'total_bets_draw', total_bets_draw ) as odds_json
+                                'total_bets_draw', total_bets_draw,
+                                'market_link', market_link ) as odds_json
                             FROM competition_odds LEFT JOIN bet_type ON bet_type.id = competition_odds.bet_type_id
                             WHERE event_id in ({})
                             ORDER BY event_id ASC""".format(ids)
@@ -730,7 +735,8 @@ class MarketKeepViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewse
                     'handicap_value' : odd_js['handicap'],
                     'interval' : odd_js['interval'],
                     'base_spread' : odd_js['base_spread'],
-                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection)
+                    'selection' : reversed(sorted(selection)) if odd_js['bet_short_name'].lower() != 'ou' else sorted(selection),
+                    'grouping' : odd_js['market_link']
                 }
 
                 for selection_type_name in selection:
