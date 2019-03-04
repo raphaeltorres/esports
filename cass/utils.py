@@ -18,7 +18,6 @@ def generate_bet_id(member_id: int, timestamp: datetime) -> str:
     day1 = string.ascii_uppercase[day_tens_value]
     day2 = string.ascii_uppercase[day_ones_value]
 
-
     return '{yr1}{yr2}{mo1}{day1}{day2}{m_id}{hr}{min:02d}{sec:02d}{r}'.format(
         yr1=yr1, yr2=yr2,
         mo1=mo1,

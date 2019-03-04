@@ -22,6 +22,13 @@ from django.db.utils import DatabaseError
 LOGGER = logging.getLogger(__name__)
 
 
+def is_from_integration(request) -> bool:
+    if request and request.META and \
+            'HTTP_USER_AGENT' in request.META:
+        return 'esports-data' in request.META.get('HTTP_USER_AGENT')
+    return False
+
+
 class CompetitionSerializer(serializers.ModelSerializer):
     game_type = serializers.PrimaryKeyRelatedField(
         required=True,
@@ -49,7 +56,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
             'id', 'name', 'short_name', 'game_type', 'game_profile',
             'market_profile', 'status', 'combo_bet', 'order_number',
             'start_date', 'end_date', 'live_stream', 'competition_logo',
-            'source', 'source_id'
+            'source', 'source_id', 'unlink_source'
         )
 
     def validate(self, data):
@@ -76,7 +83,14 @@ class CompetitionSerializer(serializers.ModelSerializer):
             if instance:
                 return self.update(instance, validated_data)
 
+        request = self.context['request']
         competition = Competition.objects.create(**validated_data)
+        if is_from_integration(request) and competition.unlink_source:
+            LOGGER.info(
+                'Got an update from integration for competition: %s but not '
+                'going to update it', competition.id
+            )
+            return competition
 
         validated_data['game_type'] = competition.game_type.id
         validated_data['game_profile'] = (
@@ -91,20 +105,21 @@ class CompetitionSerializer(serializers.ModelSerializer):
         )
         validated_data['competition_logo'] = None
 
-        request = self.context['request']
         audit = CassAuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data, request.user.username)
 
         return competition
 
     def update(self, instance, validated_data):
-        is_from_integration = False
         request = self.context.get('request')
-        if request and request.META and \
-                'HTTP_USER_AGENT' in request.META:
-            is_from_integration = \
-                'esports-data' in request.META.get('HTTP_USER_AGENT')
 
-        if is_from_integration:
+        if is_from_integration(request):
+            if instance.unlink_source:
+                LOGGER.info(
+                    'Got an update from integration for competition: %s '
+                    'but not going to update it', instance.id
+                )
+                return instance
+
             validated_data.pop('game_profile', None)
             validated_data.pop('live_stream', None)
             validated_data.pop('game_type', None)
@@ -181,7 +196,8 @@ class CompetitionSerializer(serializers.ModelSerializer):
             'live_stream': obj.live_stream,
             'competition_logo': settings.BASE_URL + settings.MEDIA_URL + str(obj.competition_logo) if obj.competition_logo else None,
             'source': obj.source,
-            'source_id': obj.source_id
+            'source_id': obj.source_id,
+            'unlink_source': obj.unlink_source
         }
 
 class TicketCheckerSerializer(serializers.ModelSerializer):
@@ -194,7 +210,6 @@ class TicketCheckerSerializer(serializers.ModelSerializer):
         return {
             'ticket' : True if total_event_bet.count() > 0 else False
         }
-
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -222,7 +237,7 @@ class EventSerializer(serializers.ModelSerializer):
             'max_payout', 'in_play', 'in_play_trigger', 'auto_pause',
             'event_date', 'event_closed_date', 'ground_type', 'order_number',
             'status', 'scoreline', 'game_profile_id', 'source', 'source_id',
-            'game_profile'
+            'game_profile', 'unlink_source'
         )
 
     def validate(self, data):
@@ -262,6 +277,8 @@ class EventSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+        request = self.context['request']
+
         if validated_data.get('source') and \
                 validated_data.get('source_id'):
             # if we have source & source_id check if name already exists
@@ -285,6 +302,12 @@ class EventSerializer(serializers.ModelSerializer):
             ).count() + 1
 
         event = Event.objects.create(**validated_data)
+        if is_from_integration(request) and event.unlink_source:
+            LOGGER.info(
+                'Got update from integration for event %s but not going to '
+                'process it', event.id
+            )
+            return event
 
         game_profile = event.competition.game_profile
         if validated_data.get('game_profile'):
@@ -393,7 +416,6 @@ class EventSerializer(serializers.ModelSerializer):
         )
         validated_data['event_closed_date'] = event.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if event.event_closed_date else None
 
-        request = self.context['request']
         try:
             log_data = validated_data
             log_data['game_profile'] = (
@@ -408,15 +430,16 @@ class EventSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        is_from_integration = False
         request = self.context.get('request')
-        if request and request.META and \
-                'HTTP_USER_AGENT' in request.META:
-            is_from_integration = \
-                'esports-data' in request.META.get('HTTP_USER_AGENT')
 
-        LOGGER.debug('competition %s', validated_data.get('competition'))
-        if is_from_integration:
+        if is_from_integration(request):
+            if instance.unlink_source:
+                LOGGER.info(
+                    'Got an update from integration for event: %s but not '
+                    'going to update it', instance.id
+                )
+                return instance
+
             old_validated_data = validated_data
             validated_data = {}
             validated_data['event_date'] = old_validated_data.get('event_date')
@@ -477,7 +500,6 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data['event_date'] = instance.event_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_date', False) else None
         validated_data['event_closed_date'] = instance.event_closed_date.strftime('%Y-%m-%d %H:%M:%S') if validated_data.get('event_closed_date', False) else None
 
-        request = self.context['request']
         audit = CassAuditLogs.esport_audit_logs(instance.id, 'Update', 'Event', 'Event', validated_data, request.user.username)
 
         if instance.changes():
@@ -525,7 +547,8 @@ class EventSerializer(serializers.ModelSerializer):
             "game_profile_id": game_profile_id,
             "game_profile_name": game_profile_name,
             'source': obj.source,
-            'source_id': obj.source_id
+            'source_id': obj.source_id,
+            'unlink_source': obj.unlink_source
         }
 
 
@@ -546,6 +569,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'game_type', 'name', 'short_name', 'participant_type',
             'participant_logo', 'status', 'source', 'source_id',
+            'unlink_source'
         )
 
     def validate(self, data):
@@ -576,6 +600,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        request = self.context.get('request')
         if validated_data.get('source') and \
                 validated_data.get('source_id'):
             instance = Participant.objects.filter(
@@ -587,6 +612,12 @@ class ParticipantSerializer(serializers.ModelSerializer):
                 return self.update(instance, validated_data)
 
         participant = Participant.objects.create(**validated_data)
+        if is_from_integration(request) and participant.unlink_source:
+            LOGGER.info(
+                'Got an update from integration for participant %s but not '
+                'going to update it', participant.id
+            )
+            return participant
 
         validated_data['game_type'] = participant.game_type.id
         validated_data.pop('participant_logo',False)
@@ -596,14 +627,16 @@ class ParticipantSerializer(serializers.ModelSerializer):
         return participant
 
     def update(self, instance, validated_data):
-        is_from_integration = False
         request = self.context.get('request')
-        if request and request.META and \
-                'HTTP_USER_AGENT' in request.META:
-            is_from_integration = \
-                'esports-data' in request.META.get('HTTP_USER_AGENT')
 
-        if is_from_integration:
+        if is_from_integration(request):
+            if instance.unlink_source:
+                LOGGER.info(
+                    'Got an update from integration for participant %s but '
+                    'not going to update it', instance.id
+                )
+                return instance
+
             if instance.short_name:
                 # Don't update instance short_name if its not empty
                 validated_data.pop('short_name', None)
@@ -649,7 +682,8 @@ class ParticipantSerializer(serializers.ModelSerializer):
             'participant_logo': participant_logo,
             'status': obj.status,
             'source': obj.source,
-            'source_id': obj.source_id
+            'source_id': obj.source_id,
+            'unlink_source': obj.unlink_source
         }
 
 class OddsSerializer(serializers.ModelSerializer):
