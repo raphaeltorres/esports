@@ -34,7 +34,14 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
     permission_classes = [IsAuthenticated, ]
 
     def get_queryset(self):
-        return Event.objects.filter(status=True).exclude(resultprocessing_event__settlement_status='Processed').order_by('event_date').distinct().values_list('id',flat=True)
+        return Event.objects.filter(
+                    status=True, 
+                    date_created__gte='2018-10-21 00:00:00'
+                ).exclude(
+                    resultprocessing_event__settlement_status='Processed'
+                ).order_by(
+                    'event_date'
+                ).distinct().values_list('id',flat=True)
 
     def list(self, request):
         events = []
