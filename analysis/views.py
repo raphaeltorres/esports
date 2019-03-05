@@ -119,7 +119,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
             event_bets = {}
             total = 'total_ticket_amount'
 
-            for bt in bets:
+            for bt in bets.limit(None):
                 bet_selection_type = bt.bet_selection_type
                 bet_result_type = bt.bet_result_type
                 handicap = math.floor(bt.handicap) if bt.handicap else None
