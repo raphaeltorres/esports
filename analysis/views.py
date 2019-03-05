@@ -101,7 +101,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                             WHERE event_id IN ({}) and bet_type_name != '1x2'
                             AND bet_type_selection IS NOT NULL AND market_option IN ('match','map')
                             GROUP BY event_id, ev.name, scoreline, market_option
-                            ORDER BY event_date DESC
+                            ORDER BY event_date ASC
                             """.format(ids)
                 cursor.execute(sql)
                 desc = cursor.description
