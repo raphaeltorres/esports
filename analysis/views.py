@@ -107,7 +107,14 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 desc = cursor.description
                 data = cursor.fetchall()
             
-            bets = BetPlacement.objects.filter(combo_status=False)
+            start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+
+            bets = BetPlacement.objects.filter(
+                        combo_status=False, 
+                        date_created__gte=start_date, 
+                        date_created__lte=end_date
+                    )
 
             event_bets = {}
             total = 'total_ticket_amount'
