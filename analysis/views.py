@@ -164,18 +164,16 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                             event_bets[event_id][market_option]['sp'][selection_a] += (-bt.bet_amount)
                     elif handicap and bet_selection_type in ['over', 'under']:
                         for ou in ou_focus_from_to:
-                            if 'ou_group' in event_bets[event_id]:
-                                if ou not in event_bets[event_id]['ou_group']:
-                                    event_bets[event_id]['ou_group'][ou] = {
-                                        'winloss': 0
-                                    }
+                            if ou not in event_bets[event_id]['ou_group']:
+                                event_bets[event_id]['ou_group'][ou] = {
+                                    'winloss': 0
+                                }
                             
-                                if bet_selection_type == 'over':
-                                    winloss = (round(bt.winnings,2) - bt.bet_amount) if ou > handicap else (-bt.bet_amount)
-                                if bet_selection_type == 'under':
-                                    winloss = (round(bt.winnings,2) - bt.bet_amount) if ou < handicap else (-bt.bet_amount)
-
-                                event_bets[event_id][market_option]['ou_group'][ou]['winloss'] = event_bets[event_id]['ou_group'][ou]['winloss'] + winloss
+                            if bet_selection_type == 'over':
+                                winloss = (round(bt.winnings,2) - bt.bet_amount) if ou > handicap else (-bt.bet_amount)
+                            if bet_selection_type == 'under':
+                                winloss = (round(bt.winnings,2) - bt.bet_amount) if ou < handicap else (-bt.bet_amount)
+                            event_bets[event_id][market_option]['ou_group'][ou]['winloss'] = event_bets[event_id]['ou_group'][ou]['winloss'] + winloss
                     else:
                         handicap_value = bt.handicap
                         for sc in scoreline_from_to:
