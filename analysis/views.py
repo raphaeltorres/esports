@@ -158,7 +158,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                             event_bets[event_id][market_option]['sp'][selection_a] += (-bt.bet_amount)
                     elif handicap and bet_selection_type in ['over', 'under']:
                         for ou in ou_focus_from_to:
-                            if 'ou_group' not in event_bets[event_id]:
+                            if 'ou_group' in event_bets[event_id]:
                                 if ou not in event_bets[event_id]['ou_group']:
                                     event_bets[event_id]['ou_group'][ou] = {
                                         'winloss': 0
