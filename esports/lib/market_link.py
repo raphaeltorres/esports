@@ -15,38 +15,35 @@ def crossmarket(obj, odds):
 		oddsA_key = ''.join(odds.keys()) if odds.keys() else None
 		oddsA_val = odds.get(oddsA_key)
 
-		for ok,ov in obj.odds.items():
-			if ok != oddsA_key:
-				link_odds_key = ok
-				link_odds_val = ov
+		# for ok,ov in obj.odds.items():
+		# 	if ok != oddsA_key:
+		# 		link_odds_key = ok
+		# 		link_odds_val = ov
+		market_link_group = list(obj.market_link.values())[0]
 
-		conn, desc = get_market_links(obj)
+		if market_link_group:
 
-		for row in conn.fetchall():
-			raw = dict(zip([col[0] for col in desc], row))
+			conn, desc = get_market_links(obj)
 
-			link_odds_id = raw.get('id') # odds_id
-			market_link = json.loads(raw.get('market_link')) # grouping
+			for row in conn.fetchall():
+				raw = dict(zip([col[0] for col in desc], row))
 
-			for k, v in market_link.items():
-				o = Odds.objects.get(pk=link_odds_id)
-				sets = handle_sets(o, k, oddsA_val)
+				link_odds_id = raw.get('id') # odds_id
+				market_link = json.loads(raw.get('market_link')) # grouping
 
-				# if v == 1.2:
-				# 	sets = handle_sets(o, k, link_odds_val)
-				# if v == 1.1:
-				# 	sets = handle_sets(o, k, oddsA_val)
+				for k, v in market_link.items():
+					o = Odds.objects.get(pk=link_odds_id)
+					sets = handle_sets(o, k, oddsA_val)
+
+					# if v == 1.2:
+					# 	sets = handle_sets(o, k, link_odds_val)
+					# if v == 1.1:
+					# 	sets = handle_sets(o, k, oddsA_val)
 
 
 def get_market_links(obj):
 
 	market_link_group = list(obj.market_link.values())[0]
-	print(".......................")
-	print(market_link_group)
-
-	ml_where = ""
-	if market_link_group:
-		ml_where = "AND market_link LIKE '%{}%'".format(market_link_group)
 
 	conn = connection.cursor()
 	sql = """SELECT id, odds, market_link, game_market_name
@@ -54,8 +51,7 @@ def get_market_links(obj):
 			 WHERE event_id = {}
 			 AND json_length(market_link) > 0
 			 AND id != {}
-			 {}""".format(obj.event_id, obj.id, ml_where)
-
+			 AND market_link LIKE '%{}%'""".format(obj.event_id, obj.id, market_link_group)
 
 	print(sql)
 
