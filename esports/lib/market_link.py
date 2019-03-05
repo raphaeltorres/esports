@@ -30,20 +30,25 @@ def crossmarket(obj, odds):
 
 			for k, v in market_link.items():
 				o = Odds.objects.get(pk=link_odds_id)
+				sets = handle_sets(o, k, oddsA_val)
 
-				if v == 1.2:
-					sets = handle_sets(o, k, link_odds_val)
-				if v == 1.1:
-					sets = handle_sets(o, k, oddsA_val)
+				# if v == 1.2:
+				# 	sets = handle_sets(o, k, link_odds_val)
+				# if v == 1.1:
+				# 	sets = handle_sets(o, k, oddsA_val)
 
 
 def get_market_links(obj):
+
+	market_link_group = list(obj.market_link.values())[0]
+
 	conn = connection.cursor()
 	sql = """SELECT id, odds, market_link, game_market_name
 			 FROM competition_odds
 			 WHERE event_id = {}
 			 AND json_length(market_link) > 0
-			 AND id != {}""".format(obj.event_id, obj.id)
+			 AND id != {}
+			 AND market_link LIKE '%: {}%'""".format(obj.event_id, obj.id, market_link_group)
 
 	conn.execute(sql)
 	desc = conn.description
