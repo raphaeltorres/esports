@@ -48,7 +48,7 @@ def get_market_links(obj):
 			 WHERE event_id = {}
 			 AND json_length(market_link) > 0
 			 AND id != {}
-			 AND market_link LIKE '%: {}%'""".format(obj.event_id, obj.id, market_link_group)
+			 AND market_link LIKE '%{}%'""".format(obj.event_id, obj.id, market_link_group)
 
 	conn.execute(sql)
 	desc = conn.description
