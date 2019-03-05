@@ -9,31 +9,32 @@ def crossmarket(obj, odds):
 	obj = Odds Object
 	odds = Odds parameters
 	'''
+	if obj.market_link:
 
-	# Changed Odds
-	oddsA_key = ''.join(odds.keys()) if odds.keys() else None
-	oddsA_val = odds.get(oddsA_key)
+		# Changed Odds
+		oddsA_key = ''.join(odds.keys()) if odds.keys() else None
+		oddsA_val = odds.get(oddsA_key)
 
-	for ok,ov in obj.odds.items():
-		if ok != oddsA_key:
-			link_odds_key = ok
-			link_odds_val = ov
+		for ok,ov in obj.odds.items():
+			if ok != oddsA_key:
+				link_odds_key = ok
+				link_odds_val = ov
 
-	conn, desc = get_market_links(obj)
+		conn, desc = get_market_links(obj)
 
-	for row in conn.fetchall():
-		raw = dict(zip([col[0] for col in desc], row))
+		for row in conn.fetchall():
+			raw = dict(zip([col[0] for col in desc], row))
 
-		link_odds_id = raw.get('id') # odds_id
-		market_link = json.loads(raw.get('market_link')) # grouping
+			link_odds_id = raw.get('id') # odds_id
+			market_link = json.loads(raw.get('market_link')) # grouping
 
-		for k, v in market_link.items():
-			o = Odds.objects.get(pk=link_odds_id)
+			for k, v in market_link.items():
+				o = Odds.objects.get(pk=link_odds_id)
 
-			if v == 1.2:
-				sets = handle_sets(o, k, link_odds_val)
-			if v == 1.1:
-				sets = handle_sets(o, k, oddsA_val)
+				if v == 1.2:
+					sets = handle_sets(o, k, link_odds_val)
+				if v == 1.1:
+					sets = handle_sets(o, k, oddsA_val)
 
 
 def get_market_links(obj):
