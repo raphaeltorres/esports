@@ -36,7 +36,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
     def get_queryset(self):
         return Event.objects.filter(
                     status=True, 
-                    date_created__gte='2018-10-21 00:00:00'
+                    event_date__gte='2018-10-21 00:00:00'
                 ).exclude(
                     resultprocessing_event__settlement_status='Processed'
                 ).order_by(
@@ -85,6 +85,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 sql = """SELECT
                             event_id as event_id, 
                             ev.name, 
+                            ev.event_date as event_date,
                             scoreline,
                             market_option,
                             CONCAT('[',GROUP_CONCAT(DISTINCT CONCAT('', 
@@ -100,6 +101,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                             WHERE event_id IN ({}) and bet_type_name != '1x2'
                             AND bet_type_selection IS NOT NULL AND market_option IN ('match','map')
                             GROUP BY event_id, ev.name, scoreline, market_option
+                            ORDER BY event_date DESC
                             """.format(ids)
                 cursor.execute(sql)
                 desc = cursor.description
@@ -218,6 +220,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                     'event_id' : raw.get('event_id'),
                     'name' : raw.get('name'),
                     'scoreline' : raw.get('scoreline'),
+                    'event_date' : raw.get('event_date')
                 })
 
                 if event_id not in odds_data:
@@ -347,5 +350,5 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
                 events.append(event_data[ev])
 
-        return Response(reversed(sorted(events, key=lambda k: k['event_id'])) , status=status.HTTP_200_OK)
+        return Response(events, status=status.HTTP_200_OK)
 
