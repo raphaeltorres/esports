@@ -41,6 +41,12 @@ def crossmarket(obj, odds):
 def get_market_links(obj):
 
 	market_link_group = list(obj.market_link.values())[0]
+	print(".......................")
+	print(market_link_group)
+
+	ml_where = ""
+	if market_link_group:
+		ml_where = "AND market_link LIKE '%: {}%'".format(market_link_group)
 
 	conn = connection.cursor()
 	sql = """SELECT id, odds, market_link, game_market_name
@@ -48,7 +54,10 @@ def get_market_links(obj):
 			 WHERE event_id = {}
 			 AND json_length(market_link) > 0
 			 AND id != {}
-			 AND market_link LIKE '%{}%'""".format(obj.event_id, obj.id, market_link_group)
+			 {}""".format(obj.event_id, obj.id, ml_where)
+
+
+	print(sql)
 
 	conn.execute(sql)
 	desc = conn.description
