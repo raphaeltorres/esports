@@ -46,7 +46,7 @@ def get_market_links(obj):
 
 	ml_where = ""
 	if market_link_group:
-		ml_where = "AND market_link LIKE '%: {}%'".format(market_link_group)
+		ml_where = "AND market_link LIKE '%{}%'".format(market_link_group)
 
 	conn = connection.cursor()
 	sql = """SELECT id, odds, market_link, game_market_name
