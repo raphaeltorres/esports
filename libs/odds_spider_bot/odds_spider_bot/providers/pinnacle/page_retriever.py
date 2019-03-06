@@ -29,7 +29,13 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
     def get_html_pages(self) -> Iterator[Dict[str, Any]]:
         try:
             self._setup_webdriver()
+            LOGGER.debug(
+                'Loading url: {}...'.format(self.driver.current_url)
+            )
             self.driver.get(self.TARGET_FIRST_URL)
+            LOGGER.debug(
+                'Finished loading url: {}'.format(self.driver.current_url)
+            )
             self._expand_esports_accordion()
 
             for game in self._expand_each_esports_game_accordion():
@@ -44,27 +50,35 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             LOGGER.debug('Got %s in %s', e, self.driver.current_url)
             raise e
         finally:
+            LOGGER.debug('Cleaning up & closing browser...')
             if self.driver:
                 self.driver.quit()
+            LOGGER.debug('Done cleaning up & closing browser')
 
     def get_html_page_from_url(self, url: str) -> Iterator[Dict[str, Any]]:
         if not url or not url.startswith(self.TARGET_BASE_URL):
             return
         try:
             self._setup_webdriver()
+            LOGGER.debug('Loading url: {}...'.format(url))
             self.driver.get(url)
+            LOGGER.debug('Loaded url: {}...'.format(url))
 
             for _ in self._click_each_market():
+                LOGGER.debug('yielding: {}...'.format(self.driver.current_url))
                 yield {
                     'type': self.MATCH_RESULT_PAGE,
                     'url': self.driver.current_url,
                     'html': self.driver.page_source
                 }
         finally:
+            LOGGER.debug('Cleaning up & closing browser...')
             if self.driver:
                 self.driver.quit()
+            LOGGER.debug('Done cleaning up & closing browser')
 
     def _expand_esports_accordion(self) -> None:
+        LOGGER.debug('Locating esports accordion...')
         esports_bt = self.webdriverext.get_visible_element_by_xpath(
             '//ul/li/span[contains(text(), "Match Odds") and '
             'contains(@class, "text")]/..//li'
@@ -73,11 +87,14 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             wait=5,
             is_clickable=True
         )
+        LOGGER.debug('Located esports accordion')
         if not esports_bt:
             msg = 'Unable to get clickable element for esports accordion'
             LOGGER.error(msg)
+            self.webdriverext.create_screenshot()
             raise ValueError(msg)
         esports_bt.click()
+        LOGGER.debug('Clicked on esports accordion to expand it')
 
     def _expand_each_esports_game_accordion(self) -> Iterator[str]:
         game_accordion_xpath = (
@@ -89,6 +106,7 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             '/span[contains(@class, "trigger")]/..'
         )
 
+        LOGGER.debug('Locating game accordions...')
         # Make sure that game accordions are already interactable
         # before counting and iterating over them
         self.webdriverext.get_visible_element_by_xpath(
@@ -100,8 +118,10 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
         game_accordion_bt_count = len(self.driver.find_elements_by_xpath(
             game_accordion_xpath
         ))
+        LOGGER.debug('Located game accordions: %s', game_accordion_bt_count)
 
         for index in range(1, game_accordion_bt_count+1):
+            LOGGER.debug('Locating game accordion index: %s', index)
             game_accordion_bt = self.webdriverext.get_visible_element_by_xpath(
                 '({})[{}]'.format(
                     game_accordion_xpath,
@@ -118,10 +138,12 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
                 )
                 continue
 
+            LOGGER.debug('Located game accordion index: %s', index)
             game_accordion_bt.click()  # open accordion
 
             yield game_accordion_bt.text
 
+            LOGGER.debug('Locating game accordion for close index: %s', index)
             game_accordion_bt = self.webdriverext.get_visible_element_by_xpath(
                 '({})[{}]'.format(
                     game_accordion_xpath,
@@ -137,9 +159,11 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
                     index
                 )
                 continue
+            LOGGER.debug('Located game accordion for close index: %s', index)
             game_accordion_bt.click()  # close accordion
 
     def _click_each_tournaments(self, game: str) -> Iterator[str]:
+        LOGGER.debug('Locating game tournament accordion: %s', game)
         tournament_elem_xpath = (
             '//ul/li/span[contains(text(), "Match Odds") '
             'and contains(@class, "text")]/..//li'
@@ -156,27 +180,44 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
         tournament_elem_count = len(self.driver.find_elements_by_xpath(
             tournament_elem_xpath
         ))
+        LOGGER.debug(
+            'Located game tournament accordion: %s, %s',
+            game, tournament_elem_count
+        )
 
         for index in range(1, tournament_elem_count+1):
+            LOGGER.debug('Locating game tournament accordion index: %s', index)
             tournament_elem = self.webdriverext.get_visible_element_by_xpath(
                 '({0})[{1}]'.format(tournament_elem_xpath, index),
-                wait=5
+                wait=2,
+                is_clickable=True
             )
             if not tournament_elem:
                 LOGGER.warning(
                     'Unable to get visible tournament element %s',
                     index
                 )
+                self.webdriverext.create_screenshot()
                 continue
             tournament_name = tournament_elem.text
+            LOGGER.debug('Located game tournament accordion index: %s', index)
             tournament_elem.click()
 
+            LOGGER.debug('Locating game tournament table: %s', tournament_name)
             # wait for tournament name to be displayed as table title
-            self.webdriverext.get_visible_element_by_xpath(
+            tournament_elem = self.webdriverext.get_visible_element_by_xpath(
                 tournament_h1_elem_xpath.format(tournament_name),
-                wait=5
+                wait=2
             )
+            if not tournament_elem:
+                LOGGER.warning(
+                    'Unable to get visible main table tournament element %s',
+                    index
+                )
+                self.webdriverext.create_screenshot()
+                continue
 
+            LOGGER.debug('Located game tournament table: %s', tournament_name)
             yield tournament_name
 
     def _click_each_market(self) -> Iterator[str]:
@@ -189,18 +230,17 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             market_bt_xpath
         ))
 
-        wait = WebDriverWait(self.driver, 10)
-
         for index in range(1, market_bt_count+1):
-            try:
-                market_bt = wait.until(
-                    EC.visibility_of_element_located((
-                        By.XPATH, '({0})[{1}]'.format(market_bt_xpath, index)
-                    ))
-                )
-                market_bt.click()
-            except TimeoutException:
+            LOGGER.debug('Locating visible market index: %s', index)
+            market_bt = self.webdriverext.get_visible_element_by_xpath(
+                '({0})[{1}]'.format(market_bt_xpath, index),
+                wait=3,
+                is_clickable=True
+            )
+            if not market_bt:
+                LOGGER.warning('Unable to get visible market index: %s', index)
                 continue
+            market_bt.click()
 
             if self.driver.find_elements_by_xpath(
                 '//div[not(contains(@class, "ng-hide"))]'

@@ -31,21 +31,22 @@ class StandardResultsSetPagination(PageNumberPagination):
 
 
 def _on_demand_crawl_thread(url: str):
-    config = get_odds_spider_bot_config_by_url(url)
-    browser = config['browser']
-    use_proxy = config['use_proxy']
-
-    crawler = Crawler(
-        settings.SPIDER_BOT_ESPORTS_USERNAME,
-        settings.SPIDER_BOT_ESPORTS_PASSWORD,
-        settings.SPIDER_BOT_ESPORTS_BASE_API_URL,
-        use_proxy=use_proxy,
-        proxy=settings.SPIDER_BOT_PROXY,
-        browser=browser
-    )
-    LOGGER.debug("Thread started for %s", url)
     try:
+        config = get_odds_spider_bot_config_by_url(url)
+        browser = config['browser']
+        use_proxy = config['use_proxy']
+
+        crawler = Crawler(
+            settings.SPIDER_BOT_ESPORTS_USERNAME,
+            settings.SPIDER_BOT_ESPORTS_PASSWORD,
+            settings.SPIDER_BOT_ESPORTS_BASE_API_URL,
+            use_proxy=use_proxy,
+            proxy=settings.SPIDER_BOT_PROXY,
+            browser=browser
+        )
+        LOGGER.debug("Thread started for %s", url)
         crawler.crawl_single_page(url)
+        LOGGER.debug("Thread done for %s", url)
     except Exception:
         LOGGER.exception(
             'Got an error in while trying to crawl '
@@ -153,8 +154,10 @@ class OddsComparisonSourceViewSet(
                 thread.start()
                 thread_list.append(thread)
 
+            LOGGER.debug('Joining threads now...')
             for thread in thread_list:
                 thread.join()
+            LOGGER.debug('Threads joined')
 
         serializer = self.get_serializer(self.get_queryset().get(pk=pk))
         return Response(serializer.data)

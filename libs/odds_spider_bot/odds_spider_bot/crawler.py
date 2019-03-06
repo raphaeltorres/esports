@@ -112,6 +112,7 @@ class Crawler:
                 else:
                     es_session.create_odds_comparison_source(data)
                 LOGGER.debug('new data : %s', data)
+        LOGGER.debug('Done crawling url: %s', url)
 
     def _get_esports_game_name(self, game_name: str) -> str:
         for key, values in GAME_NAME_MAP.items():

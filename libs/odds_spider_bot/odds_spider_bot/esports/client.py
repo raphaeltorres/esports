@@ -26,10 +26,14 @@ class EsportsClient:
     @contextmanager
     def session(self) -> Iterator['EsportsClient']:
         try:
+            LOGGER.debug('Starting esports client session...')
             self.start_session()
+            LOGGER.debug('Done starting esports client session.')
             yield self
         finally:
+            LOGGER.debug('Stoping esports client session...')
             self.stop_session()
+            LOGGER.debug('Done stoping esports client session.')
 
     def start_session(self) -> None:
         self.request_session = requests.Session()

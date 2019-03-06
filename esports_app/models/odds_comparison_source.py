@@ -32,8 +32,8 @@ class OddsComparisonSource(DateTimeTrackedModel):
         ordering = ['-source_event_date']
 
     def __str__(self) -> str:
-        return '{} {} {}'.format(
-            self.source_name, self.source_game, self.source_event_date
+        return '{} - {}'.format(
+            self.source_name, self.source_game
         )
 
     @staticmethod
