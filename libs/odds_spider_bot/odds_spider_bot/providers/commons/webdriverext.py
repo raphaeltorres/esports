@@ -1,4 +1,5 @@
 from typing import Optional
+import logging
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.action_chains import ActionChains
@@ -9,6 +10,9 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 
+LOGGER = logging.getLogger(__name__)
+
+
 class WebDriverExt:
     def __init__(self, webdriver: WebDriver) -> None:
         self._webdriver = webdriver
@@ -17,7 +21,11 @@ class WebDriverExt:
         try:
             elem = self._webdriver.find_element_by_xpath(xpath)
             return elem is not None
-        except NoSuchElementException:
+        except NoSuchElementException as exception:
+            LOGGER.info(
+                'NoSuchElementException while checking element: %s',
+                exception
+            )
             return False
 
     def get_element_by_xpath(
@@ -28,14 +36,22 @@ class WebDriverExt:
         if not wait:
             try:
                 return self._webdriver.find_element_by_xpath(xpath)
-            except NoSuchElementException:
+            except NoSuchElementException as exception:
+                LOGGER.info(
+                    'NoSuchElementException while locating element: %s',
+                    exception
+                )
                 return None
         else:
             try:
                 return WebDriverWait(self._webdriver, wait).until(
                     EC.presence_of_element_located((By.XPATH, xpath))
                 )
-            except TimeoutException:
+            except TimeoutException as exception:
+                LOGGER.info(
+                    'Timeout exception while waiting to locate element: %s',
+                    exception
+                )
                 return None
 
     def get_visible_element_by_xpath(
@@ -45,22 +61,26 @@ class WebDriverExt:
             is_clickable: bool = False
     ) -> Optional[WebElement]:
         try:
-            wait = WebDriverWait(self._webdriver, wait)
+            driver_wait = WebDriverWait(self._webdriver, wait)
             element = None
             if is_clickable:
-                element = wait.until(
+                element = driver_wait.until(
                     EC.element_to_be_clickable((By.XPATH, xpath))
                 )
             else:
-                element = wait.until(
+                element = driver_wait.until(
                     EC.visibility_of_element_located((By.XPATH, xpath))
                 )
 
             if element:
-               actions = ActionChains(self._webdriver)
-               actions.move_to_element(element).perform()
+                actions = ActionChains(self._webdriver)
+                actions.move_to_element(element).perform()
             return element
-        except TimeoutException:
+        except TimeoutException as exception:
+            LOGGER.info(
+                'Timeout exception while locating visible element: %s',
+                exception
+            )
             return None
 
     @property
