@@ -147,6 +147,9 @@ class CompetitionSerializer(serializers.ModelSerializer):
         instance.source_id = validated_data.get(
             'source_id', instance.source_id
         )
+        instance.unlink_source = validated_data.get(
+            'unlink_source', instance.unlink_source
+        )
 
         validated_data['game_type'] = instance.game_type.id
         validated_data['game_profile'] = (
@@ -484,6 +487,9 @@ class EventSerializer(serializers.ModelSerializer):
         instance.source = validated_data.get('source', instance.source)
         instance.source_id = \
             validated_data.get('source_id', instance.source_id)
+        instance.unlink_source = validated_data.get(
+            'unlink_source',  instance.unlink_source
+        )
         instance.game_profile = validated_data.get(
             'game_profile', instance.game_profile
         )
@@ -651,6 +657,9 @@ class ParticipantSerializer(serializers.ModelSerializer):
         instance.source = validated_data.get('source', instance.source)
         instance.source_id = validated_data.get(
             'source_id', instance.source_id
+        )
+        instance.unlink_source = validated_data.get(
+            'unlink_source',  instance.unlink_source
         )
 
         validated_data['game_type'] = instance.game_type.id
