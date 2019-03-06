@@ -358,5 +358,5 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
                 events.append(event_data[ev])
 
-        return Response(events, status=status.HTTP_200_OK)
+        return Response(sorted(events, key=lambda k: k['event_date']), status=status.HTTP_200_OK)
 
