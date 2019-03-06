@@ -135,6 +135,7 @@ class Bet365OddsPageRetriever(BasePageRetriever):
         if not elem:
             msg = 'Unable to get clickable elem to home in landing page'
             LOGGER.error(msg)
+            self.webdriverext.create_screenshot()
             raise ValueError(msg)
         elem.click()
 
@@ -147,6 +148,7 @@ class Bet365OddsPageRetriever(BasePageRetriever):
         if not elem:
             msg = 'Unable to get clickable elem for esports page in home page'
             LOGGER.error(msg)
+            self.webdriverext.create_screenshot()
             raise ValueError(msg)
         elem.click()
 
@@ -203,7 +205,9 @@ class Bet365OddsPageRetriever(BasePageRetriever):
         )
         if not match_line_bt_elem:
             LOGGER.warning(
-                'Unable to get clickable element to go to market detail page'
+                'Unable to get clickable element to go to market detail page '
+                'in %s',
+                self.driver.current_url
             )
             return
 
@@ -232,8 +236,8 @@ class Bet365OddsPageRetriever(BasePageRetriever):
             )
             if not match_home_elem:
                 LOGGER.warning(
-                    'Unable to get clickable match home element: %s',
-                    match_home_elem
+                    'Unable to get clickable match home element: %s, %s',
+                    match_home_elem, self.driver.current_url
                 )
                 continue
 

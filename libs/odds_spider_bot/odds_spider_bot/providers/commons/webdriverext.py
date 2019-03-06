@@ -1,5 +1,7 @@
 from typing import Optional
+import datetime
 import logging
+import os
 
 from selenium.common.exceptions import NoSuchElementException, TimeoutException
 from selenium.webdriver.common.action_chains import ActionChains
@@ -14,6 +16,8 @@ LOGGER = logging.getLogger(__name__)
 
 
 class WebDriverExt:
+    SCREENSHOT_PATH = '/tmp/esports-crawl-screenshots/'
+
     def __init__(self, webdriver: WebDriver) -> None:
         self._webdriver = webdriver
 
@@ -23,8 +27,8 @@ class WebDriverExt:
             return elem is not None
         except NoSuchElementException as exception:
             LOGGER.info(
-                'NoSuchElementException while checking element: %s',
-                exception
+                'NoSuchElementException while checking element: %s, %s',
+                xpath, exception
             )
             return False
 
@@ -38,8 +42,8 @@ class WebDriverExt:
                 return self._webdriver.find_element_by_xpath(xpath)
             except NoSuchElementException as exception:
                 LOGGER.info(
-                    'NoSuchElementException while locating element: %s',
-                    exception
+                    'NoSuchElementException while locating element: %s, %s',
+                    xpath, exception
                 )
                 return None
         else:
@@ -49,8 +53,8 @@ class WebDriverExt:
                 )
             except TimeoutException as exception:
                 LOGGER.info(
-                    'Timeout exception while waiting to locate element: %s',
-                    exception
+                    'Timeout exception while waiting to locate element %s, %s',
+                    xpath, exception
                 )
                 return None
 
@@ -78,11 +82,18 @@ class WebDriverExt:
             return element
         except TimeoutException as exception:
             LOGGER.info(
-                'Timeout exception while locating visible element: %s',
-                exception
+                'Timeout exception while locating visible element: %s, %s',
+                xpath, exception
             )
             return None
 
     @property
     def webdriver(self) -> WebDriver:
         return self._webdriver
+
+    def create_screenshot(self) -> None:
+        os.makedirs(self.SCREENSHOT_PATH, exist_ok=True)
+        now = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+        self._webdriver.save_screenshot(
+            '{}{}.png'.format(self.SCREENSHOT_PATH, now)
+        )

@@ -29,12 +29,17 @@ class Bet188OddsPageRetriever(BasePageRetriever):
     def get_html_pages(self) -> Iterator[Dict[str, Any]]:
         try:
             self._setup_webdriver()
+            LOGGER.debug('Loading url: %s', self.TARGET_FIRST_URL)
             self.driver.get(self.TARGET_FIRST_URL)
+            LOGGER.debug('Done loading url: %s', self.TARGET_FIRST_URL)
 
+            LOGGER.debug('Checking if we get a forbidden page')
             if self._is_forbidden():
                 return
 
+            LOGGER.debug('Moving to esports home...')
             self._move_to_esports_home()
+            LOGGER.debug('Done moving to esports home')
 
             for _ in self._move_to_each_upcoming_bets_page():
                 self._switch_to_esports_iframe()
@@ -79,6 +84,7 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             is_clickable=True
         )
         if not esports_menu_element:
+            self.webdriverext.create_screenshot()
             raise RuntimeError('Unable to find esports in menu bar')
         esports_menu_element.click()
 
