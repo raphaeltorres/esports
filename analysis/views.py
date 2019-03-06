@@ -35,7 +35,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
     def get_queryset(self):
         return Event.objects.filter(
-                    status=True, 
+                    status=True,
                     event_date__gte='2018-10-21 00:00:00'
                 ).exclude(
                     resultprocessing_event__settlement_status='Processed'
@@ -57,7 +57,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         scoreline_focus_to = request.query_params.get('scoreline_focus_to', 0)
         ou_focus_from = request.query_params.get('ou_focus_from', 0)
         ou_focus_to = request.query_params.get('ou_focus_to', 0)
-        inplay = request.query_params.get('inplay') 
+        inplay = request.query_params.get('inplay')
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
         if inplay == 'false':
@@ -83,17 +83,17 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
             with connection.cursor() as cursor:
                 sql = """SELECT
-                            event_id as event_id, 
-                            ev.name, 
+                            event_id as event_id,
+                            ev.name,
                             ev.event_date as event_date,
                             scoreline,
                             market_option,
-                            CONCAT('[',GROUP_CONCAT(DISTINCT CONCAT('', 
+                            CONCAT('[',GROUP_CONCAT(DISTINCT CONCAT('',
                                 JSON_OBJECT(
                                     'bet_type_name', bt.short_name,
                                     'market_option', market_option,
                                     'selection', bet_type_selection
-                                    ), 
+                                    ),
                             '') ORDER BY bet_type_name DESC), ']') as odds_data
                             FROM competition_odds co
                             LEFT JOIN event ev ON ev.id = co.event_id
@@ -106,12 +106,12 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 cursor.execute(sql)
                 desc = cursor.description
                 data = cursor.fetchall()
-            
+
             start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
             end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
 
             bets = BetPlacement.objects.filter(
-                        date_created__gte=start_date, 
+                        date_created__gte=start_date,
                         date_created__lte=end_date
                     )
 
@@ -129,14 +129,14 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 market_option = bt.market_option
 
                 if market_option:
-                    
+
                     if bt.event_id not in event_bets:
                         event_bets[event_id] = {
                             'map' : {
                                 'win_group': {},
                                 'ou_group' : {},
                                 'sp' : {
-                                    selection_a : 0, 
+                                    selection_a : 0,
                                     selection_b : 0
                                 }
                             },
@@ -144,7 +144,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                 'win_group': {},
                                 'ou_group' : {},
                                 'sp' : {
-                                    selection_a : 0, 
+                                    selection_a : 0,
                                     selection_b : 0
                                 }
                             }
@@ -169,7 +169,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                     event_bets[event_id]['ou_group'][ou] = {
                                         'winloss': 0
                                     }
-                            
+
                                 if bet_selection_type == 'over':
                                     winloss = (round(bt.winnings,2) - bt.bet_amount) if ou > handicap else (-bt.bet_amount)
                                 if bet_selection_type == 'under':
@@ -179,8 +179,9 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                     else:
                         handicap_value = bt.handicap
                         for sc in scoreline_from_to:
-                            home = sc if sc >= 0 else 0 
+                            home = sc if sc >= 0 else 0
                             away = 0 if sc >= 0 else abs(sc)
+                            winner = None
                             if sc not in event_bets[event_id][market_option]['win_group']:
                                 event_bets[event_id][market_option]['win_group'][sc] = []
 
@@ -202,7 +203,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                     winner = 'away'
                                 else:
                                     winner = 'draw'
-                                                    
+
                             if winner == bet_selection_type and winner != 'draw':
                                 event_bets[event_id][market_option]['win_group'][sc].append(win_loss)
                             elif winner =='draw':
@@ -233,7 +234,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 if event_id not in odds_data:
                     odds_data[event_id] = []
                 odds_data[event_id] = odds_data[event_id] + odds
-            
+
             for ev in event_data:
                 event_id = ev
                 focus = {}
@@ -267,7 +268,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
                         if 'sp' not in focus[market_option] and rw['selection']:
                             focus[market_option]['sp'] = []
-                        
+
                         if rw['selection']:
                             focus[market_option]['sp'].append({
                                 'name' : 'SP',
@@ -316,7 +317,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                     'win_loss' : ou_win_loss
                                 })
                                 ou_analysis.append(ou_data)
-                            
+
                             analysis.append({
                                 'market_option' : fc,
                                 'market_type' : markets.upper(),
@@ -334,16 +335,16 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                 data = {
                                     'focus' : '/'.join(map(str, proposition[sp])),
                                 }
-                                
+
                                 if event_id in event_bets:
                                     sp_win_loss = event_bets[event_id][fc]['sp'][selection_a] if sp == selection_a else event_bets[event_id][fc]['sp'][selection_b]
-            
+
                                 data.update({
                                     'win_loss' : sp_win_loss
                                 })
 
                                 sp_analyis.append(data)
-                            
+
                             analysis.append({
                                 'market_option' : fc,
                                 'market_type' : markets.upper(),
