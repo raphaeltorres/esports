@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 from odds_spider_bot.base_odds_spider_bot import BaseOddsSpiderBot
 
 from .page_retriever import GGBetOddsPageRetriever
+from .game_detail_parser import GameDetailParser
 from .upcoming_games_parser import UpcomingGamesParser
 
 LOGGER = logging.getLogger(__name__)
@@ -56,4 +57,7 @@ class GGBetOddsSpiderBot(BaseOddsSpiderBot):
     def _parse_odds_from_page(
             self, page_type: str, html: str
     ) -> Iterator[Dict[str, Any]]:
-        yield from UpcomingGamesParser(html).parse()
+        if GGBetOddsPageRetriever.UPCOMING_GAME_LIST_PAGE:
+            yield from UpcomingGamesParser(html).parse()
+        elif GGBetOddsPageRetriever.UPCOMING_GAME_DETAIL_PAGE:
+            yield from GameDetailParser(html).parse()

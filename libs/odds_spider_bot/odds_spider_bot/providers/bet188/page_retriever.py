@@ -98,7 +98,11 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             '//a/p[contains(text(), "Starts In:")]'
         )
 
-        self.webdriverext.get_visible_element_by_xpath(match_xpath, wait=5)
+        self.webdriverext.get_visible_element_by_xpath(
+            match_xpath,
+            wait=15,
+            is_clickable=True
+        )
 
         match_count = 0
         for _ in range(10):
