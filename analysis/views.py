@@ -313,7 +313,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                                 if event_id in event_bets and event_bets[event_id][fc]['ou_group']:
                                     ou_win_loss = event_bets[event_id][fc]['ou_group'][ou]
                                 ou_data.update({
-                                    'win_loss' : ou_win_loss['winloss']
+                                    'win_loss' : ou_win_loss['winloss'] if 'winloss' in ou_win_loss else 0
                                 })
                                 ou_analysis.append(ou_data)
 
