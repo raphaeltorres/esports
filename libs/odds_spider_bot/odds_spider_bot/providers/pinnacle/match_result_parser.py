@@ -175,6 +175,9 @@ class MatchResultParser:
                     date_str, datetime.now().year, game_time.text
                 )
                 event_dt = datetime.strptime(datetime_str, "%a %d/%m %Y %H.%M")
+                # TODO double check time from pinnacle
+                # Last time it was checked it was UTC-7
+                event_dt = event_dt + timedelta(hours=7)
 
                 participants = [
                     elem.text.replace("(Kills)", "").strip()

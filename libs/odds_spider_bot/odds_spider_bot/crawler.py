@@ -115,9 +115,10 @@ class Crawler:
         LOGGER.debug('Done crawling url: %s', url)
 
     def _get_esports_game_name(self, game_name: str) -> str:
-        for key, values in GAME_NAME_MAP.items():
-            if game_name.lower() in values:
-                return key
+        #  Preserve name got from the crawl, use mapping in model
+        #  for key, values in GAME_NAME_MAP.items():
+        #      if game_name.lower() in values:
+        #          return key
         LOGGER.warning('Unable to find mapping of game name: %s', game_name)
         return game_name
 
