@@ -5,7 +5,11 @@ from django.db.models import Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from esports_app.models import OddsComparisonSource
+from esports_app.models import (
+    OddsComparisonGameMap,
+    OddsComparisonMarketMap,
+    OddsComparisonSource,
+)
 from competition.models import Event
 
 
@@ -75,4 +79,25 @@ def odds_comparison_source_event_id(sender, instance, **kwargs):
         'Event found for sourceID: %s -> eventID: %s',
         instance.pk, instance.event_id
     )
+    instance.save()
+
+
+@receiver(
+    post_save,
+    sender=OddsComparisonSource,
+    dispatch_uid='odds_comparison_source_set_game_map'
+)
+def odds_comparison_source_game_map(sender, instance, **kwargs):
+    if instance.odds_comparison_game_map:
+        return
+
+    if getattr(instance, '_receiver_game_map_processed', False):
+        return
+
+    instance.odds_comparison_game_map = OddsComparisonGameMap.objects.filter(
+        source_name=instance.source_name,
+        source_game=instance.source_game
+    ).first()
+
+    instance._receiver_game_map_processed = True
     instance.save()

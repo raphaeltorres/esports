@@ -5,8 +5,13 @@ import logging
 from django.db import transaction
 from rest_framework import serializers
 
-from esports_app.models import \
-    OddsComparisonSource, OddsComparisonMarket, OddsComparisonParticipant
+from esports_app.models import (
+    OddsComparisonGameMap,
+    OddsComparisonMarket,
+    OddsComparisonMarketMap,
+    OddsComparisonParticipant,
+    OddsComparisonSource,
+)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -21,13 +26,23 @@ class OddsComparisonParticipantSerializer(serializers.ModelSerializer):
         )
 
 
+class OddsComparisonMarketMapSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OddsComparisonMarketMap
+        fields = '__all__'
+
+
 class OddsComparisonMarketSerializer(serializers.ModelSerializer):
     odds_data = serializers.JSONField()
+    odds_comparison_market_map = OddsComparisonMarketMapSerializer(
+        required=False
+    )
+
     class Meta:
         model = OddsComparisonMarket
         fields = (
             'id', 'source_url', 'odds_comparison_source_id',
-            'source_market_name', 'odds_data',
+            'source_market_name', 'odds_data', 'odds_comparison_market_map',
             'date_time_created', 'date_time_modified',
         )
         read_only_fields = ('date_time_created', 'date_time_modified')
@@ -40,18 +55,25 @@ class OddsComparisonMarketSerializer(serializers.ModelSerializer):
         return ret
 
 
+class OddsComparisonGameMapSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OddsComparisonGameMap
+        fields = '__all__'
+
+
 class OddsComparisonSourceSerializer(serializers.ModelSerializer):
     odds_comparison_participants = \
             OddsComparisonParticipantSerializer(many=True)
     odds_comparison_markets = OddsComparisonMarketSerializer(many=True)
+    odds_comparison_game_map = OddsComparisonGameMapSerializer(required=False)
 
     class Meta:
         model = OddsComparisonSource
         fields = (
             'id', 'source_name', 'source_event_date',
             'source_game', 'event_id', 'odds_comparison_participants',
-            'odds_comparison_markets', 'date_time_created',
-            'date_time_modified'
+            'odds_comparison_markets', 'odds_comparison_game_map',
+            'date_time_created', 'date_time_modified'
         )
         read_only_fields = ('date_time_created', 'date_time_modified')
 

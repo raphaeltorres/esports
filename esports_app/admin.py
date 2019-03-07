@@ -27,6 +27,7 @@ class OddsComparisonSourceAdmin(admin.ModelAdmin):
             'fields': (
                 ('source_name', 'source_game'),
                 ('source_event_date'),
+                ('odds_comparison_game_map'),
                 'event'
             ),
         }),

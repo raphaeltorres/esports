@@ -7,7 +7,6 @@ from competition.models import Event
 
 from .base import DateTimeTrackedModel
 from .odds_comparison_game_map import OddsComparisonGameMap
-from .odds_comparison_market_map import OddsComparisonMarketMap
 
 
 class OddsComparisonSource(DateTimeTrackedModel):
@@ -26,13 +25,6 @@ class OddsComparisonSource(DateTimeTrackedModel):
     )
     odds_comparison_game_map = models.ForeignKey(
         OddsComparisonGameMap,
-        on_delete=models.CASCADE,
-        related_name='odds_comparison_sources',
-        null=True,
-        blank=True
-    )
-    odds_comparison_market_map = models.ForeignKey(
-        OddsComparisonMarketMap,
         on_delete=models.CASCADE,
         related_name='odds_comparison_sources',
         null=True,
