@@ -3,6 +3,7 @@ from django.db import models
 from competition.models import Event
 
 from .base import DateTimeTrackedModel
+from .odds_comparison_market_map import OddsComparisonMarketMap
 from .odds_comparison_source import OddsComparisonSource
 
 
@@ -15,6 +16,13 @@ class OddsComparisonMarket(DateTimeTrackedModel):
     )
     odds_data = models.TextField(default='{}')
     source_market_name = models.CharField(max_length=64)
+    odds_comparison_market_map = models.ForeignKey(
+        OddsComparisonMarketMap,
+        on_delete=models.CASCADE,
+        related_name='odds_comparison_markets',
+        null=True,
+        blank=True
+    )
 
     class Meta:
         verbose_name = 'Odds Comparison Market'
