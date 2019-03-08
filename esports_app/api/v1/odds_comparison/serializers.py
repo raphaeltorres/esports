@@ -134,15 +134,28 @@ class OddsComparisonSourceSerializer(serializers.ModelSerializer):
         if markets:
             for m in markets:
                 source_market_name = m.pop('source_market_name')
-                obj, created = OddsComparisonMarket.objects.get_or_create(
+                source_url = m.pop('source_url')
+
+                queryset = OddsComparisonMarket.objects.filter(
                     odds_comparison_source=instance,
                     source_market_name=source_market_name,
-                    defaults=m
+                    source_url=source_url
                 )
-                if not created:
-                    for key, value in p.items():
-                        setattr(obj, key, value)
-                    obj.save()
+
+                obj = None
+                if queryset.exists():
+                    obj = queryset.first()
+                else:
+                    obj = OddsComparisonMarket.objects.create(
+                        odds_comparison_source=instance,
+                        source_market_name=source_market_name,
+                        source_url=source_url,
+                        **m
+                    )
+
+                for key, value in m.items():
+                    setattr(obj, key, value)
+                obj.save()
         instance.refresh_from_db()
         return instance
 

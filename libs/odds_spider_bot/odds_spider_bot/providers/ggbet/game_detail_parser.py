@@ -40,7 +40,6 @@ class GameDetailParser:
             'participants': participants,
             'markets': [
                 v for v in chain(
-                    self._parse_winner(),
                     self._parse_odds_tables()
                 )
             ]
@@ -155,7 +154,8 @@ class GameDetailParser:
                     ]
                 }
             elif self.tree.xpath(specifier_value_xpath) and \
-                    self.tree.xpath(column_header_xpath):
+                    self.tree.xpath(column_header_xpath) and \
+                    self.tree.xpath(odds_value_xpath_format.format(market)):
                 column_value_list = [
                     elem.text for elem in
                     self.tree.xpath(column_header_xpath)

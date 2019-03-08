@@ -105,7 +105,7 @@ class MarketType(ChangesMixin, models.Model):
 		ordering = ['date_created']
 
 	def __str__(self):
-		return '{}'.format(self.name)
+		return '[{}] {} - {} ({})'.format(self.game_type.name, self.name, self.bet_type.name, self.short_name)
 
 	@property
 	def get_spread_type(self):
