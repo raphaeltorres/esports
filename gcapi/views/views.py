@@ -2199,6 +2199,12 @@ class GCNotificationsViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, v
     serializer_class = NotificationsSerializer
     queryset = Notifications.objects.all().order_by('-notification_datetime')
 
+    def list(self, request):
+        end_date = timezone.now()
+        start_date = end_date - datetime.timedelta(days=7)
+        queryset = self.queryset.filter(notification_datetime__range=[start_date, end_date])
+        serializer = NotificationsSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class GameV2ViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     model = GameType
