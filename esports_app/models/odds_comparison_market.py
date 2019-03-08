@@ -27,6 +27,9 @@ class OddsComparisonMarket(DateTimeTrackedModel):
     class Meta:
         verbose_name = 'Odds Comparison Market'
         verbose_name_plural = 'Odds Comparison Markets'
+        unique_together = (
+            ('source_url', 'odds_comparison_source', 'source_market_name'),
+        )
 
     def __str__(self) -> str:
         return self.source_market_name

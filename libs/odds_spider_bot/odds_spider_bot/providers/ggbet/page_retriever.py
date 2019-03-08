@@ -31,11 +31,6 @@ class GGBetOddsPageRetriever(BasePageRetriever):
             self.driver.get(self.TARGET_FIRST_URL)
 
             self._show_all_upcoming_games()
-            yield {
-                'type': self.UPCOMING_GAME_LIST_PAGE,
-                'url': self.driver.current_url,
-                'html': self.driver.page_source
-            }
 
             for _ in self._move_to_each_upcoming_games():
                 yield {
