@@ -157,10 +157,10 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
                     if bet_result_type == 'P':
                         if bet_selection_type in h:
-                            event_bets[event_id][market_option]['sp'][selection_a] = event_bets[event_id][market_option]['sp'][selection_a] + bt.bet_amount
+                            event_bets[event_id][market_option]['sp'][selection_a] += (bt.winnings-bt.bet_amount)
                             event_bets[event_id][market_option]['sp'][selection_b] += (-bt.bet_amount)
                         elif bet_selection_type in a:
-                            event_bets[event_id][market_option]['sp'][selection_b] = event_bets[event_id][market_option]['sp'][selection_b] + bt.bet_amount
+                            event_bets[event_id][market_option]['sp'][selection_b] += (bt.winnings-bt.bet_amount)
                             event_bets[event_id][market_option]['sp'][selection_a] += (-bt.bet_amount)
                     elif handicap and bet_selection_type in ['over', 'under']:
                         for ou in ou_focus_from_to:
@@ -325,14 +325,14 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                         elif markets == 'sp':
                             proposition = {
                                 selection_a : [sp[selection_a] for sp in market_focus],
-                                selection_b : [sp[selection_b] for sp in market_focus]
+                                selection_b :[sp[selection_b] for sp in market_focus]
                             }
 
                             sp_analyis = []
                             for sp in proposition:
                                 sp_win_loss = 0
                                 data = {
-                                    'focus' : '/'.join(map(str, proposition[sp])),
+                                    'focus' : '/'.join(map(str, reversed(proposition[sp]))),
                                 }
 
                                 if event_id in event_bets:
