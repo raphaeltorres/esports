@@ -92,8 +92,12 @@ class Bet188OddsPageRetriever(BasePageRetriever):
         self._switch_to_esports_iframe()
 
         match_link_xpath = (
+            # '//div[contains(@class, "match__row")]'
+            # '/div[contains(@class, "match__tournament")]//a'
+            '(//app-match-table/app-box)[2]//div[contains(@class, "match")]'
+            '/div/div[contains(@class, "match__table")]'
             '//div[contains(@class, "match__row")]'
-            '/div[contains(@class, "match__tournament")]//a'
+            '/div[contains(@class, "match__tournament-block")]/a'
         )
         match_bets_xpath = (
             '//div[contains(@class, "ng-trigger")]'
@@ -115,7 +119,9 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             self.driver.find_elements_by_xpath(match_link_xpath)
         ]
 
+        LOGGER.debug('Got match urls: %s', match_link_list)
         for match_url in match_link_list:
+            LOGGER.debug('Browsing match url: %s', match_url)
             self.driver.get(match_url)
             self._switch_to_esports_iframe()
 
@@ -126,8 +132,10 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             )
             if not match_bets_elem:
                 LOGGER.warning(
-                    'Unable to enter match bets page after 10 retries'
+                    'Unable to enter match bets page after 30 retries: %s',
+                    match_url
                 )
+                self.webdriverext.create_screenshot()
                 continue
 
             starts_in_elem = self.webdriverext.get_visible_element_by_xpath(
@@ -136,14 +144,16 @@ class Bet188OddsPageRetriever(BasePageRetriever):
             )
             if not starts_in_elem:
                 LOGGER.warning(
-                    'Unable to enter match bets page after 10 retries'
+                    'Unable to locate starts in elem after 30 retries : %s',
+                    match_url
                 )
+                self.webdriverext.create_screenshot()
                 continue
 
             yield None
 
-        if len(match_link_list) == 0:
-            self.driver.save_screenshot('/tmp/188bet-match-count-0.png')
+        if not match_link_list:
+            self.webdriverext.create_screenshot()
             LOGGER.warning('Got no match url from the page.')
 
     def _switch_to_esports_iframe(self) -> None:
