@@ -731,8 +731,11 @@ class Odds(ChangesMixin, models.Model):
         datenow = datetime.datetime.now().strftime("%Y-%m-%d")
         # print(datenow)
 
-        logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-        logging.info(for_log)
+        # logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        # logging.info(for_log)
+        LOGGER.info('........................................')
+        LOGGER.info(for_log)
+        print(for_log)
 
         # new_odds = odds - (jump_point/100)
         if 'draw' in odds_id.odds:
