@@ -185,6 +185,8 @@ class OddsComparisonSourceQueryParamsSerializer(serializers.Serializer):
         required=False,
         child=serializers.CharField()
     )
+    crawl = serializers.BooleanField(required=False, default=False)
+    crawl_async = serializers.BooleanField(required=False, default=True)
 
     def validate(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'event_start_date' in data or 'event_end_date' in data:

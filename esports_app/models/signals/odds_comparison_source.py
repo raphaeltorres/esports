@@ -43,9 +43,15 @@ def odds_comparison_source_event_id(sender, instance, **kwargs):
             instance.source_event_date + timedelta(minutes=15)
         )
     )
-    event_queryset = event_queryset.filter(
-        competition__game_type__name=instance.source_game
-    )
+    if instance.odds_comparison_game_map:
+        event_queryset = event_queryset.filter(
+            Q(competition__game_type__name=instance.source_game)
+            | Q(competition__game_type=instance.odds_comparison_game_map.game_type)
+        )
+    else:
+        event_queryset = event_queryset.filter(
+            competition__game_type__name=instance.source_game
+        )
     event_queryset = event_queryset.filter(
         (
             (
