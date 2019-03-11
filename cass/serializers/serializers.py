@@ -355,7 +355,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         remaining_event_amount: {remaining_event_amount}
         =================================
         """.format(
-            datenow, bet_amount, allowed_bet_amount, category_multiplier, event_max_bet, max_bet_weightage 
+            datenow, bet_amount, allowed_bet_amount, category_multiplier, event_max_bet, max_bet_weightage,
             member_stake_limit, remaining_market_amount, remaining_event_amount)
         LOGGER.info(for_log)
 
