@@ -60,7 +60,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         inplay = request.query_params.get('inplay')
         game_type_id = request.query_params.get('game_type_id')
         competition_id = request.query_params.get('competition_id')
-        event_id = request.query_params.get('event_id') 
+        ev_id = request.query_params.get('event_id', False) 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
         if inplay == 'false':
@@ -79,9 +79,9 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
         bets = BetPlacement.objects.all()
 
-        if event_id:
-            queryset = queryset.filter(id=event_id)
-            bets = bets.filter(event_id=event_id).allow_filtering()
+        if ev_id:
+            queryset = queryset.filter(id=ev_id)
+            bets = bets.filter(event_id=ev_id, combo_status=False).allow_filtering()
         else:
             bets = bets.filter(
                     combo_status=False,
