@@ -74,18 +74,20 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         if competition_id:
             queryset = queryset.filter(competition__id=competition_id)
 
+        start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+        end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+
+        bets = BetPlacement.objects.all()
+
         if event_id:
             queryset = queryset.filter(id=event_id)
-            bets = BetPlacement.objects.filter(event_id=event_id, combo_status=False)
+            bets = bets.filter(event_id=event_id)
         else:
-            start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-
-            bets = BetPlacement.objects.filter(
-                        combo_status=False,
-                        date_created__gte=start_date,
-                        date_created__lte=end_date
-                    )
+            bets = bets.all(
+                    combo_status=False,
+                    date_created__gte=start_date,
+                    date_created__lte=end_date
+                )
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
         ou_focus_from_to = list(range(int(ou_focus_from), int(ou_focus_to), 1))
