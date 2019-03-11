@@ -60,7 +60,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         inplay = request.query_params.get('inplay')
         game_type_id = request.query_params.get('game_type_id')
         competition_id = request.query_params.get('competition_id')
-        ev_id = request.query_params.get('event_id', False) 
+        event_id = request.query_params.get('event_id') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
         if inplay == 'false':
@@ -74,20 +74,8 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         if competition_id:
             queryset = queryset.filter(competition__id=competition_id)
 
-        start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-        end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-
-        bets = BetPlacement.objects.all()
-
-        if ev_id:
-            queryset = queryset.filter(id=ev_id)
-            bets = bets.filter(event_id=ev_id, combo_status=False).allow_filtering()
-        else:
-            bets = bets.filter(
-                    combo_status=False,
-                    date_created__gte=start_date,
-                    date_created__lte=end_date
-                )
+        if event_id:
+            queryset = queryset.filter(id=event_id)
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
         ou_focus_from_to = list(range(int(ou_focus_from), int(ou_focus_to), 1))
@@ -131,7 +119,14 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 desc = cursor.description
                 data = cursor.fetchall()
 
-  
+            start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+            end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+
+            bets = BetPlacement.objects.filter(
+                        combo_status=False,
+                        date_created__gte=start_date,
+                        date_created__lte=end_date
+                    )
 
             event_bets = {}
             total = 'total_ticket_amount'
