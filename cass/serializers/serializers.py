@@ -26,6 +26,9 @@ import functools
 from esports.lib import market_link
 from transaction.models import Transaction, Balance
 
+import logging
+LOGGER = logging.getLogger(__name__)
+
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
@@ -322,6 +325,39 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         # print("member_market_limit: {}".format(member_market_limit))
         # print("current_total_market_bet: {}".format(current_total_market_bet))
         # print("==========================================================")
+
+        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+
+        for_log = """
+        =================================
+        -CHECK LIMIT-
+        DATE: {datenow}
+        bet_amount: {bet_amount}
+        allowed_bet_amount: {allowed_bet_amount}
+        category_multiplier: {category_multiplier}
+        event_max_bet: {event_max_bet}
+        max_bet_weightage: {max_bet_weightage}
+
+        Formula: 
+            - member_stake_limit = allowed_bet_amount * category_multiplier
+        member_stake_limit: {member_stake_limit}
+
+        Formula: 
+            - remaining_market_amount = member_market_limit - current_total_market_bet
+            - member_market_limit = market_max_bet * 5 * category_multiplier
+            - market_max_bet = event_max_bet * max_bet_weightage
+
+        remaining_market_amount: {remaining_market_amount}
+
+        Formula:
+            - remaining_event_amount = member_event_limit - current_total_event_bet
+            - member_event_limit = event_max_bet * 5 * category_multiplier
+        remaining_event_amount: {remaining_event_amount}
+        =================================
+        """.format(
+            datenow, bet_amount, allowed_bet_amount, category_multiplier, event_max_bet, max_bet_weightage 
+            member_stake_limit, remaining_market_amount, remaining_event_amount)
+        LOGGER.info(for_log)
 
         # check if member exceed remaining event amount
         # if it doesn't exceed limit

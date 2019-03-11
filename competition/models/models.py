@@ -689,6 +689,9 @@ class Odds(ChangesMixin, models.Model):
 
         for_log = """
         =================================
+        -MARKET RULES-
+        DATE: {}
+        
         REQUEST:
         odds_id: {}
         bet_amount: {}
