@@ -58,12 +58,24 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         ou_focus_from = request.query_params.get('ou_focus_from', 0)
         ou_focus_to = request.query_params.get('ou_focus_to', 0)
         inplay = request.query_params.get('inplay')
+        game_type_id = request.query_params.get('game_type_id')
+        competition_id = request.query_params.get('competition_id')
+        event_id = request.query_params.get('event_id') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
 
         if inplay == 'false':
             queryset = queryset.filter(event_date__gte=timezone_now)
         elif inplay == 'true':
             queryset = queryset.filter(event_date__lte=timezone_now)
+
+        if game_type_id:
+            queryset = queryset.filter(competition__game_type__id=game_type_id)
+
+        if competition_id:
+            queryset = queryset.filter(competition__id=competition_id)
+
+        if event_id:
+            queryset = queryset.filter(id=event_id)
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
         ou_focus_from_to = list(range(int(ou_focus_from), int(ou_focus_to), 1))
