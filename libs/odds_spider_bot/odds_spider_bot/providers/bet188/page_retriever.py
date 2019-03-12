@@ -89,84 +89,78 @@ class Bet188OddsPageRetriever(BasePageRetriever):
         esports_menu_element.click()
 
     def _move_to_each_upcoming_bets_page(self) -> Iterator[None]:
-        self.driver.switch_to_default_content()
-        self.driver.switch_to_frame(
-            self.driver.find_element_by_xpath('//iframe[@name="esportsGame"]')
+        self._switch_to_esports_iframe()
+
+        match_link_xpath = (
+            # '//div[contains(@class, "match__row")]'
+            # '/div[contains(@class, "match__tournament")]//a'
+            '(//app-match-table/app-box)[2]//div[contains(@class, "match")]'
+            '/div/div[contains(@class, "match__table")]'
+            '//div[contains(@class, "match__row")]'
+            '/div[contains(@class, "match__tournament-block")]/a'
         )
-        match_xpath = (
-            '//div[contains(@class, "table-div")]/table/tbody/tr'
-            '//a/p[contains(text(), "Starts In:")]'
+        match_bets_xpath = (
+            '//div[contains(@class, "ng-trigger")]'
+            '//div[contains(@class, "app-box__title") '
+            'and contains(text(), "MATCH BETS")]'
+        )
+        starts_in_xpath = (
+            '//div[contains(@class, "matchboard__starts-in-time")]'
         )
 
         self.webdriverext.get_visible_element_by_xpath(
-            match_xpath,
-            wait=15,
+            match_link_xpath,
+            wait=60,
             is_clickable=True
         )
 
-        match_count = 0
-        for _ in range(10):
-            match_count = len(self.driver.find_elements_by_xpath(match_xpath))
-            if match_count != 0:
-                break
+        match_link_list = [
+            elem.get_attribute('href') for elem in
+            self.driver.find_elements_by_xpath(match_link_xpath)
+        ]
 
-        esports_url = self.driver.current_url
-        for index in range(1, match_count+1):
-            if self.driver.current_url != esports_url:
-                self.driver.get(esports_url)
-
+        LOGGER.debug('Got match urls: %s', match_link_list)
+        for match_url in match_link_list:
+            LOGGER.debug('Browsing match url: %s', match_url)
+            self.driver.get(match_url)
             self._switch_to_esports_iframe()
 
-            success = False
-            for retry in range(0, 10):
-                current_match_elem_xpath = '({})[{}]'.format(
-                    match_xpath, index
-                )
-
-                match_elem = self.webdriverext.get_visible_element_by_xpath(
-                    current_match_elem_xpath,
-                    wait=5,
-                    is_clickable=True
-                )
-                if not match_elem:
-                    LOGGER.warning(
-                        'Unable to find match elem: %s',
-                        current_match_elem_xpath
-                    )
-                    continue
-                match_elem.click()
-
-                self._switch_to_esports_iframe()
-
-                # wait for match bets header
-                try:
-                    self.webdriverext.get_visible_element_by_xpath(
-                        '//h3/span[contains(@class, "uppercase") '
-                        'and contains(text(), "MATCH BETS")]',
-                        wait=5
-                    )
-                    success = True
-                    yield None
-                    break
-                except NoSuchElementException:
-                    LOGGER.debug(
-                        'Unable to enter match bets page on %s retries', retry
-                    )
-                    pass
-            if not success:
+            # wait for match bets header
+            match_bets_elem = self.webdriverext.get_visible_element_by_xpath(
+                match_bets_xpath,
+                wait=30
+            )
+            if not match_bets_elem:
                 LOGGER.warning(
-                    'Unable to enter match bets page after 10 retries'
+                    'Unable to enter match bets page after 30 retries: %s',
+                    match_url
                 )
+                self.webdriverext.create_screenshot()
+                continue
 
-        if match_count == 0:
-            self.driver.save_screenshot('/tmp/188bet-match-count-0.png')
-            LOGGER.warning('Got no match from the page.')
+            starts_in_elem = self.webdriverext.get_visible_element_by_xpath(
+                starts_in_xpath,
+                wait=30
+            )
+            if not starts_in_elem:
+                LOGGER.warning(
+                    'Unable to locate starts in elem after 30 retries : %s',
+                    match_url
+                )
+                self.webdriverext.create_screenshot()
+                continue
+
+            yield None
+
+        if not match_link_list:
+            self.webdriverext.create_screenshot()
+            LOGGER.warning('Got no match url from the page.')
 
     def _switch_to_esports_iframe(self) -> None:
         self.driver.switch_to_default_content()
         iframe = self.webdriverext.get_visible_element_by_xpath(
             '//iframe[@name="esportsGame"]',
-            wait=10
+            wait=60
         )
         if not iframe:
             msg = 'Unable to get embedded iframe element'

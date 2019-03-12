@@ -573,7 +573,7 @@ class Odds(ChangesMixin, models.Model):
         max_bet_jump = general_settings.get('max_bet_jump', None)
         auto_pause_percent_trigger = general_settings.get('auto_pause_percent_trigger', None)
         max_bet_amount = odds_id.event.max_bet
-        max_payout = odds_id.event.max_payout * max_bet_weightage
+        max_payout = odds_id.event.max_payout
         max_bet = max_bet_amount * max_bet_weightage # Max bet per bet type
         spread = base_spread
         jump_trigger = round(max_bet / 10)
@@ -585,12 +585,8 @@ class Odds(ChangesMixin, models.Model):
 
 
         # If allowed_bet_amount is smaller than max_bet_amount set from event max bet, then the new max_bet_amount is allowed_bet_amount
-        # if allowed_bet_amount < max_bet_amount:
-        #     LOGGER.info("""
-        #             ALLOWED_BET_AMOUNT: {}
-        #             MAX_BET_AMOUNT: {}
-        #         """.format(allowed_bet_amount, max_bet_amount))
-        #     max_bet_amount = allowed_bet_amount
+        if allowed_bet_amount < max_bet_amount:
+            max_bet_amount = allowed_bet_amount
 
         if not max_bet_amount:
             LOGGER.warning(
@@ -612,11 +608,6 @@ class Odds(ChangesMixin, models.Model):
             return {'errors': 'Auto Pause Percent Trigger not found. Check the general settings'}
 
         if bet_amount > max_bet:
-            LOGGER.info("""
-                    最高下注金额是
-                    BET_AMOUNT: {}
-                    MAX_BET: {}
-                """.format(bet_amount, max_bet))
             # return {'errors': 'Max bet amount is {}'.format(max_bet)}
             LOGGER.warning(
                 'Got bet_amount > max_bet: %s, %s',
@@ -637,7 +628,7 @@ class Odds(ChangesMixin, models.Model):
             return {'errors': '最高下注金额是 {}'.format(max_bet_amount)}
             # jump_point = jump_maxbet
 
-        if bet_amount >= jump_trigger:
+        elif bet_amount >= jump_trigger:
             print("trace2")
             jump_point = trigger_times
         else:
@@ -689,9 +680,6 @@ class Odds(ChangesMixin, models.Model):
 
         for_log = """
         =================================
-        -MARKET RULES-
-        DATE: {}
-        
         REQUEST:
         odds_id: {}
         bet_amount: {}
@@ -733,9 +721,9 @@ class Odds(ChangesMixin, models.Model):
 
         datenow = datetime.datetime.now().strftime("%Y-%m-%d")
         # print(datenow)
-        # logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
-        # logging.info(for_log)
-        LOGGER.info(for_log)
+
+        logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
+        logging.info(for_log)
 
         # new_odds = odds - (jump_point/100)
         if 'draw' in odds_id.odds:

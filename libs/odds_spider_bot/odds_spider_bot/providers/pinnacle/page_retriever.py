@@ -30,7 +30,7 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
         try:
             self._setup_webdriver()
             LOGGER.debug(
-                'Loading url: {}...'.format(self.driver.current_url)
+                'Loading url: {}...'.format(self.TARGET_FIRST_URL)
             )
             self.driver.get(self.TARGET_FIRST_URL)
             LOGGER.debug(
@@ -84,15 +84,15 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             'contains(@class, "text")]/..//li'
             '/span[contains(text(), "eSports") and contains(@class, "text")]'
             '/span[contains(@class, "sport-icon") and @title="eSports"]/..',
-            wait=5,
+            wait=15,
             is_clickable=True
         )
-        LOGGER.debug('Located esports accordion')
         if not esports_bt:
             msg = 'Unable to get clickable element for esports accordion'
             LOGGER.error(msg)
             self.webdriverext.create_screenshot()
             raise ValueError(msg)
+        LOGGER.debug('Located esports accordion')
         esports_bt.click()
         LOGGER.debug('Clicked on esports accordion to expand it')
 
@@ -187,15 +187,18 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
 
         for index in range(1, tournament_elem_count+1):
             LOGGER.debug('Locating game tournament accordion index: %s', index)
+            current_tournament_elem_xpath = '({0})[{1}]'.format(
+                tournament_elem_xpath, index
+            )
             tournament_elem = self.webdriverext.get_visible_element_by_xpath(
-                '({0})[{1}]'.format(tournament_elem_xpath, index),
-                wait=2,
+                current_tournament_elem_xpath,
+                wait=10,
                 is_clickable=True
             )
             if not tournament_elem:
                 LOGGER.warning(
-                    'Unable to get visible tournament element %s',
-                    index
+                    'Unable to get visible tournament element %s, %s',
+                    index, current_tournament_elem_xpath
                 )
                 self.webdriverext.create_screenshot()
                 continue
@@ -207,7 +210,7 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
             # wait for tournament name to be displayed as table title
             tournament_elem = self.webdriverext.get_visible_element_by_xpath(
                 tournament_h1_elem_xpath.format(tournament_name),
-                wait=2
+                wait=10
             )
             if not tournament_elem:
                 LOGGER.warning(
@@ -232,9 +235,12 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
 
         for index in range(1, market_bt_count+1):
             LOGGER.debug('Locating visible market index: %s', index)
+            target_market_bt_xpath = '({0})[{1}]'.format(
+                market_bt_xpath, index
+            )
             market_bt = self.webdriverext.get_visible_element_by_xpath(
-                '({0})[{1}]'.format(market_bt_xpath, index),
-                wait=3,
+                target_market_bt_xpath,
+                wait=5,
                 is_clickable=True
             )
             if not market_bt:
@@ -242,12 +248,32 @@ class PinnacleOddsPageRetriever(BasePageRetriever):
                 continue
             market_bt.click()
 
-            if self.driver.find_elements_by_xpath(
+            if self.webdriverext.get_visible_element_by_xpath(
                 '//div[not(contains(@class, "ng-hide"))]'
                 '/div[contains(@class, "tabs")]/..'
                 '/div[contains(@class, "error-message-container") and '
-                'not(contains(@class, "ng-hide"))]'
+                'not(contains(@class, "ng-hide"))]',
+                wait=2
             ):
+                LOGGER.warning(
+                    'Got an error message in: %s', target_market_bt_xpath
+                )
+                continue
+
+            market_active_xpath = (
+                '{}/parent::*[contains(@class, "active")]'
+            ).format(
+                target_market_bt_xpath
+            )
+            if not self.webdriverext.get_visible_element_by_xpath(
+                market_active_xpath,
+                wait=30
+            ):
+                LOGGER.warning(
+                    'Unable to select market: %s, %s',
+                    market_active_xpath, self.driver.current_url
+                )
+                self.webdriverext.create_screenshot()
                 continue
 
             yield market_bt.text
