@@ -687,6 +687,8 @@ class Odds(ChangesMixin, models.Model):
         # print("bet_type_name: {}".format(odds_id.bet_type_name))
         # print("=================================")
 
+        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+
         for_log = """
         =================================
         -MARKET RULES-
@@ -713,6 +715,7 @@ class Odds(ChangesMixin, models.Model):
         bet_type_name: {}
         =================================
         """.format(
+                datenow,
                 odds_id,
                 bet_amount,
                 odds,
@@ -730,8 +733,6 @@ class Odds(ChangesMixin, models.Model):
                 odds_id.market_option,
                 odds_id.bet_type_name
             )
-
-        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
         # print(datenow)
 
         # logging.basicConfig(filename='{}/logs/market_rules_{}.log'.format(settings.BASE_DIR,datenow),level=logging.INFO, format='%(asctime)s %(message)s')
