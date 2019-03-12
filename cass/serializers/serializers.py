@@ -26,6 +26,10 @@ import functools
 from esports.lib import market_link
 from transaction.models import Transaction, Balance
 
+import datetime
+import logging
+LOGGER = logging.getLogger(__name__)
+
 BET_OPTION_STATUS = (
     ('confirmed','confirmed'),
     ('cancelled','cancelled'),
@@ -276,6 +280,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             # raise serializers.ValidationError({'errors': 'Max Bet Weightage for {} is not set.'.format(bet_type_name.upper())})
 
         market_max_bet = event_max_bet * max_bet_weightage
+        # max_payout = max_payout * max_bet_weightage
 
         # Calculate based on max payout, what is the max allowed bet amount
         euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
@@ -321,6 +326,39 @@ class PlaceBetSerializer(serializers.BaseSerializer):
         # print("member_market_limit: {}".format(member_market_limit))
         # print("current_total_market_bet: {}".format(current_total_market_bet))
         # print("==========================================================")
+
+        datenow = datetime.datetime.now().strftime("%Y-%m-%d")
+
+        for_log = """
+        =================================
+        -CHECK LIMIT-
+        DATE: {}
+        bet_amount: {}
+        allowed_bet_amount: {}
+        category_multiplier: {}
+        event_max_bet: {}
+        max_bet_weightage: {}
+
+        Formula: 
+            - member_stake_limit = allowed_bet_amount * category_multiplier
+        member_stake_limit: {}
+
+        Formula: 
+            - remaining_market_amount = member_market_limit - current_total_market_bet
+            - member_market_limit = market_max_bet * 5 * category_multiplier
+            - market_max_bet = event_max_bet * max_bet_weightage
+
+        remaining_market_amount: {}
+
+        Formula:
+            - remaining_event_amount = member_event_limit - current_total_event_bet
+            - member_event_limit = event_max_bet * 5 * category_multiplier
+        remaining_event_amount: {}
+        =================================
+        """.format(
+            datenow, bet_amount, allowed_bet_amount, category_multiplier, event_max_bet, max_bet_weightage,
+            member_stake_limit, remaining_market_amount, remaining_event_amount)
+        LOGGER.info(for_log)
 
         # check if member exceed remaining event amount
         # if it doesn't exceed limit
