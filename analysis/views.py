@@ -36,9 +36,10 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
     def get_queryset(self):
         return Event.objects.filter(
                     status=True,
-                    event_date__gte='2018-10-21 00:00:00'
-                ).exclude(
-                    resultprocessing_event__settlement_status='Processed'
+                    event_date__gte='2018-10-21 00:00:00',
+                    odds_event__bet_type=1,
+                    odds_event__status__in=["open", "pause"],
+                    odds_event__market_option="match"
                 ).order_by(
                     'event_date'
                 ).distinct().values_list('id',flat=True)
