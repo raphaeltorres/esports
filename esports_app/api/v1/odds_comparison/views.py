@@ -1,4 +1,3 @@
-from typing import List
 import logging
 import threading
 
@@ -116,28 +115,10 @@ class OddsComparisonSourceViewSet(
                     odds_comparison_participants__source_name=name
                 )
 
-        self._crawl = query_params.validated_data.get('crawl')
-        self._crawl_async = query_params.validated_data.get('crawl_async')
-
         return queryset
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-
-        if self._crawl:
-            if queryset.count() > 15:
-                LOGGER.warning('Crawling more than 15 source')
-
-            source_url_list = queryset.values_list(
-                'odds_comparison_markets__source_url',
-                flat=True
-            ).distinct()
-
-            if self._crawl_async:
-                for url in source_url_list:
-                    spider_bot_crawl_url.delay(url)
-            else:
-                self._crawl_urls(source_url_list)
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -158,31 +139,25 @@ class OddsComparisonSourceViewSet(
             for url in source_url_list:
                 spider_bot_crawl_url.delay(url)
         else:
-            self._crawl_urls(source_url_list)
+            LOGGER.debug(
+                'ESPORTS Base API URL: %s, %s, %s',
+                settings.SPIDER_BOT_ESPORTS_USERNAME,
+                settings.SPIDER_BOT_ESPORTS_PASSWORD,
+                settings.SPIDER_BOT_ESPORTS_BASE_API_URL
+            )
+
+            thread_list = []
+            for url in source_url_list:
+                thread = threading.Thread(
+                    target=_on_demand_crawl_thread, args=(url,)
+                )
+                thread.start()
+                thread_list.append(thread)
+
+            LOGGER.debug('Joining threads now...')
+            for thread in thread_list:
+                thread.join()
+            LOGGER.debug('Threads joined')
 
         serializer = self.get_serializer(self.get_queryset().get(pk=pk))
         return Response(serializer.data)
-
-    def _crawl_urls(self, source_url_list: List[str]) -> None:
-        LOGGER.debug(
-            'ESPORTS Base API URL: %s, %s, %s',
-            settings.SPIDER_BOT_ESPORTS_USERNAME,
-            settings.SPIDER_BOT_ESPORTS_PASSWORD,
-            settings.SPIDER_BOT_ESPORTS_BASE_API_URL
-        )
-
-        thread_list = []
-        for url in source_url_list:
-            thread = threading.Thread(
-                target=_on_demand_crawl_thread, args=(url,)
-            )
-            thread.start()
-            thread_list.append(thread)
-
-        LOGGER.debug('Joining threads now...')
-        for thread in thread_list:
-            thread.join(timeout=60)
-            if thread.isAlive():
-                LOGGER.warning('Thread is alive after timeout')
-        LOGGER.debug('Threads joined')
-

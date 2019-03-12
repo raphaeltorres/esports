@@ -104,13 +104,9 @@ class OddsComparisonSourceSerializer(serializers.ModelSerializer):
                 )
         if markets:
             for m in markets:
-                source_market_name = m.pop('source_market_name')
-                source_url = m.pop('source_url')
-                OddsComparisonMarket.objects.get_or_create(
-                    odds_comparison_source=instance,
-                    source_market_name=source_market_name,
-                    source_url=source_url,
-                    defaults=m
+                m['odds_comparison_source_id'] = instance.id
+                OddsComparisonMarket.objects.create(
+                    odds_comparison_source=instance, **m
                 )
         instance.save()
         instance.refresh_from_db()
@@ -185,8 +181,6 @@ class OddsComparisonSourceQueryParamsSerializer(serializers.Serializer):
         required=False,
         child=serializers.CharField()
     )
-    crawl = serializers.BooleanField(required=False, default=False)
-    crawl_async = serializers.BooleanField(required=False, default=True)
 
     def validate(self, data: Dict[str, Any]) -> Dict[str, Any]:
         if 'event_start_date' in data or 'event_end_date' in data:
