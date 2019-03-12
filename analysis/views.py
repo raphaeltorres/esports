@@ -62,6 +62,8 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         competition_id = request.query_params.get('competition_id')
         event_id = request.query_params.get('event_id') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
+        start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+        end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
 
         if inplay == 'false':
             queryset = queryset.filter(event_date__gte=timezone_now)
@@ -76,10 +78,17 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
         if event_id:
             queryset = queryset.filter(id=event_id)
+            bets = BetPlacement.objects.filter(event_id=event_id, combo_status=False).allow_filtering()
+        else:
+            bets = BetPlacement.objects.filter(
+                        combo_status=False,
+                        date_created__gte=start_date,
+                        date_created__lte=end_date
+                    )
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
         ou_focus_from_to = list(range(int(ou_focus_from), int(ou_focus_to), 1))
-
+        
         if scoreline_from_to:
             scoreline_from_to.append(int(scoreline_focus_to))
 
@@ -118,15 +127,6 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
                 cursor.execute(sql)
                 desc = cursor.description
                 data = cursor.fetchall()
-
-            start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-            end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-
-            bets = BetPlacement.objects.filter(
-                        combo_status=False,
-                        date_created__gte=start_date,
-                        date_created__lte=end_date
-                    )
 
             event_bets = {}
             total = 'total_ticket_amount'
