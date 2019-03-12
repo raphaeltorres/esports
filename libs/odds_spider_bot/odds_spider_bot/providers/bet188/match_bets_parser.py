@@ -34,7 +34,7 @@ class MatchBetsParser:
 
         match_bets_market_list = self._get_match_bets_markets()
         game_play_bets_market_list = self._get_game_play_bets_markets()
-        participants = self._get_participants()
+        participants = []
 
         if not match_bets_market_list and not game_play_bets_market_list:
             return
@@ -57,68 +57,81 @@ class MatchBetsParser:
         }
 
     def _get_match_bets_markets(self) -> List[Dict[str, Any]]:
-        match_bets_market_xpath = (
-            '//div[contains(@class, "app-box__header")]'
-            '//div[contains(@class, "app-box__title") '
-            'and contains(text(), "MATCH BETS")]/../../..'
-            '//div[contains(@class, "inplay-bets")]/app-bets-line'
-            '/div[contains(@class, "bets-line")]'
+        match_bets_elem_list = self.tree.xpath(
+            '//inplaybets/div[contains(@class, "bets-container") '
+            'and contains(@class, "prematch")]'
         )
-        match_bets_name_xpath = (
-            './div[contains(@class, "bets-line__caption")]'
-        )
-        bets_line_item_xpath = './div[contains(@class, "bets-line__item")]'
-        bets_line_team_xpath = (
-            './div[contains(@class, "bets-line__title")]'
-            '/div[contains(@class, "bets-line__team")]'
-        )
-        bets_line_value_xpath = (
-            './div[contains(@class, "bets-line__title")]'
-            '/div[contains(@class, "bets-line__value")]'
-        )
-        bets_line_odds_xpath = (
-            './div[contains(@class, "bets-line__odd")]/button'
-        )
+        if not match_bets_elem_list:
+            LOGGER.warning('Unable to find match bets element')
+            return []
 
-        market_list = []
-        for match_bets_market in self.tree.xpath(match_bets_market_xpath):
-            market = {}
+        match_bets_elem = match_bets_elem_list[0]
+        participants = self._get_participants_from_match_bets(match_bets_elem)
 
-            name_elem_list = match_bets_market.xpath(match_bets_name_xpath)
-            if not name_elem_list:
-                LOGGER.warning('Unable to get market name')
-                continue
-
-            market['name'] = name_elem_list[0].text.strip()
-
-            odds_list = []
-            for line_item in match_bets_market.xpath(bets_line_item_xpath):
-                team_elem_list = line_item.xpath(bets_line_team_xpath)
-                value_elem_list = line_item.xpath(bets_line_value_xpath)
-                odds_elem_list = line_item.xpath(bets_line_odds_xpath)
-
-                if not team_elem_list or not odds_elem_list:
-                    LOGGER.warning(
-                        'Unable to find odds team or value in %s',
-                        market['name']
+        row_xpath = './div//div[contains(@class, "bets-row")]'
+        odds_1_iter = map(
+            lambda v: ' '.join([str(s) for s in v if s]),
+            zip_longest(
+                (
+                    elem.text for elem in
+                    match_bets_elem.xpath(
+                        '{}{}'.format(row_xpath, '/div[1]/div/span')
                     )
-                    continue
+                ),
+                (
+                    elem.text for elem in
+                    match_bets_elem.xpath(
+                        '{}{}'.format(row_xpath, '/div[1]/div/strong')
+                    )
+                )
+            )
+        )
+        odds_2_iter = map(
+            lambda v: ' '.join([str(s) for s in v if s]),
+            zip_longest(
+                (
+                    elem.text for elem in
+                    match_bets_elem.xpath(
+                        '{}{}'.format(row_xpath, '/div[3]/div/span')
+                    )
+                ),
+                (
+                    elem.text for elem in
+                    match_bets_elem.xpath(
+                        '{}{}'.format(row_xpath, '/div[3]/div/strong')
+                    )
+                )
+            )
+        )
+        market_type_iter = (
+            elem.text for elem in
+            match_bets_elem.xpath(
+                '{}{}'.format(row_xpath, '/div[2]/span')
+            )
+        )
 
-                team_name = team_elem_list[0].text.strip()
-                odds_value = odds_elem_list[0].text.strip()
-                odds = {team_name: odds_value}
-                if value_elem_list:
-                    odds['value'] = value_elem_list[0].text.strip()
-                odds_list.append(odds)
+        markets = [
+            {
+                'name': values[0],
+                'odds': [
+                    {participants[0]: values[1]},
+                    {participants[1]: values[2]},
+                ]
+            }
+            for values in zip_longest(
+                market_type_iter,
+                odds_1_iter,
+                odds_2_iter
+            )
+        ]
 
-            if not odds_list:
-                LOGGER.warning('No odds found in %s', market['name'])
-                continue
-            market['odds'] = odds_list
+        handicap_count = 1
+        for market in markets:
+            if market['name'].lower() == 'handicap':
+                market['name'] = '{} {}'.format(market['name'], handicap_count)
+                handicap_count += 1
 
-            market_list.append(market)
-
-        return market_list
+        return markets
 
     def _get_game_play_bets_markets(self) -> List[Dict[str, Any]]:
         game_play_bets_elem_list = self.tree.xpath(
@@ -183,11 +196,11 @@ class MatchBetsParser:
 
     def _get_date(self) -> Optional[datetime]:
         starts_in_elem_list = self.tree.xpath(
-            '//div[contains(@class, "matchboard__starts-in-time")]'
+            '//div[contains(@class, "starts-in")]'
+            '/p[contains(text(), "Starts In")]/../p/strong'
         )
         if not starts_in_elem_list:
             raise RuntimeError('Unable to locate starts-in time')
-
         starts_in_text = starts_in_elem_list[0].text.strip()
         result = self.starts_in_re.match(starts_in_text)
         if not result:
@@ -232,8 +245,7 @@ class MatchBetsParser:
 
     def _get_game_name(self) -> Optional[str]:
         game_name_elem_list = self.tree.xpath(
-            '(//div[contains(@class, "breadcrumbs")]'
-            '/span[contains(@class, "ng-star-inserted")])[2]'
+            '(//ul[contains(@class, "breadcrumbs")]/li)[2]/a'
         )
 
         if not game_name_elem_list:
@@ -242,24 +254,11 @@ class MatchBetsParser:
         game_name_elem = game_name_elem_list[0]
 
         game_text = game_name_elem.text.strip()
-        if not game_text:
-            LOGGER.warning('Unable to find game name')
+        result = self.game_name_re.match(game_text)
+        if not result:
+            LOGGER.warning(
+                'Unable to find game name in "%s" using "%s"',
+                game_text, self.GAME_NAME_REGEX
+            )
             return None
-        return game_text
-
-    def _get_participants(self) -> List[str]:
-        vs_elem_xpath = (
-            '(//div[contains(@class, "breadcrumbs")]'
-            '/span[contains(@class, "ng-star-inserted")])[6]'
-        )
-
-        vs_elem_list = self.tree.xpath(vs_elem_xpath)
-        if not vs_elem_list:
-            LOGGER.warning('Unable to get participants')
-            return []
-
-        return [
-            name.strip() for name in
-            vs_elem_list[0].text.strip().split('VS.')
-        ]
-
+        return result.group('game').strip()
