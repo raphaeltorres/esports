@@ -78,7 +78,7 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
         if event_id:
             queryset = queryset.filter(id=event_id)
-            bets = BetPlacement.objects.filter(event_id=event_id, combo_status=False).allow_filtering()
+            bets = BetPlacement.objects.filter(event_id=event_id, combo_status=False)
         else:
             bets = BetPlacement.objects.filter(
                         combo_status=False,
