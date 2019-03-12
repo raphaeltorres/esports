@@ -280,7 +280,7 @@ class PlaceBetSerializer(serializers.BaseSerializer):
             # raise serializers.ValidationError({'errors': 'Max Bet Weightage for {} is not set.'.format(bet_type_name.upper())})
 
         market_max_bet = event_max_bet * max_bet_weightage
-        # max_payout = max_payout * max_bet_weightage
+        max_payout = max_payout * max_bet_weightage
 
         # Calculate based on max payout, what is the max allowed bet amount
         euro_odds = math.floor((1+(1/abs(odds)))*100)/100 if odds < 0 else math.floor((1+odds)*100)/100
