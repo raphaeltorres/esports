@@ -62,8 +62,6 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
         competition_id = request.query_params.get('competition_id')
         event_id = request.query_params.get('event_id') 
         steps = 1 if int(scoreline_focus_from) < 0 else -1
-        start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
-        end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
 
         if inplay == 'false':
             queryset = queryset.filter(event_date__gte=timezone_now)
@@ -88,7 +86,9 @@ class ScorelineAnalysisViewSet(mixins.RetrieveModelMixin, mixins.ListModelMixin,
 
         scoreline_from_to = list(range(int(scoreline_focus_from), int(scoreline_focus_to), steps))
         ou_focus_from_to = list(range(int(ou_focus_from), int(ou_focus_to), 1))
-        
+        start_date = datetime.datetime.strptime('{:%Y-%m-%d} 00:00:00'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+        end_date = datetime.datetime.strptime('{:%Y-%m-%d} 23:59:59'.format(timezone_now), '%Y-%m-%d %H:%M:%S')
+
         if scoreline_from_to:
             scoreline_from_to.append(int(scoreline_focus_to))
 
