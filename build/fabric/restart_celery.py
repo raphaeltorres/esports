@@ -25,7 +25,7 @@ if os.path.isdir(CELERY_PID_FOLDER):
                 '{env} '
                 'celery multi restart '
                 '{worker} '
-                '-A esports -l info -c8 --beat '
+                '-A esports -l info -c16 --beat '
                 '--scheduler=django_celery_beat.schedulers:DatabaseScheduler '
                 '--pidfile=$HOME/celery/pids/%p.pid '
                 '--logfile=/var/log/esports/celery/%p.log'
