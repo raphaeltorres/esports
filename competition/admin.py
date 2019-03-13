@@ -48,6 +48,13 @@ class ParticipantAdmin(admin.ModelAdmin):
     search_fields = ['name']
 
 
+class ParticipantAliasAdmin(admin.ModelAdmin):
+    model = ParticipantAlias
+    search_fields = ['alias', 'game_type.name', 'participant.name']
+    list_display = ('__str__', 'game_type')
+    raw_id_fields = ('game_type', 'participant')
+
+
 class EventOddsTabularInline(admin.StackedInline):
     model = Odds
     fields = ('id', 'bet_type_name', 'status', 'odds')
@@ -89,4 +96,4 @@ admin.site.register(Competition, CompetitionAdmin)
 admin.site.register(Participant, ParticipantAdmin)
 admin.site.register(Event, EventAdmin)
 admin.site.register(Odds)
-admin.site.register(ParticipantAlias)
+admin.site.register(ParticipantAlias, ParticipantAliasAdmin)

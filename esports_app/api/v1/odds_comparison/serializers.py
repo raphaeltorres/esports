@@ -31,6 +31,15 @@ class OddsComparisonMarketMapSerializer(serializers.ModelSerializer):
         model = OddsComparisonMarketMap
         fields = '__all__'
 
+    def to_representation(
+        self, instance: OddsComparisonMarketMap
+    ) -> Dict[str, Any]:
+        data = super().to_representation(instance)
+        if data.get('market_type'):
+            data['market_type_name'] = instance.market_type.name
+
+        return data
+
 
 class OddsComparisonMarketSerializer(serializers.ModelSerializer):
     odds_data = serializers.JSONField()
