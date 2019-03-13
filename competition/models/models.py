@@ -148,7 +148,7 @@ class Participant(ChangesMixin, BaseSourcedDataModel):
         )
 
     def __str__(self):
-        return '{}'.format(self.name)
+        return '[{}] {}'.format(self.game_type.name, self.name)
 
 class Zone(tzinfo):
     def __init__(self,offset,isdst,name):
@@ -693,7 +693,7 @@ class Odds(ChangesMixin, models.Model):
         =================================
         -MARKET RULES-
         DATE: {}
-        
+
         REQUEST:
         odds_id: {}
         bet_amount: {}
