@@ -105,7 +105,7 @@ class CompetitionSerializer(serializers.ModelSerializer):
         )
         validated_data['competition_logo'] = None
 
-        audit = CassAuditLogs.esport_audit_logs(competition.name, 'Create', 'Competition', 'Competition', validated_data, request.user.username)
+        audit = CassAuditLogs.esport_audit_logs(competition.id, 'Create', 'Competition', 'Competition', validated_data, request.user.username)
 
         return competition
 
@@ -170,6 +170,17 @@ class CompetitionSerializer(serializers.ModelSerializer):
         #       old_value = changes[row][0]
         #       new_value = changes[row][1]
         #       CassAuditChanges.data_changes(audit.id, field_name, old_value, new_value)
+        
+        audit = AuditLogs.esport_audit_logs(instance.id, 'Update', 'Competition', 'Competition', validated_data)
+
+        if instance.changes():
+            changes = instance.changes()
+            for row in changes:
+                field_name = row
+                old_value = changes[row][0]
+                new_value = changes[row][1]
+                AuditChanges.data_changes(audit, field_name, old_value, new_value)
+
 
         instance.save()
         return instance
