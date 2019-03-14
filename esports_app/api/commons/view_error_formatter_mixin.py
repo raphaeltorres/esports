@@ -23,9 +23,9 @@ class ViewErrorFormatterMixin(object):
         ],
         VALIDATION_ERROR: [
             (
-                r'^[{\" \'\n\:\w\[]+\'(?P<message>[(malay_odds)(new_odds)]+)'
-                r'[\': \[]+ErrorDetail\(string\=\''
-                r'(?P<value>[\w. \-\+]+)\', code'
+                r'^[{\" \'\n:\w\[\]\(\)\=\-\w\.,]+(?P<message>malay_odds)'
+                r'[\': \[]+ErrorDetail\(string\='
+                r'\'(?P<value>[\w. \-\+]+)\', code'
             ),
             (
                 r'^[{\" \'\n\:\w]+ErrorDetail'
@@ -67,6 +67,9 @@ class ViewErrorFormatterMixin(object):
                         group = match.groupdict()
                         # data['code'] = key
                         data['msg'] = group.get('message')
+                        if data['msg'] == 'malay_odds':
+                            data['msg'] = 'New odds is'
+
                         if group.get('value'):
                             data['value'] = group.get('value')
                         break
