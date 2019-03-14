@@ -24,15 +24,16 @@ class ViewErrorFormatterMixin(object):
         VALIDATION_ERROR: [
             (
                 r'^[{\" \'\n\:\w\[]+\'(?P<message>[(malay_odds)(new_odds)]+)'
-                r'[\': \[]+ErrorDetail\(string\=\'(?P<value>[\w. ]+)\', code'
+                r'[\': \[]+ErrorDetail\(string\=\''
+                r'(?P<value>[\w. \-\+]+)\', code'
             ),
             (
                 r'^[{\" \'\n\:\w]+ErrorDetail'
                 r'\(string\=\'(?P<message>[\w. ]+)\', code'
             ),
             (
-                r'^[{\" \'\n\:\w\[]+\[ErrorDetail\(string\='
-                r'\'(?P<message>[\w. ]+) (?P<value>[\d\.]+)\', code'
+                r'^[{\" \'\n\:\w\[]+ErrorDetail\(string\='
+                r'\'(?P<message>[\w. ]+) (?P<value>[\d\.\-]+)\', code'
             ),
             (
                 r'^[{\" \'\n\:\w]+\[ErrorDetail'
@@ -40,7 +41,7 @@ class ViewErrorFormatterMixin(object):
             ),
             (
                 r'^[{\" \'\n\:\w\[]+\[[\n\']+?(?P<message>.+) '
-                r'(?P<value>[\d\.]+)[\'\"]'
+                r'(?P<value>[\d\.\-]+)[\'\"]'
             ),
             r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+)[\'\"]'
         ]
@@ -53,8 +54,9 @@ class ViewErrorFormatterMixin(object):
         if response.status_code >= 400:
             LOGGER.debug('response status is >=400')
             data = {
-                'code': self.UNHANDLED_ERROR,
-                'msg': str(response.data)
+                # 'code': self.UNHANDLED_ERROR,
+                'msg': str(response.data),
+                'value': None
             }
 
             LOGGER.debug('checking error code for: %s', str(response.data))
@@ -63,7 +65,7 @@ class ViewErrorFormatterMixin(object):
                     match = re.match(regex, str(response.data))
                     if match:
                         group = match.groupdict()
-                        data['code'] = key
+                        # data['code'] = key
                         data['msg'] = group.get('message')
                         if group.get('value'):
                             data['value'] = group.get('value')
