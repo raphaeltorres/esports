@@ -220,6 +220,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         try:
             combo_bets.deduct_wallet(request.user.id)
         except InsufficientWalletBalance:
+            response = {}
             response['errors'] = {'partner_account' : ['Insufficient funds']}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 

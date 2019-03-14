@@ -16,11 +16,30 @@ class ViewErrorFormatterMixin(object):
 
     REGEX_ERROR_MAP = {
         INVALID_TOKEN_ERROR: [
-            r'^[{\" \'\n\:\w]+\[ErrorDetail\(string\=\'(?P<message>.+)\','
+            (
+                r'^[{\" \'\n\:\w]+\[ErrorDetail'
+                r'\(string\=\'(?P<message>[(Token)\w. ]+)\','
+            )
         ],
         VALIDATION_ERROR: [
             (
-                r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+) '
+                r'^[{\" \'\n\:\w\[]+\'(?P<message>[(malay_odds)(new_odds)]+)'
+                r'[\': \[]+ErrorDetail\(string\=\'(?P<value>[\w. ]+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w]+ErrorDetail'
+                r'\(string\=\'(?P<message>[\w. ]+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w\[]+\[ErrorDetail\(string\='
+                r'\'(?P<message>[\w. ]+) (?P<value>[\d\.]+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w]+\[ErrorDetail'
+                r'\(string\=\'(?P<message>[\w. ]+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w\[]+\[[\n\']+?(?P<message>.+) '
                 r'(?P<value>[\d\.]+)[\'\"]'
             ),
             r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+)[\'\"]'
@@ -43,8 +62,11 @@ class ViewErrorFormatterMixin(object):
                 for regex in regex_list:
                     match = re.match(regex, str(response.data))
                     if match:
+                        group = match.groupdict()
                         data['code'] = key
-                        data['msg'] = match.group('message')
+                        data['msg'] = group.get('message')
+                        if group.get('value'):
+                            data['value'] = group.get('value')
                         break
 
             response.data = data
