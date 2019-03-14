@@ -15,8 +15,16 @@ class ViewErrorFormatterMixin(object):
     VALIDATION_ERROR = 2
 
     REGEX_ERROR_MAP = {
-        INVALID_TOKEN_ERROR: r'^[{\" \'\n\:\w]+\[ErrorDetail\(string\=\'(?P<message>.+)\',',
-        VALIDATION_ERROR: r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+)[\'\"]'
+        INVALID_TOKEN_ERROR: [
+            r'^[{\" \'\n\:\w]+\[ErrorDetail\(string\=\'(?P<message>.+)\','
+        ],
+        VALIDATION_ERROR: [
+            (
+                r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+) '
+                r'(?P<value>[\d\.]+)[\'\"]'
+            ),
+            r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+)[\'\"]'
+        ]
     }
 
     def dispatch(self, request: Request, *args, **kwargs) -> Response:
@@ -31,12 +39,13 @@ class ViewErrorFormatterMixin(object):
             }
 
             LOGGER.debug('checking error code for: %s', str(response.data))
-            for key, regex in self.REGEX_ERROR_MAP.items():
-                match = re.match(regex, str(response.data))
-                if match:
-                    data['code'] = key
-                    data['msg'] = match.group('message')
-                    break
+            for key, regex_list in self.REGEX_ERROR_MAP.items():
+                for regex in regex_list:
+                    match = re.match(regex, str(response.data))
+                    if match:
+                        data['code'] = key
+                        data['msg'] = match.group('message')
+                        break
 
             response.data = data
             response.content_type = 'application/json'
