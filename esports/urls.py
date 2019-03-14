@@ -126,6 +126,16 @@ router.register(r'game-client/wallet', transaction.GCBalanceViewSet,'gc-wallet')
 router.register(r'game-client/bet-placement', cass.BetPlacementViewSet,'bet-bet-placement')
 router.register(r'game-client/v2/bet-placement', cass.v2.BetPlacementViewSet,'bet-bet-placement-v2')
 router.register(r'game-client/combo-placement', cass.ComboBetsViewSet,'combo-placement')
+router.register(
+    r'game-client/v3/bet-placement',
+    cass.v3.BetPlacementViewSet,
+    'bet-bet-placement-v3'
+)
+router.register(
+    r'game-client/v3/combo-placement',
+    cass.v3.ComboBetsViewSet,
+    'combo-placement-v3'
+)
 router.register(r'combo-bets-checker', cass.ComboBetsCheckerViewSet,'combo-bets-checker')
 router.register(r'game-client/member', partner.MemberAccountViewSet,'gc-member')
 router.register(r'game-client/game-launch', gcapi.GameLaunchViewSet,'game-launch')

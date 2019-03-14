@@ -1,0 +1,44 @@
+import json
+import logging
+import re
+
+from rest_framework.response import Response
+from rest_framework.request import Request
+
+
+LOGGER = logging.getLogger(__name__)
+
+
+class ViewErrorFormatterMixin(object):
+    UNHANDLED_ERROR = 0
+    INVALID_TOKEN_ERROR = 1
+    VALIDATION_ERROR = 2
+
+    REGEX_ERROR_MAP = {
+        INVALID_TOKEN_ERROR: r'^[{\" \'\n\:\w]+\[ErrorDetail\(string\=\'(?P<message>.+)\',',
+        VALIDATION_ERROR: r'^[{\" \'\n\:\w]+\[[\n\']+?(?P<message>.+)[\'\"]'
+    }
+
+    def dispatch(self, request: Request, *args, **kwargs) -> Response:
+        response = super().dispatch(request, *args, **kwargs)
+
+        LOGGER.debug('checking response')
+        if response.status_code >= 400:
+            LOGGER.debug('response status is >=400')
+            data = {
+                'code': self.UNHANDLED_ERROR,
+                'msg': str(response.data)
+            }
+
+            LOGGER.debug('checking error code for: %s', str(response.data))
+            for key, regex in self.REGEX_ERROR_MAP.items():
+                match = re.match(regex, str(response.data))
+                if match:
+                    data['code'] = key
+                    data['msg'] = match.group('message')
+                    break
+
+            response.data = data
+            response.content_type = 'application/json'
+
+        return response
