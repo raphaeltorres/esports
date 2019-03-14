@@ -151,7 +151,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
             # Minimum ticket validation
             if not len(request.data) >= 3:
-                response['errors'] = {'ticket_count' : ['至少3张门票']}
+                response['errors'] = {'ticket_count' : ['Need to be at least 3 different matches']}
                 return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             odds_id = [row['odds_id'] for row in request.data]
@@ -159,7 +159,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
             # Different event validation
             if not len(request.data) == event.count():
-                response['errors'] = {'event' : ['你不能赌相同的事件']}
+                response['errors'] = {'event' : ['Unable to place bet on same matches']}
                 return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
             return self._create_combo_bet(request)
@@ -220,7 +220,8 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         try:
             combo_bets.deduct_wallet(request.user.id)
         except InsufficientWalletBalance:
-            response['errors'] = {'partner_account' : ['钱包余额不足']}
+            response = {}
+            response['errors'] = {'partner_account' : ['Insufficient funds']}
             return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
         combo_bets.save()
@@ -270,7 +271,7 @@ class ComboBetsViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
         #Max Combo Payour Validation
         if validate_max_payout >= max_combo_payout.setting_value:
-            return False, [{'max_combo_payout' : ['最高组合奖金不应超过 {}.'.format(max_combo_payout.setting_value)]}]
+            return False, [{'max_combo_payout' : ['Max payout limit is {}'.format(max_combo_payout.setting_value)]}]
         return True, []
 
 
@@ -298,7 +299,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                         serializer.save()
                     except InsufficientWalletBalance:
                         response['errors'] = {
-                            'partner_account': ['钱包余额不足']
+                            'partner_account': ['Insufficient funds']
                         }
                         return Response(response, status=status.HTTP_400_BAD_REQUEST)
                     obj.append(serializer.data)
@@ -334,7 +335,7 @@ class BetPlacementViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
                     serializer.save()
                 except InsufficientWalletBalance:
                     response['errors'] = {
-                        'partner_account': ['钱包余额不足']
+                        'partner_account': ['Insufficient funds']
                     }
                     return Response(response, status=status.HTTP_400_BAD_REQUEST)
 
