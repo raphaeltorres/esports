@@ -45,7 +45,7 @@ class ParticipantAdmin(admin.ModelAdmin):
     list_filter = (DataSourceFilter,)
     list_display = ('__str__', 'game_type')
     inlines = [ParticipantAliasInline]
-    search_fields = ['name']
+    search_fields = ['alias', 'game_type__name', 'participant__name']
 
 
 class ParticipantAliasAdmin(admin.ModelAdmin):
