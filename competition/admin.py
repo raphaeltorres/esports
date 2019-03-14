@@ -45,14 +45,14 @@ class ParticipantAdmin(admin.ModelAdmin):
     list_filter = (DataSourceFilter,)
     list_display = ('__str__', 'game_type')
     inlines = [ParticipantAliasInline]
-    search_fields = ['alias', 'game_type__name', 'participant__name']
+    search_fields = ['name']
 
 
 class ParticipantAliasAdmin(admin.ModelAdmin):
     model = ParticipantAlias
-    search_fields = ['alias', 'game_type.name', 'participant.name']
     list_display = ('__str__', 'game_type')
     raw_id_fields = ('game_type', 'participant')
+    search_fields = ['alias', 'game_type__name', 'participant__name']
 
 
 class EventOddsTabularInline(admin.StackedInline):
