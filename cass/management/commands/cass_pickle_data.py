@@ -1,22 +1,36 @@
 import logging
 import pickle
+import os
 
 from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connections
-
 
 LOGGER = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    def handle(self, *args, **options):
-        for model in apps.get_app_config('cass').get_models():
-            self._backup_model_data(model)
+    def add_arguments(self, parser):
+        # Named (optional) arguments
+        parser.add_argument(
+            '--path',
+            action='store_true',
+            dest='path',
+            default='/tmp/',
+            help='Set path',
+        )
 
-    def _backup_model_data(self, model) -> None:
-        LOGGER.info('Pickling %s', model.__name__)
-        filename = '/tmp/{}.pickle'.format(model.__name__.lower())
+    def handle(self, *args, **options):
+        path = options.get('path', '/tmp/')
+        LOGGER.info('base_path: %s', path)
+        for model in apps.get_app_config('cass').get_models():
+            self._backup_model_data(model, path)
+
+    def _backup_model_data(self, model, path: str) -> None:
+        filename = os.path.join(
+            path,
+            '{}.pickle'.format(model.__name__.lower())
+        )
+        LOGGER.info('Pickling %s to %s', model.__name__, filename)
         with open(filename, 'wb') as pickle_file:
             pickler = pickle.Pickler(pickle_file)
             count = 0
