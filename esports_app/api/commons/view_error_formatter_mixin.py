@@ -28,12 +28,16 @@ class ViewErrorFormatterMixin(object):
                 r'\'(?P<value>[\w. \-\+]+)\', code'
             ),
             (
-                r'^[{\" \'\n\:\w]+ErrorDetail'
-                r'\(string\=\'(?P<message>[\w. ]+)\', code'
-            ),
-            (
                 r'^[{\" \'\n\:\w\[]+ErrorDetail\(string\='
                 r'\'(?P<message>[\w. ]+) (?P<value>[\d\.\-]+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w]+ErrorDetail'
+                r'\(string\=\'(?P<message>.+)\', code'
+            ),
+            (
+                r'^[{\" \'\n\:\w]+ErrorDetail'
+                r'\(string\=\'(?P<message>[\w. ]+)\', code'
             ),
             (
                 r'^[{\" \'\n\:\w]+\[ErrorDetail'
