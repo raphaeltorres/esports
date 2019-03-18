@@ -345,7 +345,7 @@ class TransactionViewSet(
                 )
             if timing == self.TRANSACTION_TIMING_QUERY_REST:
                 two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
-                    - datetime.timedelta(hours=48)
+                    - datetime.timedelta(hours=24)
                 return queryset.filter(
                     odd__event__event_date__lte=two_days_before_dt
                 )
