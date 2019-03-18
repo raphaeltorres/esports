@@ -330,7 +330,7 @@ class TransactionViewSet(
                     + datetime.timedelta(hours=24) \
                     - datetime.timedelta(seconds=1)
                 return queryset.filter(
-                    odd__event__event_date__range=(sod_dt, eod_dt)
+                    date_created__range=(sod_dt, eod_dt)
                 )
             if timing == self.TRANSACTION_TIMING_QUERY_YESTERDAY:
                 yesterday_sod_dt = get_sgt_time_today_at_0hrs_in_utc() \
@@ -339,7 +339,7 @@ class TransactionViewSet(
                     - datetime.timedelta(seconds=1)
 
                 return queryset.filter(
-                    odd__event__event_date__range=(
+                    date_created__range=(
                         yesterday_sod_dt, yesterday_eod_dt
                     )
                 )
@@ -347,7 +347,7 @@ class TransactionViewSet(
                 two_days_before_dt = get_sgt_time_today_at_0hrs_in_utc() \
                     - datetime.timedelta(hours=24)
                 return queryset.filter(
-                    odd__event__event_date__lte=two_days_before_dt
+                    date_created__lte=two_days_before_dt
                 )
         else:
             if timing == self.TRANSACTION_TIMING_QUERY_TODAY:
