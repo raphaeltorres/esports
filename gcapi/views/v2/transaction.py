@@ -303,7 +303,7 @@ class TransactionViewSet(
             'result_status': result_status
         }
         if data['result_status'] == 'LOSS':
-            data['earnings'] = data['amount']
+            data['earnings'] = -data['amount']
         elif data['result_status'] == 'WIN':
             data['earnings'] = round(data['amount'] * data['odds'], 2)
         elif data['result_status'] == 'DRAW':
