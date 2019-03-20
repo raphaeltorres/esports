@@ -124,7 +124,17 @@ class TransactionViewSet(
 
     def list(self, request):
         queryset = self.get_queryset()
-        return Response(self._get_data_from_queryset(queryset))
+        return Response(map(
+            self._to_isodates, self._get_data_from_queryset(queryset)
+        ))
+
+    def _to_isodates(self, obj: Dict[str, Any]) -> Dict[str, Any]:
+        new_values = {}
+        for key, value in obj.items():
+            if isinstance(value, datetime.datetime):
+                new_values[key] = value.strftime('%Y-%m-%dT%H:%M:%SZ')
+        obj.update(new_values)
+        return obj
 
     def _get_data_from_queryset(
             self,
@@ -299,7 +309,7 @@ class TransactionViewSet(
             'amount': combo.combo_amount,
             'odds': round(combo.combo_odds, 2),
             'date_created': combo.date_created,
-            'combo_tickets': combo_tickets,
+            'combo_tickets': map(self._to_isodates, combo_tickets),
             'result_status': result_status
         }
         if data['result_status'] == 'LOSS':
