@@ -467,8 +467,11 @@ class TransactionViewSet(
             return None
         if 'LOSS' in status_list:
             return 'LOSS'
+
+        win_statuses = ['WIN', 'DRAW']
+
         for status in status_list:
-            if status != 'WIN':
+            if status not in win_statuses:
                 return status
 
         return 'WIN'
