@@ -430,3 +430,20 @@ class ComboBets(DjangoCassandraModel):
                 "operator_id": account.partner_account.id,
                 "currency": 'RMB',
                 "balance": self.combo_amount * -1})
+
+    def refresh_combo(self) -> None:
+        queryset = BetPlacement.objects.filter(combo_bet_id=self.id)
+        queryset = queryset.allow_filtering().values_list(
+            'status', 'result', 'other_odds'
+        )
+
+        combo_odds = 1
+        for values in queryset:
+            if values[0] == 'cancelled':
+                continue
+            if values[1] == 'draw':
+                continue
+            combo_odds *= round(values[2], 2)
+
+        self.combo_odds = math.floor(combo_odds*100)/100
+        self.winnings = self.combo_amount * self.combo_odds
